@@ -1,6 +1,6 @@
 # Star Fighter - upgrade report
 
-Generated 2026-09-07 19:29 by `py tools/upgrade_pass.py`. Every number here is produced by a tool in
+Generated 2026-11-11 03:29 by `py tools/upgrade_pass.py`. Every number here is produced by a tool in
 this repo; nothing is typed in by hand, so a stale figure shows up as a failed pass
 rather than as a confident wrong number.
 
@@ -9,7 +9,7 @@ rather than as a confident wrong number.
 | measure | value | what it does and does not tell you |
 |---|---|---|
 | use cases WORKS / PARTLY / MISSING / DEPRECATED | 49 / 1 / 0 / 1 | Work RECORDED, not work outstanding. A row is only ever added after the feature is built, so this can never show a gap. |
-| modules in the class model | 58 | Regex-extracted from source. A module that exposes its API through a parameter alias instead of `window.NAME` is invisible to it. |
+| modules in the class model | 60 | Regex-extracted from source. A module that exposes its API through a parameter alias instead of `window.NAME` is invisible to it. |
 | genre capabilities surveyed | 70 across 8 games | The missing denominator: what published space games do, whether or not we do it. |
 | genre cells decided / grounded with a source | 537 of 560 decided, 274 grounded | `unknown` is kept as `unknown`. Ungrounded cells are recall and are counted apart from evidence. |
 | ours: yes / partial / no / unknown | 52 / 6 / 12 / 0 | Against the genre list, not against our own use cases. |
@@ -98,5 +98,5 @@ Paste into TASKS.md and give each one an observable before starting it.
 ## Tool output this pass
 
 ```
-classes.mmd: 54 exposed objects/classes over 58 modules; usecases.mmd: 51 use cases, tally {'WORKS': 49, 'PARTLY': 1, 'MISSING': 0, 'DEPRECATED': 1}
+classes.mmd: 56 exposed objects/classes over 60 modules; usecases.mmd: 51 use cases, tally {'WORKS': 49, 'PARTLY': 1, 'MISSING': 0, 'DEPRECATED': 1}
 ```

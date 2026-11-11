@@ -7,6 +7,15 @@ classDiagram
     +DEFAULT_ORDER()
     +verify()
   }
+  class BACKDROP {
+    <<backdrop.js>>
+    +CFG()
+    +build()
+    +tick()
+    +refit()
+    +built()
+    +count()
+  }
   class BRAIN {
     <<brain/brain.js>>
     +ready()
@@ -383,6 +392,7 @@ classDiagram
     +reflow()
     +clearSize()
     +resetLayout()
+    +CFG()
     +isManual()
   }
   class PASSENGER {
@@ -585,6 +595,14 @@ classDiagram
     +poolFor()
     +attachFog()
     +... 4 more
+  }
+  class UCLIVE {
+    <<uc_live.js>>
+    +hit()
+    +stats()
+    +render()
+    +CFG()
+    +HOOKS()
   }
   class VISION {
     <<vision.js>>

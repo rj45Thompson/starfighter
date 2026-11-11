@@ -1,0 +1,377 @@
+{
+ "game": "asteroids-behaviour",
+ "features": [
+  {
+   "id": "_astCollect",
+   "where": "index.html:1356",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "_astInsert",
+   "where": "index.html:1345",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "_astKey",
+   "where": "index.html:1344",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "_astKeyI",
+   "where": "index.html:1343",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "_astNear",
+   "where": "index.html:1347",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "_procRockGeo",
+   "where": "index.html:1368",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "_toast",
+   "where": "index.html:3158",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "allocRockInstance",
+   "where": "index.html:1382",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "astHitBullet",
+   "where": "index.html:1350",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "astHitShip",
+   "where": "index.html:1351",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "botBeam",
+   "where": "index.html:939",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "botMesh",
+   "where": "index.html:919",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "broadcast",
+   "where": "index.html:2491",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "buildRockPools",
+   "where": "index.html:1372",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "destroyAsteroid",
+   "where": "index.html:3011",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "destroyAsteroidObj",
+   "where": "index.html:1352",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "ensureMiningBots",
+   "where": "index.html:944",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "flushRockPools",
+   "where": "index.html:1389",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "freeRockInstance",
+   "where": "index.html:1388",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "gemBarAdd",
+   "where": "index.html:2328",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "launchBot",
+   "where": "index.html:930",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "loadRockTex",
+   "where": "index.html:863",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "makeMiningBelt",
+   "where": "index.html:1685",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "miningBotsTick",
+   "where": "index.html:960",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "rebuildAstGrid",
+   "where": "index.html:1346",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "seamMark",
+   "where": "index.html:953",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "seamTick",
+   "where": "index.html:957",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "spawnAsteroid",
+   "where": "index.html:1320",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "spawnGem",
+   "where": "index.html:1390",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  },
+  {
+   "id": "spillGems",
+   "where": "index.html:2950",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": ""
+   }
+  },
+  {
+   "id": "writeRockInstance",
+   "where": "index.html:1387",
+   "cells": {
+    "asteroids": {
+     "v": "yes"
+    }
+   },
+   "ours": {
+    "uc": "UC-A?"
+   }
+  }
+ ]
+}

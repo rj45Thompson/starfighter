@@ -1,5 +1,5 @@
 {
- "generated": "2026-09-07T19:29:02",
+ "generated": "2026-11-11T03:29:06",
  "modules": [
   {
    "file": "acquire.js",
@@ -29,6 +29,38 @@
     "ROUNDS"
    ],
    "cfgTotal": 1
+  },
+  {
+   "file": "backdrop.js",
+   "lines": 221,
+   "classes": [
+    {
+     "name": "BACKDROP",
+     "members": [
+      "CFG",
+      "build",
+      "tick",
+      "refit",
+      "built",
+      "count"
+     ],
+     "memberTotal": 6
+    }
+   ],
+   "functions": [],
+   "functionTotal": 0,
+   "cfg": [
+    "ENABLED",
+    "FAR",
+    "MID",
+    "NEAR",
+    "DRIFT",
+    "turns",
+    "image",
+    "onLoad",
+    "before"
+   ],
+   "cfgTotal": 9
   },
   {
    "file": "brain/brain.js",
@@ -1614,7 +1646,7 @@
   },
   {
    "file": "panels.js",
-   "lines": 533,
+   "lines": 758,
    "classes": [
     {
      "name": "PANELS",
@@ -1628,9 +1660,10 @@
       "reflow",
       "clearSize",
       "resetLayout",
+      "CFG",
       "isManual"
      ],
-     "memberTotal": 10
+     "memberTotal": 11
     }
    ],
    "functions": [
@@ -1648,6 +1681,7 @@
     "textOpacityFor",
     "applyVisual",
     "anchorOf",
+    "fitToScreen",
     "positionGrip",
     "persist",
     "armAutoHide",
@@ -1664,6 +1698,9 @@
     "redock",
     "makeMoveDrag",
     "register",
+    "isPhone",
+    "mobileStack",
+    "unstack",
     "retickTabs",
     "open",
     "close",
@@ -1672,45 +1709,50 @@
     "reflowAll",
     "list"
    ],
-   "functionTotal": 37,
+   "functionTotal": 41,
    "cfg": [
     "STORE_KEY",
-    "review",
-    "defaultOpen",
-    "Earlier",
-    "open",
-    "story",
-    "AUTO_HIDE_MS",
-    "unpinned",
-    "away",
-    "SLIDE_MS",
-    "duration",
-    "GAP",
-    "edge",
-    "OP_MIN",
-    "OP_MAX",
-    "OP_STEP",
-    "TEXT_OP_FLOOR",
-    "corner",
-    "title",
-    "RESIZE_GRIP",
-    "footprint",
-    "bold",
-    "handle",
-    "RESIZE_MIN_W",
-    "RESIZE_MIN_H",
-    "RESIZE_EDGE",
-    "strips",
-    "positionGrip",
-    "DRAG_THRESHOLD",
-    "click",
-    "EDGE_OFFSET",
-    "TOP_RESERVE",
+    "also",
+    "hover",
+    "register",
+    "do",
+    "bug",
     "it",
-    "at",
-    "EDGE_HL_THICK"
+    "FLYING",
+    "code",
+    "words",
+    "text",
+    "the",
+    "screen",
+    "everything",
+    "free",
+    "corner",
+    "anchorOf",
+    "floor",
+    "ceiling",
+    "viewport",
+    "half",
+    "panels",
+    "touch",
+    "MOVE",
+    "that",
+    "consequence",
+    "pinned",
+    "meet",
+    "growth",
+    "properly",
+    "below",
+    "edge",
+    "clear",
+    "Measured",
+    "TOP",
+    "wrong",
+    "simply",
+    "occupies",
+    "existed",
+    "CLOSE"
    ],
-   "cfgTotal": 35
+   "cfgTotal": 45
   },
   {
    "file": "passenger.js",
@@ -2105,7 +2147,7 @@
   },
   {
    "file": "shell.js",
-   "lines": 115,
+   "lines": 147,
    "classes": [
     {
      "name": "SHELL",
@@ -2193,7 +2235,7 @@
   },
   {
    "file": "sound.js",
-   "lines": 640,
+   "lines": 667,
    "classes": [
     {
      "name": "SOUND",
@@ -2334,7 +2376,7 @@
   },
   {
    "file": "speech_tier.js",
-   "lines": 102,
+   "lines": 113,
    "classes": [],
    "functions": [
     "lorePersona",
@@ -2725,6 +2767,37 @@
     "only",
     "MIN_SAMPLES",
     "abstains"
+   ],
+   "cfgTotal": 9
+  },
+  {
+   "file": "uc_live.js",
+   "lines": 137,
+   "classes": [
+    {
+     "name": "UCLIVE",
+     "members": [
+      "hit",
+      "stats",
+      "render",
+      "CFG",
+      "HOOKS"
+     ],
+     "memberTotal": 5
+    }
+   ],
+   "functions": [],
+   "functionTotal": 0,
+   "cfg": [
+    "STATUS_URL",
+    "EDGE",
+    "RGB",
+    "DEFAULT_OPACITY",
+    "TICK_MS",
+    "LOG_MAX",
+    "HOOK_RETRY_MS",
+    "HOOK_RETRIES",
+    "REMOVED_EPICS"
    ],
    "cfgTotal": 9
   },
