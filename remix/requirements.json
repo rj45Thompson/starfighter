@@ -363,7 +363,9 @@
    "id": "cargo-rollover",
    "title": "Gems you carry stay spendable on a world, even after they became an upgrade point",
    "check": "node checks/cargo-rollover.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 16:49",
+   "done_at": "2026-12-14 16:49"
   },
   {
    "id": "world-finder",

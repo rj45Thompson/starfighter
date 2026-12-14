@@ -46,3 +46,4 @@
 - wreck-burst: a destroyed ship or guard ship goes off in a flash, ring and sparks; guard ships also pop audibly. red then green, screenshots checked.
 - howto-clear: the how-to hides at once while the ship is down, or on a phone while the refit card is up. red then green, screenshot checked.
 - card-text: phone cards fit their words (no ellipsis); cost and effect of a project are said when you tap. red then green, screenshot checked.
+- cargo-rollover: over a world, an unspent point turns back into gems once the bar is empty, so a full claim fits one visit; spent points stay spent. how-to says so. red then green.

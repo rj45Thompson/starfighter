@@ -5,7 +5,7 @@ for tag, pg in pages(['phone', 'desk']):
     ok('4 of the 7 worlds' in t and '2 minutes' in t, f'{tag}: the majority rule')
     ok('last captain with a world' in t, f'{tag}: the last-captain rule')
     ok("you're out" in t, f'{tag}: the knockout rule')
-    ok('not yet turned into a point' in t, f'{tag}: which gems pay for a world')
+    ok('not spent on upgrades pay for a world' in t, f'{tag}: which gems pay for a world')
     b = pg.evaluate("(()=>{const r=document.getElementById('help').getBoundingClientRect();return r.bottom})()")
     ok(b < pg.viewport_size['height'] / 2 - 16, f'{tag}: it ends above the ship ({b:.0f})')
 done()
