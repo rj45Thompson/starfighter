@@ -43,3 +43,4 @@
 - sky-seam: the backdrop is one repeating fill, so no line shows where its tiles meet. red then green, screenshot checked.
 - gem-flicker: some gems flipped their spin phase frame by frame; the phase now comes from whole 60ths of a second. red then green.
 - hull-hit: bolts now strike anywhere along the visible hull, no wider than before. red then green. rivals check counts refits over 12 matches instead of one seed (10 of 12; 8 before this change).
+- wreck-burst: a destroyed ship or guard ship goes off in a flash, ring and sparks; guard ships also pop audibly. red then green, screenshots checked.

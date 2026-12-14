@@ -87,6 +87,7 @@ function draw() {
   for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
   for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 30) && !art.drawDrone(g, d, w.t, {x, y, colour: colour(d.by)})) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
   for (const s of w.ships) drawShip(s);
+  drawBursts();
   radar();
   hud();
 }
@@ -95,6 +96,23 @@ function colour(id) {
   if (id === me.id) return '#2bb6d6';
   const i = Math.max(0, w.ships.filter((s) => s.id !== me.id).findIndex((s) => s.id === id));
   return HUES[i] || `hsl(${(i * 47 + 15) % 360} 70% 74%)`;
+}
+// what was destroyed goes off where it was: a flash, a ring and sparks, gone in under a second
+let bursts = [];
+const BURST = .7;
+function drawBursts() {
+  bursts = bursts.filter((b) => w.t >= b.t && w.t - b.t < BURST);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const b of bursts) {
+    const [x, y] = at(b), k = (w.t - b.t) / BURST;
+    if (!seen(x, y, b.r * 5)) continue;
+    g.globalAlpha = 1 - k;
+    g.fillStyle = '#ff8a3c'; g.beginPath(); g.arc(x, y, b.r * (1.5 - k), 0, 7); g.fill();
+    ring(x, y, b.r * (.6 + 2.6 * k), 0, 7, '#ffd9a0', 3 * (1 - k) + .5);
+    g.fillStyle = '#ffe29a';
+    for (let i = 0; i < 9; i++) { const a = i * .698 + b.x, far = b.r * (1 + 3 * k) * (.7 + (i * 4 % 9) / 20); g.beginPath(); g.arc(x + Math.cos(a) * far, y + Math.sin(a) * far, 1.8, 0, 7); g.fill(); }
+  }
+  g.restore();
 }
 // the whole arena, top right, centred on you
 function radar() {
@@ -244,6 +262,7 @@ let news = {text: '', until: 0};
 function sounds() {
   for (const e of w.events) {
     const own = e.by === me.id;
+    if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
     if (MINE_ONLY.includes(e.k) && !own) continue;
     if (e.k === 'lost') news = {text: e.text, until: w.t + 5};
     audio.play(e.k, own || e.k === 'win' || e.k === 'claim' ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600));

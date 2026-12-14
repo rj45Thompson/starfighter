@@ -339,7 +339,9 @@
    "id": "wreck-burst",
    "title": "A destroyed ship or guard ship bursts instead of vanishing",
    "check": "py checks/wreck-burst.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 16:30",
+   "done_at": "2026-12-14 16:31"
   }
  ]
 }

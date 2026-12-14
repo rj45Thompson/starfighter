@@ -57,7 +57,7 @@ export function stats(s) {
 }
 export const SHIELD_WAIT = 3, MEND_WAIT = 10, MEND = 2;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
-const say = (w, k, o, by) => w.events.push({k, x: o.x, y: o.y, by});
+const say = (w, k, o, by, r) => w.events.push({k, x: o.x, y: o.y, by, r}); // r: how big the thing was, for a burst
 export function hurt(w, s, dmg, by = null) {
   if (s.safe > 0 || s.hp <= 0) return;
   say(w, 'hurt', s, s.id);
@@ -175,7 +175,7 @@ function wreck(w, s, dt) {
   if (!s.down) {
     const n = Math.min(40, Math.ceil((s.bar + s.points * hold(s)) / 2) + 4 * CLASSES[s.cls].tier);
     for (let k = 0; k < n; k++) dropGem(w, s.x, s.y, (rnd(w) - .5) * 160, (rnd(w) - .5) * 160);
-    say(w, 'wreck', s, s.id); s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.vx = s.vy = 0;
+    say(w, 'wreck', s, s.id, CLASSES[s.cls].r); s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.vx = s.vy = 0;
     const by = w.ships.find((q) => q.id === s.lastBy); if (by) by.kills++;
     return;
   }
@@ -271,7 +271,7 @@ function stepDrones(w, dt) {
   w.drones = w.drones.filter((d) => {
     const p = w.worlds.find((q) => q.id === d.home);
     if (p.owner !== d.by) return false;
-    if (d.hp <= 0) { p.levels.yard = Math.max(0, (p.levels.yard || 0) - 1); return false; }
+    if (d.hp <= 0) { say(w, 'pop', d, d.by, 9); p.levels.yard = Math.max(0, (p.levels.yard || 0) - 1); return false; }
     return true;
   });
   w.drones.forEach((d, n) => {
