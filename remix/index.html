@@ -19,7 +19,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #end b{font-size:30px;color:#ffd166}#end button{padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
 #mute{position:fixed;right:8px;top:calc(min(120px, 24vh) + 14px);padding:3px 7px;background:rgba(20,26,51,.9);color:#8f9ac4;border:1px solid #333c66;border-radius:6px;font:700 9px system-ui,sans-serif}
 #tag{position:fixed;left:8px;top:6px;color:#ffd166;font-weight:800}
-#hud{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(340px,44vw);text-align:center;pointer-events:none}
+#hud{position:fixed;left:0;right:0;margin:0 auto;bottom:8px;width:min(340px,44vw);text-align:center;pointer-events:none}
 .meter{position:relative;height:14px;margin-top:3px;background:#141a33;border:1px solid #333c66;border-radius:7px;overflow:hidden}
 .meter i{position:absolute;inset:0 auto 0 0}
 .meter b{position:relative;display:block;font-size:10px;line-height:14px;text-shadow:0 1px 2px #000}
@@ -33,6 +33,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #tier{pointer-events:auto;display:flex;gap:6px;justify-content:center;margin-bottom:4px}
 #tier button{padding:5px 10px;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:8px;font:700 11px system-ui,sans-serif}
 #note{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 20px system-ui,sans-serif;color:#ff9d7a;pointer-events:none;text-shadow:0 2px 6px #000}
+@media (max-height:460px){#tier{position:fixed;left:0;right:0;top:64px}#tier button{max-width:190px}}
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
@@ -118,7 +119,7 @@ let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
 function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
 // your worlds: tap one (or press B for the first) to change what it builds
-const nextBuild = (p) => { const k = Object.keys(S.BUILDS); return p.id + ':' + k[(k.indexOf(p.build) + 1) % k.length]; };
+const nextBuild = S.nextBuild;
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
 let cards = [];
 const call = document.createElement('button'); call.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.rally = 1; });
@@ -166,7 +167,7 @@ function hud() {
   const kind = S.CLASSES[me.cls], can = S.maxed(me) ? kind.next : [];
   if ($('tier').dataset.for !== can.join()) {
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
-    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.textContent = `[${n + 8}] Refit: ${k.name}, ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
+    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.textContent = `${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}Refit: ${k.name}, ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
   }
   html($('ship'), `${kind.name} &middot; mark ${kind.tier}`);
   meter('bar', me.bar / S.hold(me), `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));

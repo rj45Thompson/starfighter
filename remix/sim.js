@@ -227,6 +227,12 @@ function colony(w, p, dt) {
   w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: 4 + 2 * guns, by: p.owner});
   p.cool = 1.4 - .25 * guns;
 }
+// the order a tap on a world sends: the next project after the current one that is not finished
+export function nextBuild(p) {
+  const k = Object.keys(BUILDS), at = k.indexOf(p.build);
+  const next = k.map((_, i) => k[(at + 1 + i) % k.length]).find((q) => (p.levels[q] || 0) < MAX_LEVEL) || p.build;
+  return p.id + ':' + next;
+}
 function order(w, s, text) {
   const [id, k] = String(text).split(':'), p = w.worlds.find((q) => q.id === id);
   if (p && p.owner === s.id && Object.hasOwn(BUILDS, k)) p.build = k;

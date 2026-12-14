@@ -203,7 +203,9 @@
    "id": "build-cycle",
    "title": "Tapping a world card visits every project that is still unfinished",
    "check": "node checks/build-cycle.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:51",
+   "done_at": "2026-12-14 15:51"
   },
   {
    "id": "tech-length",

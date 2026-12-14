@@ -23,3 +23,4 @@
 - bolt-speed: bolts carry the ship's own speed; bots lead their shots accordingly. red then green.
 - arena-touch check: its own thumb script never pushed far enough to thrust after a gem; fixed in the check.
 - spawn-offscreen: fresh rocks only appear beyond any player's screen. red then green.
+- build-cycle: tapping a world card skips finished projects and reaches all the others. red then green.
