@@ -331,7 +331,9 @@
    "id": "hull-hit",
    "title": "A bolt that strikes the visible nose or tail of a hull hits it",
    "check": "node checks/hull-hit.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 16:25",
+   "done_at": "2026-12-14 16:25"
   },
   {
    "id": "wreck-burst",

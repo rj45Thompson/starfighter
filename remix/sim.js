@@ -4,15 +4,15 @@ export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 45, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
 // ship classes: a gun is [sideways offset, angle, damage share, bolt speed]; one volley costs `cost` energy
 export const CLASSES = {
-  cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, hold: 10, about: 'one bolt', guns: [[0, 0, 1, 520]],
+  cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, half: 17, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, hold: 10, about: 'one bolt', guns: [[0, 0, 1, 520]],
     shape: [[16, 0], [-12, 10], [-6, 0], [-12, -10]]},
-  kite: {name: 'Kite', tier: 2, hull: 85, r: 15, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: 1.1, hold: 22, about: 'quick, twin bolts', guns: [[-8, 0, .75, 580], [8, 0, .75, 580]],
+  kite: {name: 'Kite', tier: 2, hull: 85, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: 1.1, hold: 22, about: 'quick, twin bolts', guns: [[-8, 0, .75, 580], [8, 0, .75, 580]],
     shape: [[20, 0], [2, 5], [-8, 18], [-14, 15], [-8, 3], [-14, 0], [-8, -3], [-14, -15], [-8, -18], [2, -5]]},
-  maul: {name: 'Maul', tier: 2, hull: 130, r: 17, pace: .9, cost: 14, next: ['bastion'], regen: 40, drill: 1, hold: 22, about: 'tough, one heavy slug', guns: [[0, 0, 2.4, 430]],
+  maul: {name: 'Maul', tier: 2, hull: 130, r: 17, half: 28, pace: .9, cost: 14, next: ['bastion'], regen: 40, drill: 1, hold: 22, about: 'tough, one heavy slug', guns: [[0, 0, 2.4, 430]],
     shape: [[14, 6], [18, 11], [-2, 14], [-16, 11], [-12, 0], [-16, -11], [-2, -14], [18, -11], [14, -6]]},
-  heron: {name: 'Heron', tier: 3, hull: 115, r: 18, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 34, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
+  heron: {name: 'Heron', tier: 3, hull: 115, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 34, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
     shape: [[26, 0], [6, 4], [2, 22], [-6, 24], [-6, 6], [-18, 9], [-13, 0], [-18, -9], [-6, -6], [-6, -24], [2, -22], [6, -4]]},
-  bastion: {name: 'Bastion', tier: 3, hull: 200, r: 22, pace: .85, cost: 22, next: [], regen: 85, drill: 1.25, hold: 34, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 2, 440], [12, 0, 2, 440], [0, Math.PI, 1.2, 440]],
+  bastion: {name: 'Bastion', tier: 3, hull: 200, r: 22, half: 38, pace: .85, cost: 22, next: [], regen: 85, drill: 1.25, hold: 34, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 2, 440], [12, 0, 2, 440], [0, Math.PI, 1.2, 440]],
     shape: [[20, 8], [20, 16], [-4, 22], [-20, 16], [-24, 0], [-20, -16], [-4, -22], [20, -16], [20, -8], [6, 0]]},
 };
 export const cap = (s) => CLASSES[s.cls].tier + 1;
@@ -42,6 +42,11 @@ function study(w, s, dt) {
   if (!s.studying) return;
   s.science += rate * dt;
   if (s.science >= TECH[s.studying].cost) { s.science -= TECH[s.studying].cost; s.tech.push(s.studying); s.studying = open(s)[0] || null; say(w, 'learned', s, s.id); }
+}
+// a bolt strikes anywhere along the hull: r is half its width, half is how far the nose and tail reach
+export function strikes(s, b) {
+  const k = CLASSES[s.cls], [dx, dy] = delta(s.x, s.y, b.x, b.y), c = Math.cos(s.a), n = Math.sin(s.a);
+  return Math.hypot(Math.max(0, Math.abs(dx * c + dy * n) - (k.half - k.r)), dy * c - dx * n) < k.r + 3;
 }
 // every number a captain's ship has, with the raised stats applied
 export function stats(s) {
@@ -128,7 +133,7 @@ export function step(w, inputs = {}, dt = DT) {
   // shots fly and crack rocks: a big rock becomes two smaller ones, every break drops gems
   for (const b of w.shots) {
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
-    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && dist(s, b) < stats(s).radius + 3) { b.life = 0; hurt(w, s, b.dmg, b.by); break; }
+    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); break; }
     if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 9); if (d) { d.hp -= b.dmg; b.life = 0; } }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;

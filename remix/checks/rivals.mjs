@@ -4,9 +4,10 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
 const play = (seed, sec) => { const w = newWorld(seed); for (let i = 0; i < 4; i++) addBot(w); const best = {}; for (let t = 0; t < sec / DT; t++) { step(w, {}); for (const s of w.ships) best[s.id] = Math.max(best[s.id] || 1, CLASSES[s.cls].tier); } return {w, best}; };
 const a = play(9, 240);
 ok(a.w.ships.length === 4 && a.w.ships.every((s) => s.bot && /^BOT /.test(s.name)) && new Set(a.w.ships.map((s) => s.name)).size === 4, 'four captains, each with its own name marked BOT: ' + a.w.ships.map((s) => s.name).join(', '));
-const tiers = Object.values(a.best);
+// a refit inside four minutes depends on the seed's luck, so it is counted over twelve matches, not read from one
+const refits = Array.from({length: 12}, (_, i) => Object.values(play(i + 1, 240).best).some((t) => t >= 2)).filter(Boolean).length;
 const grew = a.w.ships.filter((s) => a.best[s.id] >= 2 || a.w.worlds.some((p) => p.owner === s.id) || STATS.some((k) => s.stat[k]));
-ok(tiers.some((t) => t >= 2) && grew.length >= 3, `in four minutes they mine and grow (best marks ${tiers.join()}, ${grew.length} with upgrades or worlds)`);
+ok(refits >= 7 && grew.length >= 3, `in four minutes they mine and grow (a refit in ${refits} of 12 matches, ${grew.length} with upgrades or worlds)`);
 ok(a.w.ships.reduce((n, s) => n + s.deaths, 0) <= 30, `they are not forever wrecking themselves (${a.w.ships.map((s) => s.deaths).join()} deaths)`);
 ok(JSON.stringify(a.w) === JSON.stringify(play(9, 240).w), 'the same seed plays the same match');
 const w = newWorld(2), me = addShip(w, 'me'), b = addBot(w); w.rocks = []; w.refill = 1e9; w.t = 100;
