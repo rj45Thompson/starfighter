@@ -438,6 +438,50 @@
    "title": "World cards never list a building at level 0",
    "check": "py checks/zero-levels.py",
    "state": "open"
+  },
+  {
+   "id": "flyover-keeps-points",
+   "title": "Passing over a world does not turn unspent upgrade points into payment",
+   "check": "node checks/flyover.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 17:38",
+   "done_at": "2026-12-14 17:38"
+  },
+  {
+   "id": "online-cards-current",
+   "title": "In the shared arena, world cards and messages act on the current world, not an old snapshot",
+   "check": "py checks/online-cards.py",
+   "state": "open"
+  },
+  {
+   "id": "online-one-press",
+   "title": "One press of an upgrade key spends one point online, as in solo",
+   "check": "node checks/online-press.mjs",
+   "state": "open"
+  },
+  {
+   "id": "wreck-keeps-something",
+   "title": "Being destroyed does not wipe the whole ship, and the game says who did it",
+   "check": "node checks/wreck-keeps.mjs",
+   "state": "open"
+  },
+  {
+   "id": "online-smooth",
+   "title": "The shared arena draws motion at screen rate, not in 20 Hz steps",
+   "check": "py checks/online-smooth.py",
+   "state": "open"
+  },
+  {
+   "id": "phone-room-below",
+   "title": "On a phone the bottom HUD and edge arrows leave the area below the ship clear",
+   "check": "py checks/phone-room.py",
+   "state": "open"
+  },
+  {
+   "id": "match-always-ends",
+   "title": "Every match reaches a result within 20 minutes",
+   "check": "node checks/match-ends.mjs",
+   "state": "open"
   }
  ]
 }

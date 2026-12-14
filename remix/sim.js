@@ -202,13 +202,14 @@ function fire(w, s, m) {
   for (const [off, ang, share, v] of CLASSES[s.cls].guns)
     w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: s.vx + Math.cos(s.a + ang) * v, vy: s.vy + Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, ore: m.damage * share * CLASSES[s.cls].drill, by: s.id});
 }
+export const DWELL = 1; // passing over is not paying with points
 // a ship in reach of a world that is not its own unloads its bar there, gem by gem, until the claim is paid
 function stepWorlds(w, dt) {
   for (const s of w.ships) {
     const p = s.hp > 0 && w.worlds.find((q) => q.owner !== s.id && dist(q, s) < q.r + REACH);
-    s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
+    s.over = p && p.id === s.at ? s.over + dt : 0; s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
     if (!p || s.unload) continue;
-    if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // a point not spent yet is still gems in the hold
+    if (!s.bar && s.points && s.over >= DWELL) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
     if (!s.bar) continue;
     s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
     say(w, 'pay', p, s.id);
