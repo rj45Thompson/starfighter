@@ -11,3 +11,4 @@
 - planets: seven named worlds; flying over one unloads your bar toward a 20-gem claim; a rival takes it by delivering as much again; bots settle too. Bots now dodge rocks and pick fights less; rivals check now counts worlds as growth. red then green, screenshot checked.
 - colony-economy: claimed worlds grow people and industry and build Foundry, Battery or Lab (tap the world card, or B); a peopled world costs more gems to take. red then green, screenshot checked.
 - research: people and labs research a seven-technology tree (tap the research card, or T) that changes ship and worlds and survives wrecks. red then green, screenshot checked. (tick 10: second fresh reviewer started.)
+- review (tick 10): world cards, B and T did nothing in the real page (my wiring bug); fixed as orders-wired with a browser check. 6 more items added (build-cycle, tech-length, lost-world, claim-clear, build-info, colony-column).

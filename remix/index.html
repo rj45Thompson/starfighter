@@ -187,7 +187,7 @@ function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
   const m = mouse && !touch ? {dx: mouse.x - innerWidth / 2, dy: mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
-  return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 let last = performance.now(), acc = 0;
 function frame(now) {

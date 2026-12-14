@@ -169,6 +169,50 @@
    "title": "Fresh rocks never appear on screen",
    "check": "node checks/spawn-offscreen.mjs",
    "state": "open"
+  },
+  {
+   "id": "orders-wired",
+   "title": "Choosing builds and research works in the real page (cards and B, T)",
+   "check": "py checks/orders-wired.py",
+   "state": "done",
+   "red_at": "2026-12-14 15:34",
+   "done_at": "2026-12-14 15:34"
+  },
+  {
+   "id": "build-cycle",
+   "title": "Tapping a world card visits every project that is still unfinished",
+   "check": "node checks/build-cycle.mjs",
+   "state": "open"
+  },
+  {
+   "id": "tech-length",
+   "title": "Research and buildings last: one world with no Lab needs 15 minutes for the whole tree",
+   "check": "node checks/tech-length.mjs",
+   "state": "open"
+  },
+  {
+   "id": "lost-world",
+   "title": "You are told when a world is being claimed from you, and who took it",
+   "check": "node checks/lost-world.mjs",
+   "state": "open"
+  },
+  {
+   "id": "claim-clear",
+   "title": "Each world shows its price before you pay; the how-to says payments add up",
+   "check": "node checks/claim-clear.mjs",
+   "state": "open"
+  },
+  {
+   "id": "build-info",
+   "title": "A world card says what each project does and what it costs",
+   "check": "node checks/build-info.mjs",
+   "state": "open"
+  },
+  {
+   "id": "colony-column",
+   "title": "On a phone the world cards never cover the thumb stick",
+   "check": "py checks/colony-column.py",
+   "state": "open"
   }
  ]
 }
