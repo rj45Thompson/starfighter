@@ -30,3 +30,4 @@
 - claim-clear: every world not yours shows its price; the how-to says payments add up. red then green.
 - build-info: world cards say what each project does and costs, and what a tap switches to. red then green.
 - colony-column: on a phone each world card is one line, so the column stays above the thumb stick. red then green.
+- queue empty after 29 items (1 blocked); third fresh reviewer started to refill it.
