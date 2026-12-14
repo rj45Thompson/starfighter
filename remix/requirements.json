@@ -395,13 +395,16 @@
    "id": "stale-claim",
    "title": "An abandoned claim stops warning and fades away",
    "check": "node checks/stale-claim.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 17:01",
+   "done_at": "2026-12-14 17:01"
   },
   {
    "id": "phone-readable",
    "title": "Phone labels are at least 10 px and small buttons have a finger-sized hit area",
    "check": "py checks/phone-readable.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 17:04"
   },
   {
    "id": "space-repauses",

@@ -234,7 +234,7 @@ function hud() {
 
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', touch);
-$('help').innerHTML = '<b>Shoot rocks, scoop the green gems.</b> A full bar turns into an upgrade point. Gems not spent on upgrades pay for a world you fly over, and payments add up.<br><b>Win:</b> hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world. Lose every world, then your ship, and you\'re out.<br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade, P pauses.');
+$('help').innerHTML = '<b>Shoot rocks, scoop the green gems.</b> A full bar turns into an upgrade point. Gems not spent on upgrades pay for a world you fly over, and payments add up (left too long, they fade).<br><b>Win:</b> hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world. Lose every world, then your ship, and you\'re out.<br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade, P pauses.');
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
 let stick = null, fireId = null, mouse = null, used = 0;
 const home = () => [90, innerHeight - 90];

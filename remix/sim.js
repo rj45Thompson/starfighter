@@ -210,7 +210,7 @@ function stepWorlds(w, dt) {
     if (!p || s.unload) continue;
     if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // a point not spent yet is still gems in the hold
     if (!s.bar) continue;
-    s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1;
+    s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
     say(w, 'pay', p, s.id);
     if (p.owner && p.claim[s.id] === 1) say(w, 'threat', p, p.owner); // the owner hears that someone has started
     if (p.claim[s.id] >= price(p)) {
@@ -219,7 +219,20 @@ function stepWorlds(w, dt) {
       take(p, s);
     }
   }
-  for (const p of w.worlds) if (p.owner) colony(w, p, dt);
+  for (const p of w.worlds) { fade(w, p); if (p.owner) colony(w, p, dt); }
+}
+// a claim nobody adds to stops being a threat after a while and later drains away, gem by gem;
+// one whose captain has left or is out of the match is gone at once
+export const QUIET = 45, KEPT = 90, DRAIN = 1;
+const idle = (w, p, id) => w.t - (p.paid?.[id] ?? w.t);
+function fade(w, p) {
+  for (const id in p.claim) {
+    const s = w.ships.find((q) => q.id === id);
+    if (!s || s.out) { delete p.claim[id]; continue; }
+    const at = ((p.paid ||= {})[id] ??= w.t);
+    if (w.t - at < KEPT) continue;
+    p.paid[id] = at + DRAIN; if (--p.claim[id] <= 0) delete p.claim[id];
+  }
 }
 // a world changes hands: half its people are left, the buildings stand
 function take(p, s) { p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; p.levels.yard = 0; s.founded = true; }
@@ -249,13 +262,13 @@ export function nextBuild(p) {
 // what a captain should be warned about now: others paying toward one of its worlds
 export function alerts(w, me) {
   const out = [];
-  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} is claiming ${p.name} ${n}/${price(p)}`);
+  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} is claiming ${p.name} ${n}/${price(p)}`);
   return out;
 }
 // the worlds to go to now: yours that others are paying for, and the nearest one of a rival who is counting down to the win
 export function wanted(w, me) {
   const out = [];
-  for (const p of w.worlds) if (p.owner === me) { const by = Object.keys(p.claim).find((id) => id !== me && p.claim[id]); if (by) out.push({p, by}); }
+  for (const p of w.worlds) if (p.owner === me) { const by = Object.keys(p.claim).find((id) => id !== me && p.claim[id] && idle(w, p, id) < QUIET); if (by) out.push({p, by}); }
   const s = w.ships.find((q) => q.id === me);
   for (const c of [w.lead, w.alone]) {
     if (!c || c.id === me || !s) continue;
