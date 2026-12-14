@@ -146,8 +146,10 @@ export function step(w, inputs = {}, dt = DT) {
   stepMatch(w, dt);
   // fresh rocks drift in, never on top of a ship
   if (w.t >= w.refill && w.rocks.length < ROCKS) {
+    // beyond the edge of any player's screen; bot captains only need not to be hit by it
     const o = newRock(w, rnd(w) * W, rnd(w) * H);
-    if (w.ships.every((q) => dist(q, o) > 500)) { w.rocks.push(o); w.refill = w.t + 1.2; }
+    const clear = w.ships.every((q) => { if (q.bot) return dist(q, o) > 200; const [dx, dy] = delta(q.x, q.y, o.x, o.y); return Math.abs(dx) > 950 || Math.abs(dy) > 620; });
+    if (clear) { w.rocks.push(o); w.refill = w.t + 1.2; }
   }
 }
 // flying into a rock: it hurts (more when faster) and throws you off

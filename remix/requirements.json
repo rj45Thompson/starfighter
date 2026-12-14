@@ -180,13 +180,16 @@
    "id": "phone-hud",
    "title": "On a phone the HUD leaves room below the ship and shows no key labels on touch",
    "check": "py checks/phone-hud.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 15:51"
   },
   {
    "id": "spawn-offscreen",
    "title": "Fresh rocks never appear on screen",
    "check": "node checks/spawn-offscreen.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:51",
+   "done_at": "2026-12-14 15:51"
   },
   {
    "id": "orders-wired",
