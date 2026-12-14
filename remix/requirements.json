@@ -481,7 +481,9 @@
    "id": "online-smooth",
    "title": "The shared arena draws motion at screen rate, not in 20 Hz steps",
    "check": "py checks/online-smooth.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 17:51",
+   "done_at": "2026-12-14 17:52"
   },
   {
    "id": "phone-room-below",

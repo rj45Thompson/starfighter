@@ -62,3 +62,4 @@
 - upgrade-explained: with a point to spend, a prompt and a two-word description on each button; without one, the buttons stay as they were. red then green, screenshot checked.
 - refit-handling: a new mark turns and thrusts within a tenth of the maxed one before it (the first ship is unchanged), and the button says upgrades start over. red then green, duels still even.
 - phone-room-below: the upgrade buttons take room on a phone only while there is a point to spend, and south arrows sit low, 110 px or more under the ship. red then green, screenshot checked; two checks adjusted to the new layout.
+- online-smooth: between the server's 20 pictures a second the page carries everything on and eases late turns in; largest turn a frame 0.08 rad. red then green.

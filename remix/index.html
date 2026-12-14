@@ -324,13 +324,27 @@ if (q.has('online')) {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.id) id = m.id;
-    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { w = m.w; me = mine; net.joined = true; sounds(); } }
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; net.joined = true; net.ahead = 0; sounds(); } }
   };
   ws.onclose = () => { net.lost = true; };
   setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
 }
+// the server sends the world 20 times a second; between messages everything is carried on the way it was going
+let spin = {};
+function turning(a, b) {
+  const dt = b.t - (a.t - (net.ahead || 0)); if (dt < .001 || a.seed !== b.seed) { spin = {}; return; } // times and angles without what we added
+  const before = new Map(a.ships.map((s) => [s.id, s.a - (s.lag || 0) - (s.hp > 0 ? (spin[s.id] || 0) * (net.ahead || 0) : 0)]));
+  spin = Object.fromEntries(b.ships.filter((s) => before.has(s.id)).map((s) => [s.id, (S.wrap(s.a - before.get(s.id) + Math.PI, 2 * Math.PI) - Math.PI) / dt]));
+  const shown = new Map(a.ships.map((s) => [s.id, s.a]));
+  for (const s of b.ships) { const off = S.wrap((shown.get(s.id) ?? s.a) - s.a + Math.PI, 2 * Math.PI) - Math.PI; if (Math.abs(off) < .7) { s.a += off; s.lag = off; } } // a late message is eased in, not snapped
+}
+function coast(dt) {
+  dt = Math.max(0, Math.min(dt, .15 - net.ahead)); net.ahead += dt; w.t += dt; // a silent line: hold after 150 ms
+  for (const list of [w.ships, w.rocks, w.gems, w.shots, w.drones]) for (const o of list) { if (o.hp <= 0 && list === w.ships) continue; o.x = S.wrap(o.x + (o.vx || 0) * dt, W); o.y = S.wrap(o.y + (o.vy || 0) * dt, H); }
+  for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
+}
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) draw(); if (net.lost) $('note').textContent = 'Connection to the shared arena lost. Reload to try again.'; return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost) $('note').textContent = 'Connection to the shared arena lost. Reload to try again.'; return; }
   requestAnimationFrame(frame); acc = paused ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
