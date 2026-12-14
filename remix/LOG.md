@@ -49,3 +49,4 @@
 - cargo-rollover: over a world, an unspent point turns back into gems once the bar is empty, so a full claim fits one visit; spent points stay spent. how-to says so. red then green.
 - world-finder: a world being claimed from you, and the nearest world of a rival counting down, get an edge arrow with its name and a pulsing radar ring. red then green, screenshot checked.
 - heavy-line-dominates: Kite and Heron no longer lose every scripted duel (wins 40-52 percent over 60 each, new and maxed); drill tuned so mining pace holds. red then green, all checks.
+- world-finder fix: the pulsing radar ring is now sized in screen pixels; on a phone it shrank to 3 px at the bottom of its pulse.

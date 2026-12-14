@@ -122,7 +122,7 @@ function radar() {
   const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
   for (const o of w.rocks) dot(o, 2, '#7d6a57');
   for (const p of w.worlds) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, 4, 0, 7, p.owner ? colour(p.owner) : '#c8d2ff', 1.5); }
-  for (const {p, by} of S.wanted(w, me.id)) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, 7 + 2 * Math.sin(w.t * 6), 0, 7, colour(by), 2.5); }
+  for (const {p, by} of S.wanted(w, me.id)) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, (7 + 1.5 * Math.sin(w.t * 6)) / zoom, 0, 7, colour(by), 2.5 / zoom); }
   for (const d of w.drones) dot(d, 2, colour(d.by));
   for (const s of w.ships) if (s.hp > 0) dot(s, s === me ? 5 : 4, colour(s.id));
 }
