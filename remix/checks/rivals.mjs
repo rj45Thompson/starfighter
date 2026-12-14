@@ -12,7 +12,7 @@ ok(JSON.stringify(a.w) === JSON.stringify(play(9, 240).w), 'the same seed plays 
 const w = newWorld(2), me = addShip(w, 'me'), b = addBot(w); w.rocks = []; w.refill = 1e9; w.t = 100;
 b.x = me.x + 250; b.y = me.y; b.a = Math.PI / 2; b.safe = me.safe = 0;
 const keys = Object.keys(botInput(w, b));
-ok(keys.every((k) => ['turn', 'thrust', 'fire', 'spend', 'evolve', 'build'].includes(k)), 'a bot only presses the same controls: ' + keys.join());
+ok(keys.every((k) => ['turn', 'thrust', 'fire', 'spend', 'evolve', 'build', 'rally'].includes(k)), 'a bot only presses the same controls: ' + keys.join());
 let lost = false; for (let t = 0; t < 10 / DT; t++) { step(w, {}); if (me.shield < stats(me).shieldMax) { lost = true; break; } }
 ok(lost, 'a captain nearby gets shot at');
 const e = newWorld(2), p = addShip(e, 'me'), q = addBot(e); e.rocks = []; e.refill = 1e9; q.x = p.x + 250; q.y = p.y; q.a = Math.PI; q.safe = p.safe = 0;

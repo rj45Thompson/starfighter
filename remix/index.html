@@ -70,6 +70,7 @@ function draw() {
   for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60)) poly(x, y, rockShape(o), '#4a3d33', 0, '#8a735c'); }
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 8) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   g.fillStyle = '#ffd166'; for (const b of w.shots) { const [x, y] = at(b); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+  for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 20)) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
   for (const s of w.ships) drawShip(s);
   radar();
   hud();
@@ -83,6 +84,7 @@ function radar() {
   const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
   for (const o of w.rocks) dot(o, 2, '#7d6a57');
   for (const p of w.worlds) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, 4, 0, 7, p.owner ? colour(p.owner) : '#c8d2ff', 1.5); }
+  for (const d of w.drones) dot(d, 2, colour(d.by));
   for (const s of w.ships) if (s.hp > 0) dot(s, s === me ? 5 : 4, colour(s.id));
 }
 const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
@@ -114,6 +116,7 @@ function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
 const nextBuild = (p) => { const k = Object.keys(S.BUILDS); return p.id + ':' + k[(k.indexOf(p.build) + 1) % k.length]; };
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
 let cards = [];
+const call = document.createElement('button'); call.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.rally = 1; });
 function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
@@ -138,7 +141,9 @@ function research() {
 function hud() {
   colonies(); research();
   $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
-  html($('note'), me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
+  html($('note'), me.out ? 'You hold no world and your ship is gone.<br>Reload to start again.' : me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
+  const fleet = w.drones.filter((d) => d.by === me.id).length;
+  if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call, `${me.rally ? 'Guard ships: with you' : 'Guard ships: at home'} (${fleet})`); } else call.remove();
   const v = S.stats(me);
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}`);
   const kind = S.CLASSES[me.cls], can = S.maxed(me) ? kind.next : [];
@@ -187,7 +192,7 @@ function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
   const m = mouse && !touch ? {dx: mouse.x - innerWidth / 2, dy: mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
-  return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 let last = performance.now(), acc = 0;
 function frame(now) {

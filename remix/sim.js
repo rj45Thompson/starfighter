@@ -81,13 +81,14 @@ export const BUILDS = {
   foundry: {name: 'Foundry', cost: 30, about: 'more industry'},
   battery: {name: 'Battery', cost: 40, about: 'fires on strangers'},
   lab: {name: 'Lab', cost: 45, about: 'research'},
+  yard: {name: 'Shipyard', cost: 40, about: 'a guard ship'},
 };
 export const MAX_LEVEL = 3;
 export const maxPop = (p) => 3 + Math.floor((p.r - 34) / 5) + (has(p, 'terraces') ? 2 : 0);
 export const industry = (p) => .5 * p.pop * (1 + .35 * (p.levels.foundry || 0)) * (has(p, 'quickforge') ? 4 / 3 : 1);
 export const cost = (p, k = p.build) => BUILDS[k].cost * ((p.levels[k] || 0) + 1);
 export function newWorld(seed = 1) {
-  const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: []};
+  const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: [], drones: [], nd: 0};
   for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));
   w.worlds = dealWorlds(w);
   return w;
@@ -103,6 +104,8 @@ export function step(w, inputs = {}, dt = DT) {
     s.held = i.spend || null;
     if (i.evolve) evolve(w, s, i.evolve);
     if (i.build) order(w, s, i.build);
+    if (i.rally && !s.rallyHeld) s.rally = !s.rally;
+    s.rallyHeld = !!i.rally;
     if (i.research && i.research !== s.studying && open(s).includes(i.research)) s.studying = i.research;
     study(w, s, dt);
     const m = stats(s);
@@ -120,6 +123,7 @@ export function step(w, inputs = {}, dt = DT) {
   for (const b of w.shots) {
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
     if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && dist(s, b) < stats(s).radius + 3) { b.life = 0; hurt(w, s, b.dmg, b.by); break; }
+    if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 9); if (d) { d.hp -= b.dmg; b.life = 0; } }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
     const o = w.rocks[i]; b.life = 0; w.rocks.splice(i, 1);
@@ -129,6 +133,7 @@ export function step(w, inputs = {}, dt = DT) {
   w.shots = w.shots.filter((b) => b.life > 0);
   stepGems(w, dt);
   stepWorlds(w, dt);
+  stepDrones(w, dt);
   // fresh rocks drift in, never on top of a ship
   if (w.t >= w.refill && w.rocks.length < ROCKS) {
     const o = newRock(w, rnd(w) * W, rnd(w) * H);
@@ -157,6 +162,8 @@ function wreck(w, s, dt) {
     const by = w.ships.find((q) => q.id === s.lastBy); if (by) by.kills++;
     return;
   }
+  if (s.founded && !w.worlds.some((p) => p.owner === s.id)) s.out = true;
+  if (s.out) return;
   s.down -= dt;
   if (s.down > 0) return;
   s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = 0; refill(s); s.calm = 9; s.safe = 3;
@@ -189,14 +196,14 @@ function stepWorlds(w, dt) {
   for (const p of w.worlds) if (p.owner) colony(w, p, dt);
 }
 // a world changes hands: half its people are left, the buildings stand
-function take(p, s) { p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; s.founded = true; }
+function take(p, s) { p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; p.levels.yard = 0; s.founded = true; }
 function colony(w, p, dt) {
   p.tech = w.ships.find((s) => s.id === p.owner)?.tech || [];
   p.pop = Math.min(maxPop(p), p.pop + dt / 25);
   if ((p.levels[p.build] || 0) >= MAX_LEVEL) p.build = Object.keys(BUILDS).find((k) => (p.levels[k] || 0) < MAX_LEVEL) || p.build;
   if ((p.levels[p.build] || 0) < MAX_LEVEL) {
     p.stock += industry(p) * dt;
-    if (p.stock >= cost(p)) { p.stock -= cost(p); p.levels[p.build] = (p.levels[p.build] || 0) + 1; }
+    if (p.stock >= cost(p)) { p.stock -= cost(p); p.levels[p.build] = (p.levels[p.build] || 0) + 1; if (p.build === 'yard') launch(w, p); }
   }
   const guns = p.levels.battery || 0;
   p.cool = Math.max(0, p.cool - dt);
@@ -210,6 +217,33 @@ function colony(w, p, dt) {
 function order(w, s, text) {
   const [id, k] = String(text).split(':'), p = w.worlds.find((q) => q.id === id);
   if (p && p.owner === s.id && BUILDS[k]) p.build = k;
+}
+// guard ships: they circle their world, or their captain when called, and shoot strangers
+export const YARD_HP = 22;
+function launch(w, p) { w.drones.push({id: 'd' + ++w.nd, by: p.owner, home: p.id, x: p.x, y: wrap(p.y - p.r, H), vx: 0, vy: 0, a: 0, hp: YARD_HP, cool: 1}); }
+function stepDrones(w, dt) {
+  // a ship belongs to the world that built it: when that world changes hands, it is gone
+  w.drones = w.drones.filter((d) => {
+    const p = w.worlds.find((q) => q.id === d.home);
+    if (p.owner !== d.by) return false;
+    if (d.hp <= 0) { p.levels.yard = Math.max(0, (p.levels.yard || 0) - 1); return false; }
+    return true;
+  });
+  w.drones.forEach((d, n) => {
+    const p = w.worlds.find((q) => q.id === d.home), boss = w.ships.find((s) => s.id === d.by), follow = boss && boss.rally && boss.hp > 0;
+    const c = follow ? boss : p, ring = follow ? 60 : p.r + 40, turn = w.t * .7 + n * 2.1;
+    const [dx, dy] = delta(d.x, d.y, c.x + Math.cos(turn) * ring, c.y + Math.sin(turn) * ring), far = Math.hypot(dx, dy) || 1;
+    const speed = Math.min(follow ? 420 : 260, far * 3);
+    d.vx += (dx / far * speed + (follow ? boss.vx : 0) - d.vx) * Math.min(1, 5 * dt); d.vy += (dy / far * speed + (follow ? boss.vy : 0) - d.vy) * Math.min(1, 5 * dt);
+    d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(d.vy, d.vx);
+    d.cool = Math.max(0, d.cool - dt);
+    if (d.cool) return;
+    const foe = w.ships.find((s) => s.id !== d.by && s.hp > 0 && !(s.safe > 0) && dist(d, s) < 230) || w.drones.find((q) => q.by !== d.by && q.hp > 0 && dist(d, q) < 230);
+    if (!foe) return;
+    const [ex, ey] = delta(d.x, d.y, foe.x, foe.y), e = Math.hypot(ex, ey) || 1;
+    w.shots.push({x: d.x, y: d.y, vx: ex / e * 440, vy: ey / e * 440, life: .7, dmg: 4, by: d.by});
+    d.cool = .9;
+  });
 }
 function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
 function stepGems(w, dt) {
@@ -236,7 +270,7 @@ export function addBot(w) {
   return s;
 }
 const nearest = (list, from, max, fit = () => true) => { let best = null, d = max; for (const o of list) if (fit(o)) { const k = dist(from, o); if (k < d) { d = k; best = o; } } return best; };
-const wish = (p) => !p.levels.battery ? 'battery' : !p.levels.lab ? 'lab' : 'foundry';
+const wish = (p) => !p.levels.battery ? 'battery' : !p.levels.yard ? 'yard' : !p.levels.lab ? 'lab' : 'foundry';
 export function botInput(w, s) {
   const out = {}, m = stats(s), beat = Math.floor(w.t * 10) % 2;
   if (s.points && beat) { const low = STATS.filter((k) => s.stat[k] < cap(s)).sort((a, b) => s.stat[a] - s.stat[b])[0]; if (low) out.spend = low; }
@@ -266,6 +300,7 @@ export function botInput(w, s) {
       return out;
     }
   }
+  if (beat && !!foe !== !!s.rally) out.rally = 1; // call the guard ships into a fight
   if (!goal) return out;
   const d = dist(s, goal), lead = shoot ? d / CLASSES[s.cls].guns[0][3] : 0;
   let [ax, ay] = delta(s.x, s.y, goal.x + (goal.vx || 0) * lead, goal.y + (goal.vy || 0) * lead);

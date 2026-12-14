@@ -104,8 +104,10 @@
    "id": "fleets",
    "title": "Worlds build ships that guard them or follow you; losing all worlds matters",
    "check": "node checks/fleets.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:35",
+   "done_at": "2026-12-14 15:35"
   },
   {
    "id": "win",
