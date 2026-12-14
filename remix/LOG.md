@@ -26,3 +26,4 @@
 - build-cycle: tapping a world card skips finished projects and reaches all the others. red then green.
 - phone-hud: on a phone the refit card sits up top, clear of the ship, without key labels. red then green.
 - tech-length: research half as fast and buildings three times dearer, so one world needs well over 15 minutes and Labs matter. red then green.
+- lost-world: a warning names who is claiming your world and how far; a capture is announced with its own sound. red then green.

@@ -10,6 +10,7 @@ export const SOUNDS = {
   claim: ['triangle', 330, 330, .16, .2, [1, 1.5, 2]],
   built: ['sine', 440, 660, .2, .12, [1, 1.335]],
   learned: ['sine', 660, 660, .14, .14, [1, 1.189, 1.498, 2]],
+  lost: ['sawtooth', 300, 150, .25, .2, [1, .84, .67]],
   win: ['triangle', 262, 262, .28, .25, [1, 1.26, 1.498, 2, 2.52]],
 };
 export function player() {

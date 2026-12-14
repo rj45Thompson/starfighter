@@ -204,7 +204,11 @@ function stepWorlds(w, dt) {
     s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
     if (!p || !s.bar || s.unload) continue;
     s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1;
-    if (p.claim[s.id] >= price(p)) { say(w, 'claim', p, s.id); take(p, s); }
+    if (p.claim[s.id] >= price(p)) {
+      say(w, 'claim', p, s.id);
+      if (p.owner) w.events.push({k: 'lost', x: p.x, y: p.y, by: p.owner, text: `${s.name || 'A captain'} took ${p.name}`});
+      take(p, s);
+    }
   }
   for (const p of w.worlds) if (p.owner) colony(w, p, dt);
 }
@@ -232,6 +236,12 @@ export function nextBuild(p) {
   const k = Object.keys(BUILDS), at = k.indexOf(p.build);
   const next = k.map((_, i) => k[(at + 1 + i) % k.length]).find((q) => (p.levels[q] || 0) < MAX_LEVEL) || p.build;
   return p.id + ':' + next;
+}
+// what a captain should be warned about now: others paying toward one of its worlds
+export function alerts(w, me) {
+  const out = [];
+  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} is claiming ${p.name} ${n}/${price(p)}`);
+  return out;
 }
 function order(w, s, text) {
   const [id, k] = String(text).split(':'), p = w.worlds.find((q) => q.id === id);
