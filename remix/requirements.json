@@ -433,8 +433,9 @@
    "id": "refit-handling",
    "title": "A refit does not feel like a downgrade: turn and thrust, and the button says points reset",
    "check": "node checks/refit-handling.mjs",
-   "state": "red",
-   "red_at": "2026-12-14 17:41"
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:46"
   },
   {
    "id": "zero-levels",

@@ -60,3 +60,4 @@
 - wreck-keeps-something: each upgrade you had two of survives a wreck as one level, and the death line names the captain or the rocks. You still come back as a Cinder. red then green.
 - zero-levels: a building lost back to level 0 is no longer listed on the world card. red then green.
 - upgrade-explained: with a point to spend, a prompt and a two-word description on each button; without one, the buttons stay as they were. red then green, screenshot checked.
+- refit-handling: a new mark turns and thrusts within a tenth of the maxed one before it (the first ship is unchanged), and the button says upgrades start over. red then green, duels still even.

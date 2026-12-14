@@ -12,7 +12,7 @@ export const CLASSES = {
     shape: [[14, 6], [18, 11], [-2, 14], [-16, 11], [-12, 0], [-16, -11], [-2, -14], [18, -11], [14, -6]]},
   heron: {name: 'Heron', tier: 3, hull: 150, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 34, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
     shape: [[26, 0], [6, 4], [2, 22], [-6, 24], [-6, 6], [-18, 9], [-13, 0], [-18, -9], [-6, -6], [-6, -24], [2, -22], [6, -4]]},
-  bastion: {name: 'Bastion', tier: 3, hull: 175, r: 22, half: 38, pace: .85, cost: 22, next: [], regen: 85, drill: 2.2, hold: 34, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
+  bastion: {name: 'Bastion', tier: 3, hull: 175, r: 22, half: 38, pace: .95, cost: 22, next: [], regen: 85, drill: 2.2, hold: 34, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
     shape: [[20, 8], [20, 16], [-4, 22], [-20, 16], [-24, 0], [-20, -16], [-4, -22], [20, -16], [20, -8], [6, 0]]},
 };
 export const cap = (s) => CLASSES[s.cls].tier + 1;
@@ -48,12 +48,14 @@ export function strikes(s, b) {
   const k = CLASSES[s.cls], [dx, dy] = delta(s.x, s.y, b.x, b.y), c = Math.cos(s.a), n = Math.sin(s.a);
   return Math.hypot(Math.max(0, Math.abs(dx * c + dy * n) - (k.half - k.r)), dy * c - dx * n) < k.r + 3;
 }
+// speed and turn by mark: [fresh, per upgrade]. A new mark starts about where the maxed one below ended
+const AGILE = [[1, .18], [1.25, .07], [1.38, .06]];
 // every number a captain's ship has, with the raised stats applied
 export function stats(s) {
-  const v = s.stat, k = CLASSES[s.cls], big = 1 + .25 * (k.tier - 1);
+  const v = s.stat, k = CLASSES[s.cls], big = 1 + .25 * (k.tier - 1), [base, per] = AGILE[k.tier - 1];
   return {hullMax: k.hull, radius: k.r, shieldMax: 40 * big * (1 + .25 * v.shield) * (has(s, 'lattice') ? 4 / 3 : 1), shieldRegen: 6 * big * (1 + .25 * v.shield),
-    energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: k.regen * (1 + .25 * v.energy), accel: 260 * k.pace * (1 + .18 * v.speed) * (has(s, 'longburn') ? 1.15 : 1),
-    turnRate: 3.5 * Math.sqrt(k.pace) * (1 + .18 * v.turn), damage: 10 * (1 + .15 * v.damage), cooldown: .28 / (1 + .12 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
+    energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: k.regen * (1 + .25 * v.energy), accel: 260 * k.pace * (base + per * v.speed) * (has(s, 'longburn') ? 1.15 : 1),
+    turnRate: 3.5 * Math.sqrt(k.pace) * (base + per * v.turn), damage: 10 * (1 + .15 * v.damage), cooldown: .28 / (1 + .12 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
 }
 export const SHIELD_WAIT = 3, MEND_WAIT = 10, MEND = 2;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
