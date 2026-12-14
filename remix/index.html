@@ -198,6 +198,8 @@ function hud() {
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].join('<br>'));
   $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
+  // the how-to gives way at once to what the player must read or press there
+  $('help').style.visibility = !me.out && me.hp <= 0 || innerHeight < 460 && $('tier').childElementCount ? 'hidden' : '';
   html($('note'), me.out ? '' : me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call, `${me.rally ? 'Guard ships: with you' : 'Guard ships: at home'} (${fleet})`); } else call.remove();

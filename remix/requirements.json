@@ -342,6 +342,88 @@
    "state": "done",
    "red_at": "2026-12-14 16:30",
    "done_at": "2026-12-14 16:31"
+  },
+  {
+   "id": "howto-clear",
+   "title": "On a phone the how-to never covers the refit buttons or the Ship destroyed line",
+   "check": "py checks/howto-clear.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:47",
+   "done_at": "2026-12-14 16:48"
+  },
+  {
+   "id": "card-text",
+   "title": "World and research cards show their whole text on a phone, with no ellipsis",
+   "check": "py checks/card-text.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:47",
+   "done_at": "2026-12-14 16:48"
+  },
+  {
+   "id": "cargo-rollover",
+   "title": "Gems you carry stay spendable on a world, even after they became an upgrade point",
+   "check": "node checks/cargo-rollover.mjs",
+   "state": "open"
+  },
+  {
+   "id": "world-finder",
+   "title": "A claimed or contested world can be found: screen-edge arrow and a marked radar dot",
+   "check": "py checks/world-finder.py",
+   "state": "open"
+  },
+  {
+   "id": "heavy-line-dominates",
+   "title": "Both refit lines can win a duel against their same-tier sibling",
+   "check": "node checks/heavy-line.mjs",
+   "state": "open"
+  },
+  {
+   "id": "silent-events",
+   "title": "Paying a world, attacks on your worlds and rival countdowns are heard; a rival's success sounds different",
+   "check": "py checks/silent-events.py",
+   "state": "open"
+  },
+  {
+   "id": "stale-claim",
+   "title": "An abandoned claim stops warning and fades away",
+   "check": "node checks/stale-claim.mjs",
+   "state": "open"
+  },
+  {
+   "id": "phone-readable",
+   "title": "Phone labels are at least 10 px and small buttons have a finger-sized hit area",
+   "check": "py checks/phone-readable.py",
+   "state": "open"
+  },
+  {
+   "id": "space-repauses",
+   "title": "After the MENU button, Space fires and does not reopen the menu",
+   "check": "py checks/space-repauses.py",
+   "state": "open"
+  },
+  {
+   "id": "mark-three",
+   "title": "A normal match reaches the third ship tier",
+   "check": "node checks/mark-three.mjs",
+   "state": "open"
+  },
+  {
+   "id": "upgrade-explained",
+   "title": "A first upgrade point says what to do and what each upgrade does",
+   "check": "py checks/upgrade-explained.py",
+   "state": "open"
+  },
+  {
+   "id": "refit-handling",
+   "title": "A refit does not feel like a downgrade: turn and thrust, and the button says points reset",
+   "check": "node checks/refit-handling.mjs",
+   "state": "open"
+  },
+  {
+   "id": "zero-levels",
+   "title": "World cards never list a building at level 0",
+   "check": "py checks/zero-levels.py",
+   "state": "open"
   }
  ]
 }

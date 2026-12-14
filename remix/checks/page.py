@@ -1,6 +1,7 @@
 # shared by the page checks: serve remix/ on a free local port and open the game at the two play sizes
 import sys, threading, functools, http.server, socketserver, pathlib
 from playwright.sync_api import sync_playwright
+sys.stdout.reconfigure(encoding='utf-8')  # card text carries symbols
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
