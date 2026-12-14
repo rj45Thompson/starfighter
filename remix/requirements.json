@@ -236,7 +236,9 @@
    "id": "build-info",
    "title": "A world card says what each project does and what it costs",
    "check": "node checks/build-info.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:52",
+   "done_at": "2026-12-14 15:52"
   },
   {
    "id": "colony-column",

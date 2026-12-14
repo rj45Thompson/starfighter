@@ -249,6 +249,11 @@ export function worldNote(p, me) {
   const paid = p.claim[me] || 0;
   return paid ? `${paid}/${price(p)} gems paid` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}`;
 }
+// a world card's two lines: what it is building, and what a tap would switch to
+export function cardText(p) {
+  const line = (k) => (p.levels[k] || 0) >= MAX_LEVEL ? `${BUILDS[k].name} (${BUILDS[k].about}, done)` : `${BUILDS[k].name} (${BUILDS[k].about}, ${cost(p, k)})`;
+  return {now: line(p.build), next: line(nextBuild(p).split(':')[1])};
+}
 function order(w, s, text) {
   const [id, k] = String(text).split(':'), p = w.worlds.find((q) => q.id === id);
   if (p && p.owner === s.id && Object.hasOwn(BUILDS, k)) p.build = k;

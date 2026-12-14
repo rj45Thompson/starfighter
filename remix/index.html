@@ -10,7 +10,7 @@ canvas{display:block}
 #fire.on{background:rgba(255,130,60,.75)}
 body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
 #help{position:fixed;left:50%;top:30px;transform:translateX(-50%);z-index:1;width:min(460px,56vw);text-align:center;font-size:12px;line-height:1.45;background:rgba(12,16,36,.85);border:1px solid #333c66;border-radius:8px;padding:6px 10px;pointer-events:none;transition:opacity 1s}
-#colonies{position:fixed;left:8px;top:26px;width:150px;display:flex;flex-direction:column;gap:3px}
+#colonies{position:fixed;left:8px;top:26px;width:165px;display:flex;flex-direction:column;gap:3px}
 #colonies button{position:relative;text-align:left;padding:3px 6px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;line-height:1.35}
 #colonies button span{display:block;color:#8f9ac4;font-weight:600}
 @media (max-height:460px){#colonies{gap:2px}#colonies button{font-size:9px;line-height:1.2;padding:2px 6px}#colonies button span+span{display:none}}
@@ -128,11 +128,12 @@ function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
     box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
-    cards = mine.map((p) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.build = nextBuild(p); }); box.appendChild(b); return b; });
+    cards = mine.map((p) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
   }
   mine.forEach((p, n) => {
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
-    html(cards[n], `${p.name} &middot; ${Math.floor(p.pop)}/${S.maxPop(p)} people<span>${done ? 'all built' : `building ${S.BUILDS[p.build].name} ${Math.floor(100 * p.stock / S.cost(p))}%`}</span>${built ? `<span>${built}</span>` : ''}`);
+    const text = S.cardText(p);
+    html(cards[n], `${p.name} &middot; ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${Math.floor(100 * p.stock / S.cost(p))}% ${text.now}`}</span>${done ? '' : `<span class="more">tap: ${text.next}</span>`}${built ? `<span class="more">${built}</span>` : ''}`);
   });
 }
 const nextTech = () => { const o = S.open(me); return o[(o.indexOf(me.studying) + 1) % o.length]; };
