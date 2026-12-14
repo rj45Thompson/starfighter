@@ -3,6 +3,13 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;font:600 13px system-ui,sans-serif;color:#dfe6ff;user-select:none}
 canvas{display:block}
+#stick,#knob{position:fixed;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+#stick{width:110px;height:110px;border:2px solid rgba(160,180,255,.45);background:rgba(60,80,160,.15)}
+#knob{width:46px;height:46px;background:rgba(160,190,255,.55)}
+#fire{position:fixed;right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;border:2px solid #ff9d5c;background:rgba(200,80,30,.35);color:#ffd9bd;font:800 16px system-ui,sans-serif;touch-action:none}
+#fire.on{background:rgba(255,130,60,.75)}
+body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
+#help{position:fixed;left:50%;top:30px;transform:translateX(-50%);width:min(460px,56vw);text-align:center;font-size:12px;line-height:1.45;background:rgba(12,16,36,.85);border:1px solid #333c66;border-radius:8px;padding:6px 10px;pointer-events:none;transition:opacity 1s}
 #tag{position:fixed;left:8px;top:6px;color:#ffd166;font-weight:800}
 #hud{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(340px,44vw);text-align:center;pointer-events:none}
 .meter{position:relative;height:14px;margin-top:3px;background:#141a33;border:1px solid #333c66;border-radius:7px;overflow:hidden}
@@ -21,7 +28,7 @@ canvas{display:block}
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; PRE-ALPHA PROTOTYPE</div>
-<div id="note"></div><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
+<div id="note"></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
 const {newWorld, addShip, addBot, step, delta, DT, W, H, BAR} = S;
@@ -31,7 +38,7 @@ let w = newWorld(seed), me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 4); i++) addBot(w);
 window.game = {get w() { return w; }, get me() { return me; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
-addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
 const stars = Array.from({length: 260}, (_, i) => ({x: (i * 7919) % 2003, y: (i * 104729) % 1999, z: .15 + (i % 5) * .09}));
 const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; e.lastElementChild.textContent = text; };
 
@@ -83,6 +90,7 @@ let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
 function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
 function hud() {
+  $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
   html($('note'), me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
   const v = S.stats(me);
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}`);
@@ -99,10 +107,40 @@ function hud() {
   }
 }
 
+const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+document.body.classList.toggle('touch', touch);
+$('help').innerHTML = '<b>Shoot rocks, scoop the green gems. A full bar is an upgrade.</b><br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade.');
+// the thumb stick appears where the thumb lands on the left side; it rests low on the left
+let stick = null, fireId = null, mouse = null, used = 0;
+const home = () => [90, innerHeight - 90];
+function placeStick(bx, by, dx = 0, dy = 0) { Object.assign($('stick').style, {left: bx + 'px', top: by + 'px'}); Object.assign($('knob').style, {left: bx + dx * 46 + 'px', top: by + dy * 46 + 'px'}); }
+placeStick(...home()); addEventListener('resize', () => stick || placeStick(...home()));
+const point = (e) => mouse = {x: e.clientX, y: e.clientY, left: !!(e.buttons & 1) && (e.target === c || !!mouse?.left), right: !!(e.buttons & 2)};
+c.addEventListener('pointerdown', (e) => {
+  used = used || w.t + .001;
+  if (e.pointerType === 'mouse') { point(e); return; }
+  if (!stick && e.clientX < innerWidth / 2) { stick = {id: e.pointerId, bx: e.clientX, by: e.clientY, x: 0, y: 0}; placeStick(e.clientX, e.clientY); }
+});
+addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') { point(e); return; }
+  if (!stick || e.pointerId !== stick.id) return;
+  let x = (e.clientX - stick.bx) / 50, y = (e.clientY - stick.by) / 50; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+  stick.x = x; stick.y = y; placeStick(stick.bx, stick.by, x, y);
+});
+const lift = (e) => {
+  if (e.pointerType === 'mouse') point(e);
+  if (stick && e.pointerId === stick.id) { stick = null; placeStick(...home()); }
+  if (e.pointerId === fireId) { fireId = null; $('fire').classList.remove('on'); }
+};
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+$('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); used = used || w.t + .001; fireId = e.pointerId; $('fire').classList.add('on'); });
+addEventListener('keydown', () => used = used || w.t + .001);
+addEventListener('contextmenu', (e) => e.preventDefault());
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
-  return {spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1]), thrust: keys.KeyW || keys.ArrowUp ? 1 : 0, fire: keys.Space ? 1 : 0, turn: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)};
+  const m = mouse && !touch ? {dx: mouse.x - innerWidth / 2, dy: mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
+  return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 let last = performance.now(), acc = 0;
 function frame(now) {

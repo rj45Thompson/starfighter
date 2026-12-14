@@ -61,7 +61,7 @@ export function step(w, inputs = {}, dt = DT) {
     s.safe = Math.max(0, s.safe - dt); s.calm += dt; s.bump = Math.max(0, (s.bump || 0) - dt);
     s.energy = Math.min(m.energyMax, s.energy + m.energyRegen * dt);
     if (s.calm >= SHIELD_WAIT) s.shield = Math.min(m.shieldMax, s.shield + m.shieldRegen * dt);
-    s.a += (i.turn || 0) * m.turnRate * dt;
+    s.a += (i.aim == null ? (i.turn || 0) : Math.max(-1, Math.min(1, (wrap(i.aim - s.a + Math.PI, 2 * Math.PI) - Math.PI) / (m.turnRate * dt)))) * m.turnRate * dt;
     if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
     s.cool = Math.max(0, (s.cool || 0) - dt);
     if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);
@@ -178,5 +178,19 @@ export function botInput(w, s) {
   out.turn = Math.max(-1, Math.min(1, off * 6));
   out.thrust = go && Math.abs(off) < .9 && speed < (gem && goal === gem ? 210 : 290) ? 1 : 0;
   out.fire = shoot && Math.abs(aim) < (foe ? .14 : .2) && d < 460 && s.energy > (foe ? 8 : 20) ? 1 : 0;
+  return out;
+}
+
+// what the player holds (keys, thumb stick and fire button, mouse) turned into ship controls
+export function controls({keys = {}, stick = null, fire = false, mouse = null} = {}) {
+  const turn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const out = {turn, thrust: keys.KeyW || keys.ArrowUp ? 1 : 0, fire: keys.Space || fire ? 1 : 0};
+  const push = stick ? Math.hypot(stick.x, stick.y) : 0;
+  if (push > .15) { out.aim = Math.atan2(stick.y, stick.x); if (push > .6) out.thrust = 1; }
+  if (mouse) {
+    if (!turn && push <= .15 && Math.hypot(mouse.dx, mouse.dy) > 8) out.aim = Math.atan2(mouse.dy, mouse.dx);
+    if (mouse.left) out.fire = 1;
+    if (mouse.right) out.thrust = 1;
+  }
   return out;
 }

@@ -68,8 +68,10 @@
    "id": "arena-touch",
    "title": "Phone: a steering stick and a fire button; PC: keys and mouse; both playable in one minute",
    "check": "node checks/arena-touch.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:23",
+   "done_at": "2026-12-14 15:23"
   },
   {
    "id": "planets",

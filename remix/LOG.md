@@ -7,3 +7,4 @@
 - death-spill: a wreck spills half of what it carried plus hull scrap, counts the kill, and you return in 3 s as a Cinder away from others. red then green, screenshot checked. (tick 5 passed: fresh reviewer started.)
 - review (tick 5): fresh reviewer played it; 7 items added (rock-armor, pace, star-edge, hull-repair, bolt-speed, phone-hud, spawn-offscreen).
 - rivals: four BOT captains mine, spend, refit, fight and flee through the same controls; peaceful first 30 s; names and a radar on screen. red then green, screenshot checked.
+- arena-touch: phone thumb stick and FIRE; PC mouse aim, click fires, right button or W thrusts, keys too; one-line how-to. red then green, driven with real touch and mouse events at both sizes.
