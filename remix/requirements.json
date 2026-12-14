@@ -310,6 +310,30 @@
    "state": "done",
    "red_at": "2026-12-14 16:16",
    "done_at": "2026-12-14 16:18"
+  },
+  {
+   "id": "sky-seam",
+   "title": "The backdrop has no line where its tiles meet",
+   "check": "py checks/sky-seam.py",
+   "state": "open"
+  },
+  {
+   "id": "gem-flicker",
+   "title": "Every gem spins smoothly: its look does not jump from frame to frame",
+   "check": "node checks/gem-flicker.mjs",
+   "state": "open"
+  },
+  {
+   "id": "hull-hit",
+   "title": "A bolt that strikes the visible nose or tail of a hull hits it",
+   "check": "node checks/hull-hit.mjs",
+   "state": "open"
+  },
+  {
+   "id": "wreck-burst",
+   "title": "A destroyed ship or guard ship bursts instead of vanishing",
+   "check": "py checks/wreck-burst.py",
+   "state": "open"
   }
  ]
 }
