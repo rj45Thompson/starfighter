@@ -41,3 +41,4 @@
 - art-wired: ships, rocks, gems, bolts, worlds and sky are the CC0 sprites, with room for the longer hulls; plain shapes if they fail to load; the server hands them out. own-look no longer claims there are no picture files. red then green, seen at 844x390 and 1280x640.
 - review 4 (art): 4 items added (sky-seam, gem-flicker, hull-hit, wreck-burst).
 - sky-seam: the backdrop is one repeating fill, so no line shows where its tiles meet. red then green, screenshot checked.
+- gem-flicker: some gems flipped their spin phase frame by frame; the phase now comes from whole 60ths of a second. red then green.

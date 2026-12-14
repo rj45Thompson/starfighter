@@ -323,7 +323,9 @@
    "id": "gem-flicker",
    "title": "Every gem spins smoothly: its look does not jump from frame to frame",
    "check": "node checks/gem-flicker.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 16:24",
+   "done_at": "2026-12-14 16:25"
   },
   {
    "id": "hull-hit",

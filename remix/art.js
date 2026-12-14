@@ -106,7 +106,8 @@ export function drawGem(ctx, gem, t = 0, opts = {}) {
   if (!ready) return false;
   if (gem.life <= 8 && !((t * 6 | 0) % 2)) return true; // about to fade: it blinks
   const [x, y] = place(gem, opts), sheet = img.gem, c = sheet.width / GEM_FRAMES;
-  const h = hash(Math.round((gem.life ?? 0) + t)), frame = (h % GEM_FRAMES + Math.floor(t * 9)) % GEM_FRAMES;
+  // life + t is fixed for a gem, up to float noise: counted in whole 60ths so the noise cannot tip the rounding
+  const h = hash(Math.round(((gem.life ?? 0) + t) * 60)), frame = (h % GEM_FRAMES + Math.floor(t * 9)) % GEM_FRAMES;
   ctx.drawImage(glow('#39e75f', .6), x - 11, y - 11, 22, 22);
   ctx.drawImage(sheet, frame * c, 0, c, c, x - GEM_SIZE / 2, y - GEM_SIZE / 2, GEM_SIZE, GEM_SIZE);
   return true;
