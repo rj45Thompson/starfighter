@@ -643,7 +643,8 @@ function register(id, el, opts){
    dragging and resizing (see the IS_TOUCH guard in the drag handler), so nothing else owns their position.
    The desktop chrome that goes with those gestures - drag handle, resize grips, edge pull-tab - is hidden on
    touch rather than left floating over a column it can no longer control. */
-let stackEl=null, stackHidden=false, stackOn=false;
+// a sideways phone has no room for the column over the stick and throttle: it starts put away (the button at the bottom left opens it)
+let stackEl=null, stackHidden=typeof window!=='undefined' && window.innerHeight<500, stackOn=false;
 function isPhone(){ return IS_TOUCH && typeof window!=='undefined' && window.innerWidth <= CFG.PHONE_MAX_W; }
 const STACK_OVERRIDES=['position','left','right','top','bottom','width','max-width','transform','margin',
                        'max-height','overflow'];
@@ -657,7 +658,7 @@ function mobileStack(){
        stack so the desktop layout is untouched. Tables are made to FIT rather than left to scroll sideways - a
        horizontal swipe inside a vertically scrolling column is a fight, not a feature. */
     const css=document.createElement('style');
-    css.textContent='#panelStack{font-size:12px}'
+    css.textContent='#panelStack{font-size:12px}#panelStack>*{pointer-events:auto}'
       +'#panelStack table{width:100%!important;table-layout:fixed;border-collapse:collapse}'
       +'#panelStack td,#panelStack th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:0}'
       +'#panelStack button{min-height:34px}'
@@ -678,7 +679,7 @@ function mobileStack(){
     st.position='fixed'; st.left='0'; st.right='0';
     st.top=CFG.STACK_TOP+'px'; st.bottom=CFG.STACK_BOTTOM+'px';
     st.overflowY='auto'; st.webkitOverflowScrolling='touch';
-    st.zIndex=CFG.STACK_Z; st.pointerEvents='auto';
+    st.zIndex=CFG.STACK_Z; st.pointerEvents='none';   // only the windows take touches, not the gaps between them
     document.body.appendChild(stackEl);
     const btn=document.createElement('button');
     btn.id='stackToggle'; btn.type='button'; btn.textContent='▤';
