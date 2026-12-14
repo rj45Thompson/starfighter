@@ -140,7 +140,9 @@
    "id": "rock-armor",
    "title": "Heavier guns mine faster: rocks have toughness, so each refit mines at least as fast as the maxed ship before it",
    "check": "node checks/rock-armor.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:39",
+   "done_at": "2026-12-14 15:40"
   },
   {
    "id": "pace",

@@ -16,3 +16,4 @@
 - win: hold 4 of 7 worlds for 2 minutes, or be the only captain with a world for 60 s; clock on screen, end card with Play again; four bots alone finish in about 9 minutes. red then green, screenshots checked.
 - own-look: Ember Reach name, own ships, worlds and rocks drawn by code, ten synthesised sounds with a mute button; no asset files, no other game named. red then green, screenshot checked.
 - online: server.mjs runs the same sim.js for several players (local by default); ?online=1 joins; red then green, two real pages checked. Public hosting is blocked for RJ (online-host).
+- rock-armor: rocks have toughness; each refit now mines at least as fast as the maxed ship before it and Damage matters on rocks. Bots no longer fly into defended worlds. red then green, all checks pass.

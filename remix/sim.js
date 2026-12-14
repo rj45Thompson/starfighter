@@ -4,15 +4,15 @@ export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 45, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
 // ship classes: a gun is [sideways offset, angle, damage share, bolt speed]; one volley costs `cost` energy
 export const CLASSES = {
-  cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, pace: 1, cost: 8, next: ['kite', 'maul'], about: 'one bolt', guns: [[0, 0, 1, 520]],
+  cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, about: 'one bolt', guns: [[0, 0, 1, 520]],
     shape: [[16, 0], [-12, 10], [-6, 0], [-12, -10]]},
-  kite: {name: 'Kite', tier: 2, hull: 85, r: 15, pace: 1.12, cost: 11, next: ['heron'], about: 'quick, twin bolts', guns: [[-8, 0, .75, 580], [8, 0, .75, 580]],
+  kite: {name: 'Kite', tier: 2, hull: 85, r: 15, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: 1.1, about: 'quick, twin bolts', guns: [[-8, 0, .75, 580], [8, 0, .75, 580]],
     shape: [[20, 0], [2, 5], [-8, 18], [-14, 15], [-8, 3], [-14, 0], [-8, -3], [-14, -15], [-8, -18], [2, -5]]},
-  maul: {name: 'Maul', tier: 2, hull: 130, r: 17, pace: .9, cost: 14, next: ['bastion'], about: 'tough, one heavy slug', guns: [[0, 0, 2.4, 430]],
+  maul: {name: 'Maul', tier: 2, hull: 130, r: 17, pace: .9, cost: 14, next: ['bastion'], regen: 40, drill: 1, about: 'tough, one heavy slug', guns: [[0, 0, 2.4, 430]],
     shape: [[14, 6], [18, 11], [-2, 14], [-16, 11], [-12, 0], [-16, -11], [-2, -14], [18, -11], [14, -6]]},
-  heron: {name: 'Heron', tier: 3, hull: 115, r: 18, pace: 1.15, cost: 14, next: [], about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
+  heron: {name: 'Heron', tier: 3, hull: 115, r: 18, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
     shape: [[26, 0], [6, 4], [2, 22], [-6, 24], [-6, 6], [-18, 9], [-13, 0], [-18, -9], [-6, -6], [-6, -24], [2, -22], [6, -4]]},
-  bastion: {name: 'Bastion', tier: 3, hull: 200, r: 22, pace: .85, cost: 22, next: [], about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 2, 440], [12, 0, 2, 440], [0, Math.PI, 1.2, 440]],
+  bastion: {name: 'Bastion', tier: 3, hull: 200, r: 22, pace: .85, cost: 22, next: [], regen: 85, drill: 1.25, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 2, 440], [12, 0, 2, 440], [0, Math.PI, 1.2, 440]],
     shape: [[20, 8], [20, 16], [-4, 22], [-20, 16], [-24, 0], [-20, -16], [-4, -22], [20, -16], [20, -8], [6, 0]]},
 };
 export const cap = (s) => CLASSES[s.cls].tier + 1;
@@ -47,8 +47,8 @@ function study(w, s, dt) {
 export function stats(s) {
   const v = s.stat, k = CLASSES[s.cls], big = 1 + .25 * (k.tier - 1);
   return {hullMax: k.hull, radius: k.r, shieldMax: 40 * big * (1 + .25 * v.shield) * (has(s, 'lattice') ? 4 / 3 : 1), shieldRegen: 6 * big * (1 + .25 * v.shield),
-    energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: 20 * big * (1 + .25 * v.energy), accel: 260 * k.pace * (1 + .18 * v.speed) * (has(s, 'longburn') ? 1.15 : 1),
-    turnRate: 3.5 * Math.sqrt(k.pace) * (1 + .18 * v.turn), damage: 10 * (1 + .25 * v.damage), cooldown: .28 / (1 + .2 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
+    energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: k.regen * (1 + .25 * v.energy), accel: 260 * k.pace * (1 + .18 * v.speed) * (has(s, 'longburn') ? 1.15 : 1),
+    turnRate: 3.5 * Math.sqrt(k.pace) * (1 + .18 * v.turn), damage: 10 * (1 + .15 * v.damage), cooldown: .28 / (1 + .12 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
 }
 export const SHIELD_WAIT = 3;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
@@ -65,6 +65,7 @@ export const wrap = (v, m) => ((v % m) + m) % m;
 // shortest way from a to b on the wrapping arena
 export const delta = (ax, ay, bx, by) => [wrap(bx - ax + W / 2, W) - W / 2, wrap(by - ay + H / 2, H) - H / 2];
 export const dist = (a, b) => Math.hypot(...delta(a.x, a.y, b.x, b.y));
+export const toughness = (o) => o.r * .45;
 function newRock(w, x, y) { return {x, y, r: 16 + rnd(w) * 34, vx: (rnd(w) - .5) * 30, vy: (rnd(w) - .5) * 30}; }
 export const CLAIM = 20, REACH = 16; // you unload by flying over the world, not by passing near it
 const WORLDS = ['Harrow', 'Pellin', 'Sable', 'Ostra', 'Mirel', 'Quenby', 'Dunmere'];
@@ -130,7 +131,10 @@ export function step(w, inputs = {}, dt = DT) {
     if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 9); if (d) { d.hp -= b.dmg; b.life = 0; } }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
-    const o = w.rocks[i]; b.life = 0; w.rocks.splice(i, 1); say(w, 'break', o, b.by);
+    const o = w.rocks[i]; b.life = 0;
+    o.hp = (o.hp ?? toughness(o)) - (b.ore ?? b.dmg);
+    if (o.hp > 0) continue;
+    w.rocks.splice(i, 1); say(w, 'break', o, b.by);
     if (o.r > 22) for (const side of [-1, 1]) w.rocks.push({x: o.x, y: wrap(o.y + side * o.r * .6, H), r: o.r * .6, vx: o.vx - b.vy * side * .05, vy: o.vy + b.vx * side * .05});
     for (let k = 0; k < Math.ceil(o.r / 14); k++) dropGem(w, o.x + (k - 1) * 9, o.y, (k - 1) * 14, (rnd(w) - .5) * 30);
   }
@@ -188,7 +192,7 @@ function fire(w, s, m) {
   s.cool = m.cooldown; s.energy -= m.cost; s.safe = 0; // shooting ends the launch grace
   const c = Math.cos(s.a), n = Math.sin(s.a);
   for (const [off, ang, share, v] of CLASSES[s.cls].guns)
-    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: Math.cos(s.a + ang) * v, vy: Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, by: s.id});
+    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: Math.cos(s.a + ang) * v, vy: Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, ore: m.damage * share * CLASSES[s.cls].drill, by: s.id});
 }
 // a ship in reach of a world that is not its own unloads its bar there, gem by gem, until the claim is paid
 function stepWorlds(w, dt) {
@@ -302,7 +306,8 @@ export function botInput(w, s) {
   const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
   let goal = null, keep = 0, shoot = false, run = false;
   const trained = STATS.reduce((n, k) => n + s.stat[k], 0) >= 3 + 3 * (+s.id.slice(3) % 3) || CLASSES[s.cls].tier > 1; // some settle early, some arm first
-  const dest = trained && s.bar >= 6 ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id) : null;
+  // they call on free worlds first, and go against a defended one only when whole and already refitted
+  const dest = trained && s.bar >= 6 ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 300) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id) : null) : null;
   if (foe && weak) { goal = foe; run = true; }
   // a captain starts a fight only in good shape and in its hunting spells (every other 20 s), or to defend its world; else it only shoots back
   else if (foe && (s.lastBy === foe.id && s.calm < 3 || (s.hp + s.shield) > .85 * (m.hullMax + m.shieldMax) && (foe.at && w.worlds.some((p) => p.owner === s.id && p.id === foe.at) || Math.floor(w.t / 20 + +s.id.slice(3)) % 2 === 0))) { goal = foe; keep = 190; shoot = true; }
@@ -320,6 +325,8 @@ export function botInput(w, s) {
     }
   }
   if (beat && !!foe !== !!s.rally) out.rally = 1; // call the guard ships into a fight
+  const guns = nearest(w.worlds, s, 300, (p) => p.owner && p.owner !== s.id && p.levels.battery && p !== goal);
+  if (guns && !(goal && foe === goal && !weak)) { goal = guns; run = true; shoot = false; }
   if (!goal) return out;
   const d = dist(s, goal), lead = shoot ? d / CLASSES[s.cls].guns[0][3] : 0;
   let [ax, ay] = delta(s.x, s.y, goal.x + (goal.vx || 0) * lead, goal.y + (goal.vy || 0) * lead);

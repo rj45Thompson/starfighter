@@ -72,7 +72,7 @@ function draw() {
   g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
   for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(S.wrap(s.x - cam.x * s.z, vw), S.wrap(s.y - cam.y * s.z, vh), 1.5, 1.5); }
   for (const p of w.worlds) drawWorld(p);
-  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60)) poly(x, y, rockShape(o), '#4a3d33', 0, '#8a735c'); }
+  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 8) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   g.fillStyle = '#ffd166'; for (const b of w.shots) { const [x, y] = at(b); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
   for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 20)) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
