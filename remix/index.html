@@ -13,9 +13,12 @@ canvas{display:block}
 #stats button{flex:1;min-width:0;padding:3px 0 4px;background:#141a33;color:#8f9ac4;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;text-transform:uppercase}
 #stats button u{display:block;text-decoration:none;letter-spacing:1px;color:#59e6ff}
 #stats button.can{border-color:#ffd166;color:#ffd166}
+#tier{pointer-events:auto;display:flex;gap:6px;justify-content:center;margin-bottom:4px}
+#tier button{padding:5px 10px;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:8px;font:700 11px system-ui,sans-serif}
+#ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; PRE-ALPHA PROTOTYPE</div>
-<div id="hud"><div id="stats"></div><div class="meter" id="bar"><i></i><b></b></div></div>
+<div id="hud"><div id="tier"></div><div id="stats"></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
 const {newWorld, addShip, step, delta, DT, W, H, BAR} = S;
@@ -42,7 +45,6 @@ function rockShape(o) {
   if (!p) { const k = Math.floor(o.r * 1000); p = Array.from({length: 9}, (_, i) => { const a = i / 9 * 6.283, m = .82 + ((k * (i + 3)) % 37) / 100; return [Math.cos(a) * o.r * m, Math.sin(a) * o.r * m]; }); rockShapes.set(o, p); }
   return p;
 }
-const SHIP = [[16, 0], [-12, 10], [-6, 0], [-12, -10]];
 function draw() {
   const dpr = Math.min(2, devicePixelRatio || 1);
   zoom = Math.max(.6, Math.min(1.1, innerHeight / 620)); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = {x: me.x, y: me.y};
@@ -55,11 +57,17 @@ function draw() {
   for (const s of w.ships) drawShip(s);
   hud();
 }
-function drawShip(s) { const [x, y] = at(s); if (seen(x, y, 30)) poly(x, y, SHIP, s === me ? '#59e6ff' : '#ff8a65', s.a, '#fff'); }
+function drawShip(s) { const [x, y] = at(s); if (seen(x, y, 30)) poly(x, y, S.CLASSES[s.cls].shape, s === me ? '#2bb6d6' : '#d9673f', s.a, '#dff9ff'); }
 let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
 function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
 function hud() {
+  const kind = S.CLASSES[me.cls], can = S.maxed(me) ? kind.next : [];
+  if ($('tier').dataset.for !== can.join()) {
+    $('tier').dataset.for = can.join(); $('tier').textContent = '';
+    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.textContent = `[${n + 8}] Refit: ${k.name}, ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
+  }
+  html($('ship'), `${kind.name} &middot; mark ${kind.tier}`);
   meter('bar', me.bar / BAR, `CARGO ${me.bar}/${BAR}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
   for (const b of $('stats').children) {
     const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>`);
@@ -69,7 +77,8 @@ function hud() {
 
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
-  return {spend: tap.spend || S.STATS[n], thrust: keys.KeyW || keys.ArrowUp ? 1 : 0, fire: keys.Space ? 1 : 0, turn: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)};
+  const next = S.CLASSES[me.cls].next;
+  return {spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1]), thrust: keys.KeyW || keys.ArrowUp ? 1 : 0, fire: keys.Space ? 1 : 0, turn: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)};
 }
 let last = performance.now(), acc = 0;
 function frame(now) {

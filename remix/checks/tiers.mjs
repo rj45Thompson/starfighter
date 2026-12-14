@@ -1,0 +1,22 @@
+// a maxed ship can change to a bigger class with its own look, hull and shot pattern
+import {newWorld, addShip, step, STATS, CLASSES, cap, maxed, stats} from '../sim.js';
+let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+const lone = () => { const w = newWorld(3), s = addShip(w, 'a'); w.rocks = []; w.refill = 1e9; return [w, s]; };
+const max = (s) => { for (const k of STATS) s.stat[k] = cap(s); };
+let [w, s] = lone();
+const first = s.cls; step(w, {a: {evolve: CLASSES[first].next[0]}});
+ok(s.cls === first, 'a ship that is not maxed cannot change');
+max(s); ok(maxed(s), 'all six stats at the cap is maxed');
+const hull = stats(s).hullMax, c0 = cap(s), pick = CLASSES[first].next[1];
+step(w, {a: {evolve: 'no-such'}}); ok(s.cls === first, 'an unknown class is ignored');
+step(w, {a: {evolve: pick}});
+ok(s.cls === pick && stats(s).hullMax > hull && s.hp === stats(s).hullMax, `it becomes ${pick} with a bigger hull (${hull} to ${stats(s).hullMax}), full`);
+ok(STATS.every((k) => s.stat[k] === 0) && cap(s) > c0, `stats restart and the cap grows (${c0} to ${cap(s)})`);
+const volley = (id) => { const [w, s] = lone(); s.cls = id; step(w, {a: {fire: 1}}); return w.shots.map((b) => [Math.round(Math.atan2(b.vy, b.vx) * 100), Math.round(b.y - s.y), Math.round(b.dmg)].join()).join(';'); };
+const ids = Object.keys(CLASSES), pat = ids.map(volley), looks = ids.map((i) => JSON.stringify(CLASSES[i].shape));
+ok(ids.length >= 5, `${ids.length} classes`);
+ok(new Set(pat).size === ids.length, 'every class has its own shot pattern');
+ok(new Set(looks).size === ids.length && ids.every((i) => CLASSES[i].shape.length >= 3 && CLASSES[i].name), 'every class has its own shape and name');
+ok(ids.every((i) => CLASSES[i].next.every((n) => CLASSES[n] && CLASSES[n].tier === CLASSES[i].tier + 1)), 'every branch leads one tier up');
+ok(ids.filter((i) => CLASSES[i].tier === 3).length >= 2 && CLASSES[CLASSES[first].next[0]].next.join() !== CLASSES[CLASSES[first].next[1]].next.join(), 'the two branches lead to different third ships');
+process.exit(bad ? 1 : 0);

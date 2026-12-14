@@ -32,8 +32,10 @@
    "id": "tiers",
    "title": "A maxed ship can change to a bigger ship class with its own look, hull and shot pattern (original designs)",
    "check": "node checks/tiers.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:17",
+   "done_at": "2026-12-14 15:17"
   },
   {
    "id": "energy-shield",

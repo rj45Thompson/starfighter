@@ -2,12 +2,31 @@
 export const W = 2400, H = 2400, DT = 1 / 60;
 export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 45, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
-export const cap = (s) => 2;
+// ship classes: a gun is [sideways offset, angle, damage share, bolt speed]; one volley costs `cost` energy
+export const CLASSES = {
+  cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, pace: 1, cost: 8, next: ['kite', 'maul'], about: 'one bolt', guns: [[0, 0, 1, 520]],
+    shape: [[16, 0], [-12, 10], [-6, 0], [-12, -10]]},
+  kite: {name: 'Kite', tier: 2, hull: 85, r: 15, pace: 1.12, cost: 11, next: ['heron'], about: 'quick, twin bolts', guns: [[-8, 0, .75, 580], [8, 0, .75, 580]],
+    shape: [[20, 0], [2, 5], [-8, 18], [-14, 15], [-8, 3], [-14, 0], [-8, -3], [-14, -15], [-8, -18], [2, -5]]},
+  maul: {name: 'Maul', tier: 2, hull: 130, r: 17, pace: .9, cost: 14, next: ['bastion'], about: 'tough, one heavy slug', guns: [[0, 0, 2.4, 430]],
+    shape: [[14, 6], [18, 11], [-2, 14], [-16, 11], [-12, 0], [-16, -11], [-2, -14], [18, -11], [14, -6]]},
+  heron: {name: 'Heron', tier: 3, hull: 115, r: 18, pace: 1.15, cost: 14, next: [], about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
+    shape: [[26, 0], [6, 4], [2, 22], [-6, 24], [-6, 6], [-18, 9], [-13, 0], [-18, -9], [-6, -6], [-6, -24], [2, -22], [6, -4]]},
+  bastion: {name: 'Bastion', tier: 3, hull: 200, r: 22, pace: .85, cost: 22, next: [], about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 2, 440], [12, 0, 2, 440], [0, Math.PI, 1.2, 440]],
+    shape: [[20, 8], [20, 16], [-4, 22], [-20, 16], [-24, 0], [-20, -16], [-4, -22], [20, -16], [20, -8], [6, 0]]},
+};
+export const cap = (s) => CLASSES[s.cls].tier + 1;
+export const maxed = (s) => STATS.every((k) => s.stat[k] >= cap(s));
+export function evolve(w, s, id) {
+  if (!maxed(s) || !CLASSES[s.cls].next.includes(id)) return false;
+  s.cls = id; for (const k of STATS) s.stat[k] = 0; s.hp = stats(s).hullMax; return true;
+}
 // every number a captain's ship has, with the raised stats applied
 export function stats(s) {
-  const v = s.stat;
-  return {shieldMax: 40 * (1 + .25 * v.shield), shieldRegen: 6 * (1 + .25 * v.shield), energyMax: 100 * (1 + .25 * v.energy), energyRegen: 20 * (1 + .25 * v.energy),
-    accel: 260 * (1 + .18 * v.speed), turnRate: 3.5 * (1 + .18 * v.turn), damage: 10 * (1 + .25 * v.damage), cooldown: .28 / (1 + .2 * v.fire)};
+  const v = s.stat, k = CLASSES[s.cls], big = 1 + .25 * (k.tier - 1);
+  return {hullMax: k.hull, radius: k.r, shieldMax: 40 * big * (1 + .25 * v.shield), shieldRegen: 6 * big * (1 + .25 * v.shield),
+    energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: 20 * big * (1 + .25 * v.energy), accel: 260 * k.pace * (1 + .18 * v.speed),
+    turnRate: 3.5 * Math.sqrt(k.pace) * (1 + .18 * v.turn), damage: 10 * (1 + .25 * v.damage), cooldown: .28 / (1 + .2 * v.fire), cost: k.cost};
 }
 export function spend(w, s, k) { if (!STATS.includes(k) || s.points < 1 || s.stat[k] >= cap(s)) return false; s.points--; s.stat[k]++; return true; }
 // the dice live in the world (w.rs), so a world is plain data: it can be saved, sent and replayed
@@ -22,7 +41,7 @@ export function newWorld(seed = 1) {
   for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; w.ships.push(s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; s.hp = stats(s).hullMax; w.ships.push(s); return s; }
 export function step(w, inputs = {}, dt = DT) {
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
@@ -30,11 +49,12 @@ export function step(w, inputs = {}, dt = DT) {
     const i = inputs[s.id] || {};
     if (i.spend && i.spend !== s.held) spend(w, s, i.spend);
     s.held = i.spend || null;
+    if (i.evolve) evolve(w, s, i.evolve);
     const m = stats(s);
     s.a += (i.turn || 0) * m.turnRate * dt;
     if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
     s.cool = Math.max(0, (s.cool || 0) - dt);
-    if (i.fire && !s.cool) { s.cool = m.cooldown; w.shots.push({x: s.x, y: s.y, vx: Math.cos(s.a) * 520, vy: Math.sin(s.a) * 520, life: 1.2, dmg: m.damage, by: s.id}); }
+    if (i.fire && !s.cool) fire(w, s, m);
     s.vx *= 1 - .5 * dt; s.vy *= 1 - .5 * dt; s.x = wrap(s.x + s.vx * dt, W); s.y = wrap(s.y + s.vy * dt, H);
   }
   // shots fly and crack rocks: a big rock becomes two smaller ones, every break drops gems
@@ -53,6 +73,12 @@ export function step(w, inputs = {}, dt = DT) {
     const o = newRock(w, rnd(w) * W, rnd(w) * H);
     if (w.ships.every((q) => dist(q, o) > 500)) { w.rocks.push(o); w.refill = w.t + 1.2; }
   }
+}
+function fire(w, s, m) {
+  s.cool = m.cooldown;
+  const c = Math.cos(s.a), n = Math.sin(s.a);
+  for (const [off, ang, share, v] of CLASSES[s.cls].guns)
+    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: Math.cos(s.a + ang) * v, vy: Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, by: s.id});
 }
 function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
 function stepGems(w, dt) {
