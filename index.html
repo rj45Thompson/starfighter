@@ -111,6 +111,7 @@
   /* FIRST FLIGHT CARD - the controls, shown before the lore on a first run and reachable forever
      from the ? button. Same shell as the awaken overlay so it reads as one sequence, but its own
      accent, because this one is the GAME talking and the other is the Passenger. */
+  @media (max-height:500px){ #awaken .box{ max-height:calc(100vh - 16px); overflow-y:auto; padding:12px 18px; } #awaken .kgrid{ gap:3px 12px; } #awaken .goal{ margin:8px 0 2px; padding:6px 10px; } }
   #awaken .box.first{ border-color:#2f6d99; box-shadow:0 0 60px rgba(60,150,220,.22); }
   #awaken .box.first .who{ color:#7fd4ff; }
   #awaken .kgrid{ display:grid; grid-template-columns:auto 1fr; gap:7px 14px; align-items:baseline;
@@ -3478,12 +3479,14 @@ function controlCardHtml(){
     row('Enter','talk to the ship or the Passenger'),
     row('Esc','stop typing - the flight keys work again'),
   ].join('');
+  // a touch screen has no keys: say what the on-screen controls do
+  const shown = matchMedia('(pointer:coarse)').matches ? [row('STICK','steer - push where you want to go'), row('THR','hold to fly forward'), row('FIRE','shoot'), row('&#9636;','open and close the ship windows')].join('') : rows;
   return '<div class="box first">'
     + '<div class="who">BEFORE YOU FLY</div>'
-    + '<div class="kgrid">'+rows+'</div>'
+    + '<div class="kgrid">'+shown+'</div>'
     + '<div class="goal">Shoot a rock. It splits and spills gems - collect them and the bar fills, '
     + 'and a full bar buys an upgrade. That loop is the whole game; everything else is optional.</div>'
-    + '<div class="hint">click / space - continue &nbsp;·&nbsp; the <b>?</b> button, bottom right, brings this back any time</div>'
+    + '<div class="hint">'+(matchMedia('(pointer:coarse)').matches?'tap to continue':'click / space - continue')+' &nbsp;·&nbsp; the <b>?</b> button, bottom right, brings this back any time</div>'
     + '</div>';
 }
 function showControlCard(onDone){
