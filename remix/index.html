@@ -10,6 +10,10 @@ canvas{display:block}
 #fire.on{background:rgba(255,130,60,.75)}
 body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
 #help{position:fixed;left:50%;top:30px;transform:translateX(-50%);width:min(460px,56vw);text-align:center;font-size:12px;line-height:1.45;background:rgba(12,16,36,.85);border:1px solid #333c66;border-radius:8px;padding:6px 10px;pointer-events:none;transition:opacity 1s}
+#colonies{position:fixed;left:8px;top:26px;width:150px;display:flex;flex-direction:column;gap:3px}
+#colonies button{position:relative;text-align:left;padding:3px 6px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;line-height:1.35}
+#colonies button span{display:block;color:#8f9ac4;font-weight:600}
+@media (max-height:460px){#colonies{gap:2px}#colonies button{font-size:9px;line-height:1.2;padding:2px 6px}#colonies button span+span{display:none}}
 #tag{position:fixed;left:8px;top:6px;color:#ffd166;font-weight:800}
 #hud{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(340px,44vw);text-align:center;pointer-events:none}
 .meter{position:relative;height:14px;margin-top:3px;background:#141a33;border:1px solid #333c66;border-radius:7px;overflow:hidden}
@@ -28,7 +32,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; PRE-ALPHA PROTOTYPE</div>
-<div id="note"></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
+<div id="colonies"></div><div id="note"></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
 const {newWorld, addShip, addBot, step, delta, DT, W, H, BAR, REACH: REACH_DRAW} = S;
@@ -106,7 +110,22 @@ function drawShip(s) {
 let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
 function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
+// your worlds: tap one (or press B for the first) to change what it builds
+const nextBuild = (p) => { const k = Object.keys(S.BUILDS); return p.id + ':' + k[(k.indexOf(p.build) + 1) % k.length]; };
+addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
+function colonies() {
+  const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
+  if (box.dataset.for !== mine.map((p) => p.id).join()) {
+    box.dataset.for = mine.map((p) => p.id).join(); box.textContent = '';
+    for (const p of mine) { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.build = nextBuild(p); }); box.appendChild(b); }
+  }
+  mine.forEach((p, n) => {
+    const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
+    html(box.children[n], `${p.name} &middot; ${Math.floor(p.pop)}/${S.maxPop(p)} people<span>${done ? 'all built' : `building ${S.BUILDS[p.build].name} ${Math.floor(100 * p.stock / S.cost(p))}%`}</span>${built ? `<span>${built}</span>` : ''}`);
+  });
+}
 function hud() {
+  colonies();
   $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
   html($('note'), me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
   const v = S.stats(me);

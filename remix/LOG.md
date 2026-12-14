@@ -9,3 +9,4 @@
 - rivals: four BOT captains mine, spend, refit, fight and flee through the same controls; peaceful first 30 s; names and a radar on screen. red then green, screenshot checked.
 - arena-touch: phone thumb stick and FIRE; PC mouse aim, click fires, right button or W thrusts, keys too; one-line how-to. red then green, driven with real touch and mouse events at both sizes.
 - planets: seven named worlds; flying over one unloads your bar toward a 20-gem claim; a rival takes it by delivering as much again; bots settle too. Bots now dodge rocks and pick fights less; rivals check now counts worlds as growth. red then green, screenshot checked.
+- colony-economy: claimed worlds grow people and industry and build Foundry, Battery or Lab (tap the world card, or B); a peopled world costs more gems to take. red then green, screenshot checked.

@@ -86,8 +86,10 @@
    "id": "colony-economy",
    "title": "A claimed world grows people and makes industry over time; you choose what it builds",
    "check": "node checks/colony-economy.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:28",
+   "done_at": "2026-12-14 15:28"
   },
   {
    "id": "research",

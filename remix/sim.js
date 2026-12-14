@@ -50,11 +50,20 @@ function dealWorlds(w) {
   for (let k = 0; out.length < WORLDS.length && k < 4000; k++) {
     const p = {x: rnd(w) * W, y: rnd(w) * H};
     if (dist(p, {x: W / 2, y: H / 2}) < 320 || out.some((q) => dist(p, q) < (k < 3000 ? 560 : 420))) continue;
-    out.push({id: 'w' + out.length, name: WORLDS[out.length], x: p.x, y: p.y, r: 34 + Math.floor(rnd(w) * 22), owner: null, claim: {}});
+    out.push({id: 'w' + out.length, name: WORLDS[out.length], x: p.x, y: p.y, r: 34 + Math.floor(rnd(w) * 22), owner: null, claim: {}, pop: 0, stock: 0, build: 'foundry', levels: {}, cool: 0});
   }
   return out;
 }
-export const price = (p) => CLAIM;
+export const price = (p) => CLAIM + 4 * Math.floor(p.pop);
+export const BUILDS = {
+  foundry: {name: 'Foundry', cost: 30, about: 'more industry'},
+  battery: {name: 'Battery', cost: 40, about: 'fires on strangers'},
+  lab: {name: 'Lab', cost: 45, about: 'research'},
+};
+export const MAX_LEVEL = 3;
+export const maxPop = (p) => 3 + Math.floor((p.r - 34) / 5);
+export const industry = (p) => .5 * p.pop * (1 + .35 * (p.levels.foundry || 0));
+export const cost = (p, k = p.build) => BUILDS[k].cost * ((p.levels[k] || 0) + 1);
 export function newWorld(seed = 1) {
   const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: []};
   for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));
@@ -71,6 +80,7 @@ export function step(w, inputs = {}, dt = DT) {
     if (i.spend && i.spend !== s.held) spend(w, s, i.spend);
     s.held = i.spend || null;
     if (i.evolve) evolve(w, s, i.evolve);
+    if (i.build) order(w, s, i.build);
     const m = stats(s);
     s.safe = Math.max(0, s.safe - dt); s.calm += dt; s.bump = Math.max(0, (s.bump || 0) - dt);
     s.energy = Math.min(m.energyMax, s.energy + m.energyRegen * dt);
@@ -150,8 +160,31 @@ function stepWorlds(w, dt) {
     s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
     if (!p || !s.bar || s.unload) continue;
     s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1;
-    if (p.claim[s.id] >= price(p)) { p.owner = s.id; p.claim = {}; s.founded = true; }
+    if (p.claim[s.id] >= price(p)) take(p, s);
   }
+  for (const p of w.worlds) if (p.owner) colony(w, p, dt);
+}
+// a world changes hands: half its people are left, the buildings stand
+function take(p, s) { p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; s.founded = true; }
+function colony(w, p, dt) {
+  p.pop = Math.min(maxPop(p), p.pop + dt / 25);
+  if ((p.levels[p.build] || 0) >= MAX_LEVEL) p.build = Object.keys(BUILDS).find((k) => (p.levels[k] || 0) < MAX_LEVEL) || p.build;
+  if ((p.levels[p.build] || 0) < MAX_LEVEL) {
+    p.stock += industry(p) * dt;
+    if (p.stock >= cost(p)) { p.stock -= cost(p); p.levels[p.build] = (p.levels[p.build] || 0) + 1; }
+  }
+  const guns = p.levels.battery || 0;
+  p.cool = Math.max(0, p.cool - dt);
+  if (!guns || p.cool) return;
+  const foe = w.ships.find((s) => s.id !== p.owner && s.hp > 0 && !(s.safe > 0) && dist(p, s) < 260);
+  if (!foe) return;
+  const [dx, dy] = delta(p.x, p.y, foe.x, foe.y), d = Math.hypot(dx, dy) || 1;
+  w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: 4 + 2 * guns, by: p.owner});
+  p.cool = 1.4 - .25 * guns;
+}
+function order(w, s, text) {
+  const [id, k] = String(text).split(':'), p = w.worlds.find((q) => q.id === id);
+  if (p && p.owner === s.id && BUILDS[k]) p.build = k;
 }
 function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
 function stepGems(w, dt) {
@@ -178,11 +211,14 @@ export function addBot(w) {
   return s;
 }
 const nearest = (list, from, max, fit = () => true) => { let best = null, d = max; for (const o of list) if (fit(o)) { const k = dist(from, o); if (k < d) { d = k; best = o; } } return best; };
+const wish = (p) => !p.levels.battery ? 'battery' : !p.levels.lab ? 'lab' : 'foundry';
 export function botInput(w, s) {
   const out = {}, m = stats(s), beat = Math.floor(w.t * 10) % 2;
   if (s.points && beat) { const low = STATS.filter((k) => s.stat[k] < cap(s)).sort((a, b) => s.stat[a] - s.stat[b])[0]; if (low) out.spend = low; }
   if (maxed(s) && beat) { const next = CLASSES[s.cls].next; if (next.length) out.evolve = next[+s.id.slice(3) % next.length]; }
   // they pick a fight only up close, or with whoever is unloading at one of their worlds; hurt, they break off
+  const mine = beat && w.worlds.find((p) => p.owner === s.id && p.build !== wish(p));
+  if (mine) out.build = mine.id + ':' + wish(mine);
   const foe = w.t > PEACE ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
   const weak = (s.hp + s.shield) < .6 * (m.hullMax + m.shieldMax);
   const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
