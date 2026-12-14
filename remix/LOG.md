@@ -55,3 +55,4 @@
 - phone-readable: arena labels never below 10 px, SOUND, MENU, upgrade and refit buttons 40 px; world cards 22 px (nine must fit above the stick). red then green, screenshot checked.
 - space-repauses: a clicked button gives the keyboard back, so Space fires and no longer reopens the menu. red then green. (tick 10: fresh reviewer started.)
 - flyover-keeps-points: a point turns back into gems only after a second over the world, so flying across costs nothing. how-to says stay over. red then green.
+- online-cards-current: a card looks its world up at the tap, so it keeps cycling projects online, and a new match drops the old message. red then green.

@@ -90,6 +90,7 @@ export function serve({port = 8787, host = '127.0.0.1', bots = 3, seed = Date.no
   }, 1000 / 60);
   return new Promise((res) => server.listen(port, host, () => res({
     port: server.address().port,
+    world: () => w, // for the checks
     close: () => new Promise((done) => { clearInterval(timer); for (const s of sockets) s.destroy(); server.close(done); server.closeAllConnections(); }),
   })));
 }

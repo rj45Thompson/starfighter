@@ -178,7 +178,7 @@ function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
     box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
-    cards = mine.map((p) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
+    cards = mine.map(({id}) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
   }
   mine.forEach((p, n) => {
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
@@ -212,7 +212,9 @@ function match() {
     html($('end').querySelector('span'), `${w.why === 'most' ? 'Most worlds, held for two minutes.' : 'The last captain with a world.'} ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
   }
 }
+let match0 = null; // a new match starts with no old message
 function hud() {
+  if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].join('<br>'));
   $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
