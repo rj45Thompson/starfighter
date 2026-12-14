@@ -13,7 +13,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #colonies{position:fixed;left:8px;top:26px;width:165px;display:flex;flex-direction:column;gap:3px}
 #colonies button{position:relative;text-align:left;padding:3px 6px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;line-height:1.35}
 #colonies button span{display:block;color:#8f9ac4;font-weight:600}
-@media (max-height:460px){#colonies{gap:2px}#colonies button{font-size:9px;line-height:1.2;padding:2px 6px}#colonies button span+span{display:none}}
+@media (max-height:460px){#colonies{gap:2px}#colonies button{font-size:9px;line-height:13px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#colonies button span{display:inline;margin-left:5px}#colonies button span.more{display:none}}
 #clock{position:fixed;left:0;right:0;top:8px;text-align:center;font:800 13px system-ui,sans-serif;pointer-events:none;text-shadow:0 2px 6px #000}
 #end{display:none;position:fixed;inset:0;background:rgba(4,5,12,.82);flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;text-align:center}
 #end b{font-size:30px;color:#ffd166}#end button{padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}

@@ -29,3 +29,4 @@
 - lost-world: a warning names who is claiming your world and how far; a capture is announced with its own sound. red then green.
 - claim-clear: every world not yours shows its price; the how-to says payments add up. red then green.
 - build-info: world cards say what each project does and costs, and what a tap switches to. red then green.
+- colony-column: on a phone each world card is one line, so the column stays above the thumb stick. red then green.
