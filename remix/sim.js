@@ -61,7 +61,8 @@ const say = (w, k, o, by, r) => w.events.push({k, x: o.x, y: o.y, by, r}); // r:
 export function hurt(w, s, dmg, by = null) {
   if (s.safe > 0 || s.hp <= 0) return;
   say(w, 'hurt', s, s.id);
-  const soak = Math.min(s.shield, dmg); s.shield -= soak; s.hp = Math.max(0, s.hp - (dmg - soak)); s.calm = 0; s.lastBy = by || s.lastBy;
+  const soak = Math.min(s.shield, dmg); s.shield -= soak; s.hp = Math.max(0, s.hp - (dmg - soak));
+  s.lastBy = by || (s.calm < 5 ? s.lastBy : null); s.calm = 0; // a rock long after a fight is not the other captain's doing
 }
 export function spend(w, s, k) { if (!STATS.includes(k) || s.points < 1 || s.stat[k] >= cap(s)) return false; s.points--; s.stat[k]++; return true; }
 // the dice live in the world (w.rs), so a world is plain data: it can be saved, sent and replayed
@@ -183,8 +184,13 @@ function wreck(w, s, dt) {
   if (s.out) return;
   s.down -= dt;
   if (s.down > 0) return;
-  s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = 0; refill(s); s.calm = 9; s.safe = 3;
+  s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = Math.min(1, Math.floor(s.stat[k] / 2)); refill(s); s.calm = 9; s.safe = 3;
   place(w, s);
+}
+// what the wrecked captain is told
+export function deathNote(w, s) {
+  const by = s.lastBy && w.ships.find((q) => q.id === s.lastBy);
+  return by ? `Ship destroyed by ${by.name || 'another captain'}` : 'Ship destroyed on the rocks';
 }
 // a spot away from everyone else (the best of a few throws)
 export function place(w, s) {

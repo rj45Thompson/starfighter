@@ -425,19 +425,22 @@
    "id": "upgrade-explained",
    "title": "A first upgrade point says what to do and what each upgrade does",
    "check": "py checks/upgrade-explained.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 17:41"
   },
   {
    "id": "refit-handling",
    "title": "A refit does not feel like a downgrade: turn and thrust, and the button says points reset",
    "check": "node checks/refit-handling.mjs",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 17:41"
   },
   {
    "id": "zero-levels",
    "title": "World cards never list a building at level 0",
    "check": "py checks/zero-levels.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 17:41"
   },
   {
    "id": "flyover-keeps-points",
@@ -467,7 +470,9 @@
    "id": "wreck-keeps-something",
    "title": "Being destroyed does not wipe the whole ship, and the game says who did it",
    "check": "node checks/wreck-keeps.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 17:40",
+   "done_at": "2026-12-14 17:45"
   },
   {
    "id": "online-smooth",
@@ -479,13 +484,15 @@
    "id": "phone-room-below",
    "title": "On a phone the bottom HUD and edge arrows leave the area below the ship clear",
    "check": "py checks/phone-room.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 17:41"
   },
   {
    "id": "match-always-ends",
    "title": "Every match reaches a result within 20 minutes",
    "check": "node checks/match-ends.mjs",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 17:41"
   }
  ]
 }

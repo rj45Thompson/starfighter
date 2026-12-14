@@ -57,3 +57,4 @@
 - flyover-keeps-points: a point turns back into gems only after a second over the world, so flying across costs nothing. how-to says stay over. red then green.
 - online-cards-current: a card looks its world up at the tap, so it keeps cycling projects online, and a new match drops the old message. red then green.
 - online-one-press: the server keeps a held key held, so one press spends one point, and a quick tap survives bunched messages. red then green.
+- wreck-keeps-something: each upgrade you had two of survives a wreck as one level, and the death line names the captain or the rocks. You still come back as a Cinder. red then green.
