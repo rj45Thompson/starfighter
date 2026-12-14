@@ -17,11 +17,11 @@ r = hold({keys: {KeyD: 1, KeyW: 1, Space: 1}}, .3);
 ok(r.s.a > Math.PI / 2 + .5 && r.moved > 5 && r.w.shots.length >= 1, 'keys turn, thrust and fire');
 r = hold({keys: {KeyA: 1}, mouse: {dx: 0, dy: 100}}, .3);
 ok(r.s.a < Math.PI / 2 - .5, 'a turn key wins over the resting mouse');
-for (const [name, raw] of [['thumbs', (dx, dy, d) => ({stick: {x: dx / d * (d > 220 ? 1 : .4), y: dy / d * (d > 220 ? 1 : .4)}, fire: true})], ['mouse', (dx, dy, d) => ({mouse: {dx, dy, left: true, right: d > 220}})]]) {
+for (const [name, raw] of [['thumbs', (dx, dy, go) => { const d = Math.hypot(dx, dy) || 1, push = go ? 1 : .4; return {stick: {x: dx / d * push, y: dy / d * push}, fire: true}; }], ['mouse', (dx, dy, go) => ({mouse: {dx, dy, left: true, right: go}})]]) {
   const w = newWorld(21), s = addShip(w, 'a'); let got = null;
   for (let t = 0; t < 60 / DT && got === null; t++) {
     const to = [...(w.gems.length ? w.gems : w.rocks)].map((o) => delta(s.x, s.y, o.x, o.y)).sort((p, q) => Math.hypot(...p) - Math.hypot(...q))[0];
-    const d = Math.hypot(...to) || 1; step(w, {a: controls(raw(to[0], to[1], w.gems.length ? d + 200 : d), s)}); if (s.bar) got = w.t;
+    step(w, {a: controls(raw(to[0], to[1], w.gems.length > 0 || Math.hypot(...to) > 220), s)}); // push to a gem, or to a far rock if (s.bar) got = w.t;
   }
   ok(got !== null, `with ${name} alone the first gem is in the bar after ${got && got.toFixed(1)} s`);
 }

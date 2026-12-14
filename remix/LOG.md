@@ -21,3 +21,4 @@
 - star-edge: the starfield no longer jumps at the arena edge, and is scattered instead of lined up. red then green.
 - hull-repair: the hull mends 2 a second after 10 s without a hit. red then green.
 - bolt-speed: bolts carry the ship's own speed; bots lead their shots accordingly. red then green.
+- arena-touch check: its own thumb script never pushed far enough to thrust after a gem; fixed in the check.
