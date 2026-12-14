@@ -228,7 +228,9 @@
    "id": "claim-clear",
    "title": "Each world shows its price before you pay; the how-to says payments add up",
    "check": "node checks/claim-clear.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:52",
+   "done_at": "2026-12-14 15:52"
   },
   {
    "id": "build-info",

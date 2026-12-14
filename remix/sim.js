@@ -243,6 +243,12 @@ export function alerts(w, me) {
   for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} is claiming ${p.name} ${n}/${price(p)}`);
   return out;
 }
+// the line under a world: what it costs you before you have paid anything
+export function worldNote(p, me) {
+  if (p.owner === me) return '';
+  const paid = p.claim[me] || 0;
+  return paid ? `${paid}/${price(p)} gems paid` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}`;
+}
 function order(w, s, text) {
   const [id, k] = String(text).split(':'), p = w.worlds.find((q) => q.id === id);
   if (p && p.owner === s.id && Object.hasOwn(BUILDS, k)) p.build = k;

@@ -107,7 +107,7 @@ function drawWorld(p) {
   if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
   g.font = '700 12px system-ui'; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   g.fillText(p.name, x, y + p.r + 24);
-  if (p.owner !== me.id && (me.at === p.id || mine)) g.fillText(`${mine}/${S.price(p)} gems`, x, y + p.r + 38);
+  g.fillText(S.worldNote(p, me.id), x, y + p.r + 38);
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
@@ -181,7 +181,7 @@ function hud() {
 
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', touch);
-$('help').innerHTML = '<b>Shoot rocks, scoop the green gems. A full bar is an upgrade; fly it over a world instead to claim it.</b><br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade.');
+$('help').innerHTML = '<b>Shoot rocks, scoop the green gems. A full bar is an upgrade; fly it over a world instead: payments add up until it is yours.</b><br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade.');
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
 let stick = null, fireId = null, mouse = null, used = 0;
 const home = () => [90, innerHeight - 90];
