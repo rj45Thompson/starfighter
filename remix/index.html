@@ -24,10 +24,11 @@ canvas{display:block}
 <div id="note"></div><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
-const {newWorld, addShip, step, delta, DT, W, H, BAR} = S;
+const {newWorld, addShip, addBot, step, delta, DT, W, H, BAR} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
-const seed = +new URLSearchParams(location.search).get('seed') || Date.now() % 100000;
+const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
 let w = newWorld(seed), me = addShip(w, 'me');
+for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 4); i++) addBot(w);
 window.game = {get w() { return w; }, get me() { return me; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; });
@@ -58,12 +59,24 @@ function draw() {
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 8) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   g.fillStyle = '#ffd166'; for (const b of w.shots) { const [x, y] = at(b); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
   for (const s of w.ships) drawShip(s);
+  radar();
   hud();
+}
+const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
+const colour = (id) => id === me.id ? '#2bb6d6' : HUES[Math.max(0, w.ships.findIndex((s) => s.id === id) - 1) % HUES.length];
+// the whole arena, top right, centred on you
+function radar() {
+  const R = Math.min(120, vh * .24), k = R / W, ox = vw - R - 8, oy = 8;
+  g.fillStyle = 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
+  const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
+  for (const o of w.rocks) dot(o, 2, '#7d6a57');
+  for (const s of w.ships) if (s.hp > 0) dot(s, s === me ? 5 : 4, colour(s.id));
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
   if (!seen(x, y, 40) || s.hp <= 0) return;
-  poly(x, y, S.CLASSES[s.cls].shape, s === me ? '#2bb6d6' : '#d9673f', s.a, '#dff9ff');
+  poly(x, y, S.CLASSES[s.cls].shape, colour(s.id), s.a, '#dff9ff');
+  if (s !== me) { g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, x, y - m.radius - 14); g.fillStyle = '#d9673f'; g.fillRect(x - 14, y - m.radius - 11, 28 * s.hp / m.hullMax, 3); }
   if (s.safe > 0 || s.shield < m.shieldMax && s.calm < .4) { g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.35)' : 'rgba(90,180,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, m.radius + 9, 0, 7); g.stroke(); }
 }
 let tap = {};  // one-shot orders from buttons, taken by the next step

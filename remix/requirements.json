@@ -59,8 +59,10 @@
    "id": "rivals",
    "title": "Computer captains mine, grow and fight by the same rules as the player; marked BOT",
    "check": "node checks/rivals.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:22",
+   "done_at": "2026-12-14 15:22"
   },
   {
    "id": "arena-touch",

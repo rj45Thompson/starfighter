@@ -53,7 +53,7 @@ export function step(w, inputs = {}, dt = DT) {
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
   for (const s of w.ships) {
     if (s.hp <= 0) { wreck(w, s, dt); continue; }
-    const i = inputs[s.id] || {};
+    const i = inputs[s.id] || (s.bot ? botInput(w, s) : {});
     if (i.spend && i.spend !== s.held) spend(w, s, i.spend);
     s.held = i.spend || null;
     if (i.evolve) evolve(w, s, i.evolve);
@@ -143,3 +143,40 @@ function stepGems(w, dt) {
   w.gems = w.gems.filter((q) => q.life > 0);
 }
 function collect(w, s) { if (++s.bar >= BAR) { s.bar = 0; s.points++; } }
+
+// computer captains: they see the same world and press the same controls, nothing more
+const NAMES = ['Vesk', 'Orla', 'Tamsin', 'Brannoc', 'Iyo', 'Sefa', 'Quill', 'Maro'];
+export const PEACE = 30;
+export function addBot(w) {
+  const n = w.ships.filter((s) => s.bot).length, s = addShip(w, 'bot' + (n + 1));
+  s.bot = true; s.name = 'BOT ' + NAMES[n % NAMES.length]; place(w, s); s.a = rnd(w) * 6.283;
+  return s;
+}
+const nearest = (list, from, max, fit = () => true) => { let best = null, d = max; for (const o of list) if (fit(o)) { const k = dist(from, o); if (k < d) { d = k; best = o; } } return best; };
+export function botInput(w, s) {
+  const out = {}, m = stats(s), beat = Math.floor(w.t * 10) % 2;
+  if (s.points && beat) { const low = STATS.filter((k) => s.stat[k] < cap(s)).sort((a, b) => s.stat[a] - s.stat[b])[0]; if (low) out.spend = low; }
+  if (maxed(s) && beat) { const next = CLASSES[s.cls].next; if (next.length) out.evolve = next[+s.id.slice(3) % next.length]; }
+  const foe = w.t > PEACE ? nearest(w.ships, s, 380, (o) => o !== s && o.hp > 0 && !(o.safe > 0)) : null;
+  const weak = (s.hp + s.shield) < .45 * (m.hullMax + m.shieldMax);
+  const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
+  let goal = null, keep = 0, shoot = false, run = false;
+  if (foe && weak) { goal = foe; run = true; }
+  else if (foe) { goal = foe; keep = 190; shoot = true; }
+  else if (gem) goal = gem;
+  else if (rock) { goal = rock; keep = rock.r + 130; shoot = true; }
+  if (!goal) return out;
+  const d = dist(s, goal), lead = shoot ? d / CLASSES[s.cls].guns[0][3] : 0;
+  let [ax, ay] = delta(s.x, s.y, goal.x + (goal.vx || 0) * lead, goal.y + (goal.vy || 0) * lead);
+  if (run) { ax = -ax; ay = -ay; }
+  // to fly: allow for drift, and lean away from a rock in the way
+  let dx = ax - s.vx * .5, dy = ay - s.vy * .5;
+  const near = nearest(w.rocks, s, 140, (o) => o !== goal && dist(s, o) < o.r + 45);
+  if (near) { const [rx, ry] = delta(near.x, near.y, s.x, s.y), k = 1.5 * Math.hypot(dx, dy) / (Math.hypot(rx, ry) || 1); dx += rx * k; dy += ry * k; }
+  const turnTo = (x, y) => wrap(Math.atan2(y, x) - s.a + Math.PI, 2 * Math.PI) - Math.PI;
+  const speed = Math.hypot(s.vx, s.vy), aim = turnTo(ax, ay), go = run || d > keep, off = go ? turnTo(dx, dy) : aim;
+  out.turn = Math.max(-1, Math.min(1, off * 6));
+  out.thrust = go && Math.abs(off) < .9 && speed < (gem && goal === gem ? 210 : 290) ? 1 : 0;
+  out.fire = shoot && Math.abs(aim) < (foe ? .14 : .2) && d < 460 && s.energy > (foe ? 8 : 20) ? 1 : 0;
+  return out;
+}
