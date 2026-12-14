@@ -180,8 +180,9 @@
    "id": "phone-hud",
    "title": "On a phone the HUD leaves room below the ship and shows no key labels on touch",
    "check": "py checks/phone-hud.py",
-   "state": "red",
-   "red_at": "2026-12-14 15:51"
+   "state": "done",
+   "red_at": "2026-12-14 15:51",
+   "done_at": "2026-12-14 15:52"
   },
   {
    "id": "spawn-offscreen",
@@ -211,7 +212,8 @@
    "id": "tech-length",
    "title": "Research and buildings last: one world with no Lab needs 15 minutes for the whole tree",
    "check": "node checks/tech-length.mjs",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 15:51"
   },
   {
    "id": "lost-world",
