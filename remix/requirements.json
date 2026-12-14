@@ -23,8 +23,10 @@
    "id": "stat-points",
    "title": "A full bar gives one point; points raise shield, energy, speed, turn, damage, fire rate, each capped",
    "check": "node checks/stat-points.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:16",
+   "done_at": "2026-12-14 15:17"
   },
   {
    "id": "tiers",
