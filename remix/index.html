@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Ember Reach (prototype)</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none}canvas{display:block}#tag{position:fixed;left:8px;top:6px;color:#ffd166;font:800 13px system-ui}</style></head>
+<body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; PRE-ALPHA PROTOTYPE</div>
+<script type="module">
+import {newWorld, addShip, step, DT, W, H} from './sim.js';
+const c = document.getElementById('c'), g = c.getContext('2d'), w = newWorld(Date.now() % 100000), me = addShip(w, 'me'), keys = {};
+addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
+let last = performance.now(), acc = 0;
+function frame(now) {
+  requestAnimationFrame(frame); acc = Math.min(.25, acc + (now - last) / 1000); last = now;
+  while (acc >= DT) { step(w, {me: {thrust: keys.KeyW || keys.ArrowUp, fire: keys.Space, turn: (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)}}); acc -= DT; }
+  c.width = innerWidth; c.height = innerHeight; g.translate(c.width / 2 - me.x, c.height / 2 - me.y);
+  g.strokeStyle = '#2a3150'; g.strokeRect(0, 0, W, H);
+  g.fillStyle = '#6b5a48'; for (const o of w.rocks) { g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.fill(); }
+  g.fillStyle = '#ffd166'; for (const b of w.shots) g.fillRect(b.x - 2, b.y - 2, 4, 4);
+  g.fillStyle = '#39e75f'; for (const q of w.gems) g.fillRect(q.x - 3, q.y - 3, 6, 6);
+  g.save(); g.translate(me.x, me.y); g.rotate(me.a); g.fillStyle = '#59e6ff'; g.beginPath(); g.moveTo(16, 0); g.lineTo(-12, 10); g.lineTo(-6, 0); g.lineTo(-12, -10); g.fill(); g.restore();
+}
+requestAnimationFrame(frame);
+</script></body></html>
