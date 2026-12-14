@@ -13,98 +13,100 @@
   {
    "id": "gem-collect",
    "title": "Flying near a gem pulls it in and fills the cargo bar",
-   "check": "",
-   "state": "open",
-   "kind": "req"
+   "check": "node checks/gem-collect.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:16",
+   "done_at": "2026-12-14 15:16"
   },
   {
    "id": "stat-points",
    "title": "A full bar gives one point; points raise shield, energy, speed, turn, damage, fire rate, each capped",
-   "check": "",
+   "check": "node checks/stat-points.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "tiers",
    "title": "A maxed ship can change to a bigger ship class with its own look, hull and shot pattern (original designs)",
-   "check": "",
+   "check": "node checks/tiers.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "energy-shield",
    "title": "Shots cost energy that refills; a shield absorbs hits before the hull and refills after a delay",
-   "check": "",
+   "check": "node checks/energy-shield.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "death-spill",
    "title": "A destroyed ship drops part of its gems; you return as the smallest ship",
-   "check": "",
+   "check": "node checks/death-spill.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "rivals",
    "title": "Computer captains mine, grow and fight by the same rules as the player; marked BOT",
-   "check": "",
+   "check": "node checks/rivals.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "arena-touch",
    "title": "Phone: a steering stick and a fire button; PC: keys and mouse; both playable in one minute",
-   "check": "",
+   "check": "node checks/arena-touch.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "planets",
    "title": "Worlds in the arena can be claimed by carrying gems to them (the Master of Orion side starts here)",
-   "check": "",
+   "check": "node checks/planets.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "colony-economy",
    "title": "A claimed world grows people and makes industry over time; you choose what it builds",
-   "check": "",
+   "check": "node checks/colony-economy.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "research",
    "title": "Research points unlock a small tree of original technologies that change your ship and worlds",
-   "check": "",
+   "check": "node checks/research.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "fleets",
    "title": "Worlds build ships that guard them or follow you; losing all worlds matters",
-   "check": "",
+   "check": "node checks/fleets.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "win",
    "title": "A match can be won: hold most worlds for two minutes, or be the last captain with a world",
-   "check": "",
+   "check": "node checks/win.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "own-look",
    "title": "Own name, ships, art, sounds and text: nothing copied from another game",
-   "check": "",
+   "check": "node checks/own-look.mjs",
    "state": "open",
    "kind": "req"
   },
   {
    "id": "online",
    "title": "Several people share one arena through the server, with the same rules as solo",
-   "check": "",
+   "check": "node checks/online.mjs",
    "state": "open",
    "kind": "req"
   }
