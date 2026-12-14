@@ -35,3 +35,4 @@
 - knockout-end: a knockout ends on a card with Play again, refit buttons gone. red then green.
 - how-to-win: the how-to states both win rules, the knockout rule and which gems pay for worlds. red then green.
 - pause-menu: P, Escape or MENU pause a solo match, with Resume, Restart and the how-to. red then green.
+- winner-left: a winner who left the arena is still named and nothing throws. red then green.

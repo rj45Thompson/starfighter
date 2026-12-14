@@ -296,7 +296,7 @@ function stepMatch(w, dt) {
   w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : LAST) - dt} : null;
   if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }
   else if (w.alone && w.alone.left <= 1e-6) { w.winner = w.alone.id; w.why = 'last'; }
-  if (w.winner) say(w, 'win', {x: 0, y: 0}, w.winner);
+  if (w.winner) { w.winnerName = w.ships.find((s) => s.id === w.winner)?.name || null; say(w, 'win', {x: 0, y: 0}, w.winner); }
 }
 function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
 function stepGems(w, dt) {

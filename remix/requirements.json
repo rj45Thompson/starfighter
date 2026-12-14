@@ -283,8 +283,9 @@
    "id": "winner-left",
    "title": "A winner who left the arena is still named and nothing throws",
    "check": "py checks/winner-left.py",
-   "state": "red",
-   "red_at": "2026-12-14 16:01"
+   "state": "done",
+   "red_at": "2026-12-14 16:01",
+   "done_at": "2026-12-14 16:02"
   },
   {
    "id": "turn-release",

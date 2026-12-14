@@ -151,7 +151,7 @@ function research() {
   const t = S.TECH[me.studying];
   html(lab, `&#9878; ${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}</span>${me.tech.length ? `<span>${me.tech.length} learned</span>` : ''}`);
 }
-const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id).name;
+const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id)?.name || w.winnerName || 'A captain'; // they may have left
 const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
 $('end').querySelector('button').addEventListener('click', () => location.reload());
 function match() {
