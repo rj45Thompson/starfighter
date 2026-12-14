@@ -8,7 +8,7 @@ ok(files.includes('sound.js'), 'there are sounds of our own');
 ok(/<title>Ember Reach<\/title>/.test(read('index.html')), 'the game has its own name in the title');
 const borrowed = all.match(/starblast|master of orion|orion|neuronality|egosoft|star ?fighter|asteroids\.io/gi);
 ok(!borrowed, 'no other game is named in what ships' + (borrowed ? ': ' + [...new Set(borrowed)].join() : ''));
-ok(!/\.(png|jpe?g|gif|webp|mp3|ogg|wav|glb|obj|woff2?)\b|https?:\/\//i.test(all), 'every picture and sound is made by the code itself: no asset files, no outside links');
+ok(!/\.(png|jpe?g|gif|webp|mp3|ogg|wav|glb|obj|woff2?)\b|https?:\/\//i.test(all), 'the page, rules and sounds name no asset files or outside links (pictures: art.js and art/, CC0, credited in ART.md)');
 if (files.includes('sound.js')) {
   const {SOUNDS} = await import('../sound.js');
   const w = newWorld(9), heard = new Set(); for (let i = 0; i < 4; i++) addBot(w);

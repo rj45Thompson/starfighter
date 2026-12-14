@@ -38,3 +38,4 @@
 - winner-left: a winner who left the arena is still named and nothing throws. red then green.
 - turn-release: letting go of a turn key no longer snaps back to the resting mouse. red then green.
 - unique-colours: every captain has its own colour, also in the shared arena. red then green.
+- art-wired: ships, rocks, gems, bolts, worlds and sky are the CC0 sprites, with room for the longer hulls; plain shapes if they fail to load; the server hands them out. own-look no longer claims there are no picture files. red then green, seen at 844x390 and 1280x640.

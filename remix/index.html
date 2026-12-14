@@ -47,12 +47,14 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
+import * as art from './art.js';
+art.load().catch(console.error); // sprites; until they are there (or if they never come) the plain shapes are drawn
 const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
 let w = newWorld(seed), me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 4); i++) addBot(w);
-window.game = {colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, S, inputs: null};
+window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
 const stars = S.stars(260);
@@ -77,12 +79,13 @@ function draw() {
   zoom = Math.max(.6, Math.min(1.1, innerHeight / 620)); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
+  art.drawBackdrop(g, cam, vw, vh);
   for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(...S.starAt(s, cam, vw, vh), 1.5, 1.5); }
   for (const p of w.worlds) drawWorld(p);
-  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
-  for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 8) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
-  g.fillStyle = '#ffd166'; for (const b of w.shots) { const [x, y] = at(b); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
-  for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 20)) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
+  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && !art.drawRock(g, o, w.t, {x, y})) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
+  for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
+  for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
+  for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 30) && !art.drawDrone(g, d, w.t, {x, y, colour: colour(d.by)})) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
   for (const s of w.ships) drawShip(s);
   radar();
   hud();
@@ -107,9 +110,11 @@ const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#4828
 function ring(x, y, r, from, to, colour, width) { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); }
 function drawWorld(p) {
   const [x, y] = at(p); if (!seen(x, y, p.r + 60)) return;
+  if (!art.drawWorld(g, p, w.t, {x, y})) {
   const [lit, dark] = LAND[+p.id.slice(1) % LAND.length], fill = g.createRadialGradient(x - p.r * .4, y - p.r * .4, p.r * .1, x, y, p.r);
   fill.addColorStop(0, lit); fill.addColorStop(1, dark); g.fillStyle = fill; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.09)'; for (let i = -1; i < 2; i++) g.fillRect(x - p.r, y + i * p.r * .42 - 3, p.r * 2, 5 + i * 2); g.restore();
+  }
   if (p.owner) ring(x, y, p.r + 7, 0, 7, colour(p.owner), 3);
   else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
   const mine = p.claim[me.id] || 0, lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
@@ -120,10 +125,10 @@ function drawWorld(p) {
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
-  if (!seen(x, y, 40) || s.hp <= 0) return;
-  poly(x, y, S.CLASSES[s.cls].shape, colour(s.id), s.a, '#dff9ff');
-  if (s !== me) { g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, x, y - m.radius - 14); g.fillStyle = '#d9673f'; g.fillRect(x - 14, y - m.radius - 11, 28 * s.hp / m.hullMax, 3); }
-  if (s.safe > 0 || s.shield < m.shieldMax && s.calm < .4) { g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.35)' : 'rgba(90,180,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, m.radius + 9, 0, 7); g.stroke(); }
+  if (!seen(x, y, 60) || s.hp <= 0) return;
+  if (!art.drawShip(g, s, w.t, {x, y, colour: colour(s.id)})) poly(x, y, S.CLASSES[s.cls].shape, colour(s.id), s.a, '#dff9ff');
+  if (s !== me) { g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, x, y - m.radius * 1.7 - 10); g.fillStyle = '#d9673f'; g.fillRect(x - 14, y - m.radius * 1.7 - 7, 28 * s.hp / m.hullMax, 3); }
+  if (s.safe > 0 || s.shield < m.shieldMax && s.calm < .4) { g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.35)' : 'rgba(90,180,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, m.radius * 1.75 + 4, 0, 7); g.stroke(); }
 }
 let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }

@@ -302,6 +302,14 @@
    "state": "done",
    "red_at": "2026-12-14 16:01",
    "done_at": "2026-12-14 16:02"
+  },
+  {
+   "id": "art-wired",
+   "title": "Ships, rocks, gems, bolts, worlds and sky are drawn with the CC0 sprites, with room for the longer hulls, plain shapes as fallback, served online",
+   "check": "py checks/art-wired.py && node checks/art-served.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 16:16",
+   "done_at": "2026-12-14 16:18"
   }
  ]
 }

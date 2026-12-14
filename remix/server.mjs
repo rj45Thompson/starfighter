@@ -5,8 +5,10 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {newWorld, addShip, addBot, place, step, DT} from './sim.js';
+import {FILES as PICTURES, SCALE} from './art.js';
 
-const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript']};
+const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript']};
+for (const set of Object.keys(SCALE)) for (const name of PICTURES) FILES[`/art/${set}/${name}.webp`] = [`art/${set}/${name}.webp`, 'image/webp'];
 const MAX_PLAYERS = 12, REMATCH = 15;
 
 // only these controls, only in these shapes
@@ -52,7 +54,7 @@ export function serve({port = 8787, host = '127.0.0.1', bots = 3, seed = Date.no
   const server = createServer((req, res) => {
     const f = FILES[req.url.split('?')[0]];
     if (!f) { res.writeHead(404); return res.end('not found'); }
-    res.writeHead(200, {'content-type': f[1] + '; charset=utf-8', 'cache-control': 'no-store'}); res.end(readFileSync(new URL(f[0], import.meta.url)));
+    res.writeHead(200, {'content-type': f[1].startsWith('text/') ? f[1] + '; charset=utf-8' : f[1], 'cache-control': 'no-store'}); res.end(readFileSync(new URL(f[0], import.meta.url)));
   });
   const sockets = new Set();
   server.on('upgrade', (req, socket) => {
