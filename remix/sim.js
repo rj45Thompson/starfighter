@@ -250,6 +250,18 @@ export function alerts(w, me) {
   for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} is claiming ${p.name} ${n}/${price(p)}`);
   return out;
 }
+// the worlds to go to now: yours that others are paying for, and the nearest one of a rival who is counting down to the win
+export function wanted(w, me) {
+  const out = [];
+  for (const p of w.worlds) if (p.owner === me) { const by = Object.keys(p.claim).find((id) => id !== me && p.claim[id]); if (by) out.push({p, by}); }
+  const s = w.ships.find((q) => q.id === me);
+  for (const c of [w.lead, w.alone]) {
+    if (!c || c.id === me || !s) continue;
+    const p = w.worlds.filter((q) => q.owner === c.id).sort((a, b) => dist(s, a) - dist(s, b))[0];
+    if (p && !out.some((q) => q.p === p)) out.push({p, by: c.id});
+  }
+  return out;
+}
 // the line under a world: what it costs you before you have paid anything
 export function worldNote(p, me) {
   if (p.owner === me) return '';
