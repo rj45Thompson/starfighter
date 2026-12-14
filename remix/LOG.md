@@ -4,3 +4,4 @@
 - stat-points: a full bar is one point; keys 1-6 or buttons raise shield, energy, speed, turn, damage, fire rate (cap 2 on the first ship). red then green, screenshot checked.
 - tiers: a maxed ship refits (keys 8/9 or the card) to Kite or Maul, then Heron or Bastion; own outline, hull and guns, stats restart with a higher cap. red then green, screenshot checked.
 - energy-shield: volleys cost energy that refills; shield takes hits first and returns after 3 s calm; rocks and enemy bolts hurt; hull bars on screen. red then green, screenshot checked.
+- death-spill: a wreck spills half of what it carried plus hull scrap, counts the kill, and you return in 3 s as a Cinder away from others. red then green, screenshot checked. (tick 5 passed: fresh reviewer started.)

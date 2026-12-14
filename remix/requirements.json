@@ -50,8 +50,10 @@
    "id": "death-spill",
    "title": "A destroyed ship drops part of its gems; you return as the smallest ship",
    "check": "node checks/death-spill.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:18",
+   "done_at": "2026-12-14 15:18"
   },
   {
    "id": "rivals",

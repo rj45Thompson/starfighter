@@ -47,11 +47,12 @@ export function newWorld(seed = 1) {
   for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); s.calm = 9; s.safe = 3; w.ships.push(s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); w.ships.push(s); return s; }
 export function step(w, inputs = {}, dt = DT) {
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
   for (const s of w.ships) {
+    if (s.hp <= 0) { wreck(w, s, dt); continue; }
     const i = inputs[s.id] || {};
     if (i.spend && i.spend !== s.held) spend(w, s, i.spend);
     s.held = i.spend || null;
@@ -97,6 +98,30 @@ function ram(w, s, m) {
     if (!s.bump) { hurt(w, s, Math.min(25, 3 + into * .06)); s.bump = .5; }
   }
 }
+export const DOWN = 3;
+// a destroyed ship spills half of what it carried (bar plus unspent points) and some scrap, then returns small
+function wreck(w, s, dt) {
+  if (!s.down) {
+    const n = Math.min(40, Math.ceil((s.bar + s.points * BAR) / 2) + 4 * CLASSES[s.cls].tier);
+    for (let k = 0; k < n; k++) dropGem(w, s.x, s.y, (rnd(w) - .5) * 160, (rnd(w) - .5) * 160);
+    s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.vx = s.vy = 0;
+    const by = w.ships.find((q) => q.id === s.lastBy); if (by) by.kills++;
+    return;
+  }
+  s.down -= dt;
+  if (s.down > 0) return;
+  s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = 0; refill(s); s.calm = 9; s.safe = 3;
+  place(w, s);
+}
+// a spot away from everyone else (the best of a few throws)
+function place(w, s) {
+  let best = null, far = -1;
+  for (let k = 0; k < 12; k++) {
+    const p = {x: rnd(w) * W, y: rnd(w) * H}, d = Math.min(1e9, ...w.ships.filter((q) => q !== s).map((q) => dist(p, q)), ...w.rocks.map((o) => dist(p, o) * 4));
+    if (d > far) { far = d; best = p; }
+  }
+  s.x = best.x; s.y = best.y;
+}
 function fire(w, s, m) {
   s.cool = m.cooldown; s.energy -= m.cost; s.safe = 0; // shooting ends the launch grace
   const c = Math.cos(s.a), n = Math.sin(s.a);
@@ -107,7 +132,7 @@ function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(
 function stepGems(w, dt) {
   for (const q of w.gems) {
     let near = null, d = MAGNET;
-    for (const s of w.ships) { const k = dist(q, s); if (k < d) { d = k; near = s; } }
+    for (const s of w.ships) { if (s.hp <= 0) continue; const k = dist(q, s); if (k < d) { d = k; near = s; } }
     if (near) { // pulled straight in, harder the closer it is
       const [dx, dy] = delta(q.x, q.y, near.x, near.y), v = 120 + (MAGNET - d) * 4;
       q.vx = dx / (d || 1) * v; q.vy = dy / (d || 1) * v;
