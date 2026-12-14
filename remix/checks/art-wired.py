@@ -10,7 +10,7 @@ SPY = """(()=>{const P=CanvasRenderingContext2D.prototype; if(window.spy) return
    else if(n==='arc'){const [px,py]=at(this,a[0],a[1]); spy.push({n,x:px,y:py,r:a[2]})}
    else if(n==='fill'){const [px,py]=at(this,0,0); spy.push({n,x:px,y:py,style:this.fillStyle})}
    else if(n==='fillText'){spy.push({n,x:a[1],y:a[2],text:a[0]})}
-   else spy.push({n,x:a[0],y:a[1],w:a[2],h:a[3],style:this.fillStyle}) }
+   else spy.push({n,x:a[0],y:a[1],w:a[2],h:a[3],style:this.fillStyle,pattern:this.fillStyle instanceof CanvasPattern}) }
    return f.apply(this,a)}}})()"""
 # a frozen scene around the player: a named captain, a rock, a gem, a bolt, a guard ship and a world
 SCENE = """([sx,dx,gx])=>{const {me,w,S}=game; const z=Math.max(.6,Math.min(1.1,innerHeight/620)), vw=innerWidth/z, vh=innerHeight/z; window.zoom0=z*Math.min(2,devicePixelRatio||1);
@@ -33,8 +33,8 @@ for tag, pg in pages(['phone', 'desk']):
     for name in ('rock', 'gem', 'world'): ok(any(c['src'].split('/')[-1].startswith(name) for c in imgs), f'{tag}: {name} is a sprite')
     ok(not any(c['n'] == 'fill' and c['style'] in ('#4a3d33', '#2bb6d6') for c in calls), f'{tag}: no plain rock or ship shapes over them')
     ok(not any(c['n'] == 'arc' and c['r'] == 3 for c in calls), f'{tag}: bolts are drawn light, not dots')
-    ok(any(c['w'] == 1024 for c in imgs), f'{tag}: the backdrop haze is drawn')
-    ok(any(not c['src'] and near(c, vw / 2, vh / 2) and c['w'] < 1024 for c in imgs), f'{tag}: your ship is a sprite')
+    ok(any(c['n'] == 'fillRect' and c['pattern'] for c in calls), f'{tag}: the backdrop haze is drawn')
+    ok(any(not c['src'] and near(c, vw / 2, vh / 2) and c['w'] < 500 for c in imgs), f'{tag}: your ship is a sprite')
     ok(any(near(c, -50, vh / 2) for c in imgs), f'{tag}: a ship 50 off the edge is still drawn')
     ok(any(near(c, -25, vh / 2 - 60) for c in imgs), f'{tag}: a guard ship 25 off the edge is still drawn')
     ok(any(near(c, -10, vh / 2 + 60) for c in imgs), f'{tag}: a gem 10 off the edge is still drawn')

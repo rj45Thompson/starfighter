@@ -173,6 +173,7 @@ const sky = () => kept('sky', () => {
 // cam is the follow camera (ux, uy keep counting across the arena's edges); vw, vh the view in world units
 export function drawBackdrop(ctx, cam, vw, vh) {
   const pic = sky(), ox = -((((cam.ux * .07) % SKY) + SKY) % SKY), oy = -((((cam.uy * .07) % SKY) + SKY) % SKY);
-  for (let x = ox; x < vw; x += SKY) for (let y = oy; y < vh; y += SKY) ctx.drawImage(pic, x, y);
+  // one fill with a repeating pattern: separate tiles would leave a line where they meet on a part pixel
+  ctx.save(); ctx.translate(ox, oy); ctx.fillStyle = ctx.createPattern(pic, 'repeat'); ctx.fillRect(-ox, -oy, vw, vh); ctx.restore();
   return true;
 }
