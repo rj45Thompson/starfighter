@@ -358,3 +358,12 @@ export function controls({keys = {}, stick = null, fire = false, mouse = null} =
   }
   return out;
 }
+
+// the sky behind: scattered once, and dragged by a camera that keeps counting across the arena's edges
+export const stars = (n) => { const h = (k) => { const v = Math.sin(k * 127.1) * 43758.5453; return v - Math.floor(v); }; return Array.from({length: n}, (_, i) => ({x: h(i + 1) * 2003, y: h(i + 977) * 1999, z: .15 + (i % 5) * .09})); };
+export function follow(cam, o) {
+  if (!cam) return {x: o.x, y: o.y, ux: o.x, uy: o.y};
+  const [dx, dy] = delta(cam.x, cam.y, o.x, o.y);
+  cam.x = o.x; cam.y = o.y; cam.ux += dx; cam.uy += dy; return cam;
+}
+export const starAt = (s, cam, vw, vh) => [wrap(s.x - cam.ux * s.z, vw), wrap(s.y - cam.uy * s.z, vh)];

@@ -48,10 +48,10 @@ for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 4); i++) addBot(w);
 window.game = {get w() { return w; }, get me() { return me; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
-const stars = Array.from({length: 260}, (_, i) => ({x: (i * 7919) % 2003, y: (i * 104729) % 1999, z: .15 + (i % 5) * .09}));
+const stars = S.stars(260);
 const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; e.lastElementChild.textContent = text; };
 
-let cam = {x: 0, y: 0}, vw = 0, vh = 0, zoom = 1;
+let cam = null, vw = 0, vh = 0, zoom = 1;
 // screen place of a world point, taking the short way round the wrapping arena
 const at = (o) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); return [vw / 2 + dx, vh / 2 + dy]; };
 const seen = (x, y, r) => x > -r && y > -r && x < vw + r && y < vh + r;
@@ -67,10 +67,10 @@ function rockShape(o) {
 }
 function draw() {
   const dpr = Math.min(2, devicePixelRatio || 1);
-  zoom = Math.max(.6, Math.min(1.1, innerHeight / 620)); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = {x: me.x, y: me.y};
+  zoom = Math.max(.6, Math.min(1.1, innerHeight / 620)); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
-  for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(S.wrap(s.x - cam.x * s.z, vw), S.wrap(s.y - cam.y * s.z, vh), 1.5, 1.5); }
+  for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(...S.starAt(s, cam, vw, vh), 1.5, 1.5); }
   for (const p of w.worlds) drawWorld(p);
   for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 8) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }

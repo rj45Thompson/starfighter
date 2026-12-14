@@ -156,7 +156,9 @@
    "id": "star-edge",
    "title": "The starfield does not jump when the ship crosses the arena edge",
    "check": "node checks/star-edge.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:50",
+   "done_at": "2026-12-14 15:50"
   },
   {
    "id": "hull-repair",
@@ -173,7 +175,7 @@
   {
    "id": "phone-hud",
    "title": "On a phone the HUD leaves room below the ship and shows no key labels on touch",
-   "check": "node checks/phone-hud.mjs",
+   "check": "py checks/phone-hud.py",
    "state": "open"
   },
   {
