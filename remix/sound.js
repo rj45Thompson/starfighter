@@ -13,6 +13,11 @@ export const SOUNDS = {
   learned: ['sine', 660, 660, .14, .14, [1, 1.189, 1.498, 2]],
   lost: ['sawtooth', 300, 150, .25, .2, [1, .84, .67]],
   win: ['triangle', 262, 262, .28, .25, [1, 1.26, 1.498, 2, 2.52]],
+  pay: ['sine', 540, 720, .06, .1],
+  threat: ['square', 466, 466, .12, .14, [1, .75, 1, .75]],
+  countdown: ['sawtooth', 110, 110, .3, .22, [1, 1, 1.414]],
+  theirclaim: ['square', 220, 208, .18, .12, [1, .794]],
+  defeat: ['sawtooth', 196, 180, .34, .22, [1, .944, .794, .667]],
 };
 export function player() {
   let ac = null, noise = null; const last = {};

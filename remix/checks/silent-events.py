@@ -1,0 +1,29 @@
+# paying a world, an attack on your world and a rival's countdown are heard; a rival's claim and win do not sound like yours
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done
+# every tone and noise sweep the page starts, by its first pitch
+SPY = """(()=>{window.heard=[]; const f=AudioParam.prototype.setValueAtTime; AudioParam.prototype.setValueAtTime=function(v,t){ if(v>20) heard.push(Math.round(v)); return f.call(this,v,t)}})()"""
+# me alone and quiet; a second captain 't' far off; then one thing happens
+SCENE = """(kind)=>{const {me,w,S}=game; w.rocks=[]; w.gems=[]; w.refill=1e9; w.winner=null; w.lead=null; w.alone=null; w.ships.length=1; const t=S.addShip(w,'t'); t.name='Tester';
+ for(const p of w.worlds){p.owner=null; p.claim={}; p.levels={}; p.stock=0}
+ const on=(s,p)=>{s.x=p.x;s.y=p.y;s.vx=s.vy=0}, [a,b]=w.worlds; me.bar=0; me.safe=1e9; t.safe=1e9; t.x=S.wrap(a.x+1100,S.W); t.y=a.y; me.x=S.wrap(a.x+600,S.W); me.y=a.y;
+ if(kind==='pay'){on(me,a); me.bar=6}
+ if(kind==='threat'){a.owner=me.id; a.pop=3; on(t,a); t.bar=3}
+ if(kind==='countdown'){for(const p of w.worlds.slice(0,4)){p.owner='t';p.pop=3}}
+ if(kind==='mine'){a.claim[me.id]=S.price(a)-1; on(me,a); me.bar=1}
+ if(kind==='theirs'){a.claim.t=S.price(a)-1; on(t,a); t.bar=1}
+ if(kind==='win'||kind==='defeat'){const id=kind==='win'?me.id:'t'; for(const p of w.worlds.slice(0,4)){p.owner=id;p.pop=3} w.lead={id,left:.2}}
+ heard.length=0}"""
+for tag, pg in pages(['desk']):
+    pg.evaluate(SPY); pg.keyboard.press('z'); pg.wait_for_timeout(200)
+    def listen(kind):
+        pg.wait_for_timeout(300); pg.evaluate(SCENE, kind); pg.wait_for_timeout(900); return pg.evaluate('heard.slice()')
+    paid, threat, count = listen('pay'), listen('threat'), listen('countdown')
+    ok(paid, f'paying gems into a world is heard ({len(paid)} tones)')
+    ok(threat, f'a claim on your world is heard ({threat[:4]})')
+    ok(count and count != threat, f"a rival's countdown is heard, and differs ({count[:4]})")
+    mine, theirs = listen('mine'), listen('theirs')
+    claim = [262 * 0 + v for v in mine if v >= 300]
+    ok(theirs and claim and not set(theirs) & set(claim), f"a rival's claim {theirs[:4]} is not your jingle {claim[:4]}")
+    win, lose = listen('win'), listen('defeat')
+    ok(lose and win and set(lose) != set(win), f"a rival winning {lose[:5]} does not sound like your win {win[:5]}")
+done()

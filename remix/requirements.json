@@ -387,7 +387,9 @@
    "id": "silent-events",
    "title": "Paying a world, attacks on your worlds and rival countdowns are heard; a rival's success sounds different",
    "check": "py checks/silent-events.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 16:57",
+   "done_at": "2026-12-14 16:57"
   },
   {
    "id": "stale-claim",

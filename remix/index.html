@@ -273,7 +273,8 @@ addEventListener('pointerdown', () => audio.wake()); addEventListener('keydown',
 const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
 mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
 // your own doings are always heard; the rest fade with distance, and other captains' progress is silent
-const MINE_ONLY = ['gem', 'point', 'built', 'learned', 'lost'];
+const MINE_ONLY = ['gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat'];
+const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown'];
 let news = {text: '', until: 0};
 function sounds() {
   for (const e of w.events) {
@@ -281,7 +282,9 @@ function sounds() {
     if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
     if (MINE_ONLY.includes(e.k) && !own) continue;
     if (e.k === 'lost') news = {text: e.text, until: w.t + 5};
-    audio.play(e.k, own || e.k === 'win' || e.k === 'claim' ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600));
+    if (e.k === 'countdown' && own) continue; // your own countdown is on the clock
+    const k = own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
+    audio.play(k, own || EVERYWHERE.includes(e.k) ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600));
   }
 }
 // the menu freezes a solo match; a shared arena cannot stop for one player

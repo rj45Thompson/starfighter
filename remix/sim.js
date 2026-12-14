@@ -211,6 +211,8 @@ function stepWorlds(w, dt) {
     if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // a point not spent yet is still gems in the hold
     if (!s.bar) continue;
     s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1;
+    say(w, 'pay', p, s.id);
+    if (p.owner && p.claim[s.id] === 1) say(w, 'threat', p, p.owner); // the owner hears that someone has started
     if (p.claim[s.id] >= price(p)) {
       say(w, 'claim', p, s.id);
       if (p.owner) w.events.push({k: 'lost', x: p.x, y: p.y, by: p.owner, text: `${s.name || 'A captain'} took ${p.name}`});
@@ -309,10 +311,11 @@ export const MOST = 4, HOLD = 120, LAST = 60;
 function stepMatch(w, dt) {
   const held = {};
   for (const p of w.worlds) if (p.owner) held[p.owner] = (held[p.owner] || 0) + 1;
-  const top = Object.keys(held).find((id) => held[id] >= MOST);
+  const top = Object.keys(held).find((id) => held[id] >= MOST), before = [w.lead?.id, w.alone?.id];
   w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : HOLD) - dt} : null;
   const ids = Object.keys(held), rivals = w.ships.filter((s) => s.founded).length > 1;
   w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : LAST) - dt} : null;
+  for (const c of [w.lead, w.alone]) if (c && !before.includes(c.id)) say(w, 'countdown', {x: 0, y: 0}, c.id);
   if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }
   else if (w.alone && w.alone.left <= 1e-6) { w.winner = w.alone.id; w.why = 'last'; }
   if (w.winner) { w.winnerName = w.ships.find((s) => s.id === w.winner)?.name || null; say(w, 'win', {x: 0, y: 0}, w.winner); }
