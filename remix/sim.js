@@ -34,7 +34,7 @@ export const TECH = {
 const has = (o, k) => !!o.tech && o.tech.includes(k);
 export const magnet = (s) => MAGNET * (has(s, 'lodestone') ? 1.6 : 1);
 export const open = (s) => Object.keys(TECH).filter((k) => !has(s, k) && TECH[k].needs.every((n) => has(s, n)));
-export const science = (w, s) => w.worlds.reduce((n, p) => p.owner === s.id ? n + p.pop * .08 * (1 + 1.5 * (p.levels.lab || 0)) : n, 0);
+export const science = (w, s) => w.worlds.reduce((n, p) => p.owner === s.id ? n + p.pop * .04 * (1 + 1.5 * (p.levels.lab || 0)) : n, 0);
 function study(w, s, dt) {
   const rate = science(w, s);
   if (!rate) return;
@@ -89,7 +89,7 @@ export const BUILDS = {
 export const MAX_LEVEL = 3;
 export const maxPop = (p) => 3 + Math.floor((p.r - 34) / 5) + (has(p, 'terraces') ? 2 : 0);
 export const industry = (p) => .5 * p.pop * (1 + .35 * (p.levels.foundry || 0)) * (has(p, 'quickforge') ? 4 / 3 : 1);
-export const cost = (p, k = p.build) => BUILDS[k].cost * ((p.levels[k] || 0) + 1);
+export const cost = (p, k = p.build) => BUILDS[k].cost * 3 * ((p.levels[k] || 0) + 1);
 export function newWorld(seed = 1) {
   const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: [], drones: [], nd: 0, events: []};
   for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));

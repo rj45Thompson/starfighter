@@ -25,3 +25,4 @@
 - spawn-offscreen: fresh rocks only appear beyond any player's screen. red then green.
 - build-cycle: tapping a world card skips finished projects and reaches all the others. red then green.
 - phone-hud: on a phone the refit card sits up top, clear of the ship, without key labels. red then green.
+- tech-length: research half as fast and buildings three times dearer, so one world needs well over 15 minutes and Labs matter. red then green.
