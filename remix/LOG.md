@@ -36,3 +36,4 @@
 - how-to-win: the how-to states both win rules, the knockout rule and which gems pay for worlds. red then green.
 - pause-menu: P, Escape or MENU pause a solo match, with Resume, Restart and the how-to. red then green.
 - winner-left: a winner who left the arena is still named and nothing throws. red then green.
+- turn-release: letting go of a turn key no longer snaps back to the resting mouse. red then green.

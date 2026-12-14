@@ -291,8 +291,9 @@
    "id": "turn-release",
    "title": "Letting go of a turn key does not snap back to the resting mouse",
    "check": "py checks/turn-release.py",
-   "state": "red",
-   "red_at": "2026-12-14 16:01"
+   "state": "done",
+   "red_at": "2026-12-14 16:01",
+   "done_at": "2026-12-14 16:02"
   },
   {
    "id": "unique-colours",

@@ -197,7 +197,8 @@ let stick = null, fireId = null, mouse = null, used = 0;
 const home = () => [90, innerHeight - 90];
 function placeStick(bx, by, dx = 0, dy = 0) { Object.assign($('stick').style, {left: bx + 'px', top: by + 'px'}); Object.assign($('knob').style, {left: bx + dx * 46 + 'px', top: by + dy * 46 + 'px'}); }
 placeStick(...home()); addEventListener('resize', () => stick || placeStick(...home()));
-const point = (e) => mouse = {x: e.clientX, y: e.clientY, left: !!(e.buttons & 1) && (e.target === c || !!mouse?.left), right: !!(e.buttons & 2)};
+// after a turn key the resting mouse stops aiming until it is moved or clicked again
+const point = (e) => mouse = {stale: !!mouse?.stale && !e.buttons && e.clientX === mouse.x && e.clientY === mouse.y, x: e.clientX, y: e.clientY, left: !!(e.buttons & 1) && (e.target === c || !!mouse?.left), right: !!(e.buttons & 2)};
 c.addEventListener('pointerdown', (e) => {
   used = used || w.t + .001;
   if (e.pointerType === 'mouse') { point(e); return; }
@@ -216,12 +217,12 @@ const lift = (e) => {
 };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 $('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); used = used || w.t + .001; fireId = e.pointerId; $('fire').classList.add('on'); });
-addEventListener('keydown', () => used = used || w.t + .001);
+addEventListener('keydown', (e) => { used = used || w.t + .001; if (mouse && /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) mouse.stale = true; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
-  const m = mouse && !touch ? {dx: mouse.x - innerWidth / 2, dy: mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
+  const m = mouse && !touch ? {dx: mouse.stale ? 0 : mouse.x - innerWidth / 2, dy: mouse.stale ? 0 : mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
   return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
