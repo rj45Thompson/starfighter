@@ -33,3 +33,4 @@
 - queue empty after 29 items (1 blocked); third fresh reviewer started to refill it.
 - review 3: 6 items added (knockout-end, how-to-win, pause-menu, winner-left, turn-release, unique-colours).
 - knockout-end: a knockout ends on a card with Play again, refit buttons gone. red then green.
+- how-to-win: the how-to states both win rules, the knockout rule and which gems pay for worlds. red then green.

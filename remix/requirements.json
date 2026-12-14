@@ -267,8 +267,9 @@
    "id": "how-to-win",
    "title": "The how-to says how to win, how you are out, and what pays for a world",
    "check": "py checks/how-to-win.py",
-   "state": "red",
-   "red_at": "2026-12-14 16:00"
+   "state": "done",
+   "red_at": "2026-12-14 16:00",
+   "done_at": "2026-12-14 16:01"
   },
   {
    "id": "pause-menu",
