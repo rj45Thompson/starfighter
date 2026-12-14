@@ -172,7 +172,9 @@
    "id": "bolt-speed",
    "title": "Bolts carry the ship's speed, so a fast ship never outruns its own fire",
    "check": "node checks/bolt-speed.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:50",
+   "done_at": "2026-12-14 15:50"
   },
   {
    "id": "phone-hud",

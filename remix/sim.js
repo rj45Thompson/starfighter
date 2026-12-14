@@ -193,7 +193,7 @@ function fire(w, s, m) {
   s.cool = m.cooldown; s.energy -= m.cost; s.safe = 0; // shooting ends the launch grace
   const c = Math.cos(s.a), n = Math.sin(s.a);
   for (const [off, ang, share, v] of CLASSES[s.cls].guns)
-    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: Math.cos(s.a + ang) * v, vy: Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, ore: m.damage * share * CLASSES[s.cls].drill, by: s.id});
+    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: s.vx + Math.cos(s.a + ang) * v, vy: s.vy + Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, ore: m.damage * share * CLASSES[s.cls].drill, by: s.id});
 }
 // a ship in reach of a world that is not its own unloads its bar there, gem by gem, until the claim is paid
 function stepWorlds(w, dt) {
@@ -332,7 +332,7 @@ export function botInput(w, s) {
   if (guns && !(goal && foe === goal && !weak)) { goal = guns; run = true; shoot = false; }
   if (!goal) return out;
   const d = dist(s, goal), lead = shoot ? d / CLASSES[s.cls].guns[0][3] : 0;
-  let [ax, ay] = delta(s.x, s.y, goal.x + (goal.vx || 0) * lead, goal.y + (goal.vy || 0) * lead);
+  let [ax, ay] = delta(s.x, s.y, goal.x + ((goal.vx || 0) - (shoot ? s.vx : 0)) * lead, goal.y + ((goal.vy || 0) - (shoot ? s.vy : 0)) * lead);
   if (run) { ax = -ax; ay = -ay; }
   // to fly: allow for drift, and lean away from a rock in the way
   let dx = ax - s.vx * .5, dy = ay - s.vy * .5;
