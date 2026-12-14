@@ -40,7 +40,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
-const {newWorld, addShip, addBot, step, delta, DT, W, H, BAR, REACH: REACH_DRAW} = S;
+const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
 let w = newWorld(seed), me = addShip(w, 'me');
@@ -169,7 +169,7 @@ function hud() {
     can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.textContent = `[${n + 8}] Refit: ${k.name}, ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
   }
   html($('ship'), `${kind.name} &middot; mark ${kind.tier}`);
-  meter('bar', me.bar / BAR, `CARGO ${me.bar}/${BAR}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
+  meter('bar', me.bar / S.hold(me), `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
   for (const b of $('stats').children) {
     const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>`);
     b.classList.toggle('can', me.points > 0 && l < S.cap(me));

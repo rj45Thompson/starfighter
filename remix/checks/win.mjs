@@ -12,6 +12,6 @@ const t = w.t; run(w, 5); ok(w.t === t, 'a finished match stands still');
 ({w, a, b} = set()); give(w, a, 1); run(w, 200); ok(!w.winner, 'holding the only claimed world early on wins nothing');
 ({w, a, b} = set()); give(w, a, 1); give(w, b, 1, 1); run(w, 5); w.worlds[1].owner = 'a'; run(w, LAST - 5); ok(!w.winner, 'a rival with no world has a while to take one back');
 run(w, 10); ok(w.winner === 'a' && w.why === 'last', `after ${LAST} s you are the last captain with a world`);
-const m = newWorld(9); for (let i = 0; i < 4; i++) addBot(m); for (let i = 0; i < 900 / DT && !m.winner; i++) step(m, {});
+const m = newWorld(9); for (let i = 0; i < 4; i++) addBot(m); for (let i = 0; i < 1500 / DT && !m.winner; i++) step(m, {});
 ok(!!m.winner && m.t > 150, `computer captains alone finish a match (${m.winner} by ${m.why} at ${(m.t / 60).toFixed(1)} min)`);
 process.exit(bad ? 1 : 0);

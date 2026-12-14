@@ -148,7 +148,9 @@
    "id": "pace",
    "title": "A maxed third ship takes a real match: not under 10 minutes of nonstop mining",
    "check": "node checks/pace.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:45",
+   "done_at": "2026-12-14 15:46"
   },
   {
    "id": "star-edge",

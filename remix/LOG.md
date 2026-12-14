@@ -17,3 +17,4 @@
 - own-look: Ember Reach name, own ships, worlds and rocks drawn by code, ten synthesised sounds with a mute button; no asset files, no other game named. red then green, screenshot checked.
 - online: server.mjs runs the same sim.js for several players (local by default); ?online=1 joins; red then green, two real pages checked. Public hosting is blocked for RJ (online-host).
 - rock-armor: rocks have toughness; each refit now mines at least as fast as the maxed ship before it and Damage matters on rocks. Bots no longer fly into defended worlds. red then green, all checks pass.
+- pace: bigger ships carry bigger holds (10/22/34), so a maxed third ship takes 10-12 minutes of pure mining, first refit about 1 minute; bot matches end in 4-18 minutes (win check window widened to 25). red then green.
