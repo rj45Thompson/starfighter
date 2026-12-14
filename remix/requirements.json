@@ -403,8 +403,9 @@
    "id": "phone-readable",
    "title": "Phone labels are at least 10 px and small buttons have a finger-sized hit area",
    "check": "py checks/phone-readable.py",
-   "state": "red",
-   "red_at": "2026-12-14 17:04"
+   "state": "done",
+   "red_at": "2026-12-14 17:04",
+   "done_at": "2026-12-14 17:05"
   },
   {
    "id": "space-repauses",

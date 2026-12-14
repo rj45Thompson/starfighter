@@ -13,7 +13,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #colonies{position:fixed;left:8px;top:26px;width:165px;display:flex;flex-direction:column;gap:3px}
 #colonies button{position:relative;text-align:left;padding:3px 6px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;line-height:1.35}
 #colonies button span{display:block;color:#8f9ac4;font-weight:600}#colonies button i{font-style:normal}
-@media (max-height:460px){#colonies{gap:2px}#colonies button{font-size:9px;line-height:13px;padding:3px 6px;white-space:nowrap;width:max-content}#colonies button span{display:inline;margin-left:5px}#colonies button span.more,#colonies button i{display:none}}
+@media (max-height:460px){#colonies{gap:1px}#colonies button{font-size:10px;line-height:13px;height:22px;padding:3px 6px;white-space:nowrap;width:max-content}#colonies button span{display:inline;margin-left:5px}#colonies button span.more,#colonies button i{display:none}}
 #clock{position:fixed;left:0;right:0;top:8px;text-align:center;font:800 13px system-ui,sans-serif;pointer-events:none;text-shadow:0 2px 6px #000}
 #end{display:none;position:fixed;inset:0;background:rgba(4,5,12,.82);flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;text-align:center}
 #end b{font-size:30px;color:#ffd166}#end button{padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
@@ -41,6 +41,8 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #note{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 20px system-ui,sans-serif;color:#ff9d7a;pointer-events:none;text-shadow:0 2px 6px #000}
 @media (max-height:460px){#tier{position:fixed;left:0;right:0;top:56px}#tier button{max-width:190px}}
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
+/* phones: no word under 10 px, and buttons a finger can hit */
+@media (max-height:460px){#mute,#pause{font-size:10px;min-width:68px;height:40px}#pause{top:calc(min(120px, 24vh) + 58px)}#stats button{min-height:40px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:10px}#tier button{min-height:40px}}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><div id="menu"><h2>Paused</h2><p></p><div><button id="resume">Resume</button><button id="restart">Restart</button></div></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
@@ -139,6 +141,8 @@ function arrows() {
   }
 }
 const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
+// words drawn in the arena shrink with the view; never below 10 px on the screen
+const font = (px, weight = 700) => `${weight} ${Math.max(px, 10 / zoom)}px system-ui`;
 function ring(x, y, r, from, to, colour, width) { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); }
 function drawWorld(p) {
   const [x, y] = at(p); if (!seen(x, y, p.r + 60)) return;
@@ -151,15 +155,15 @@ function drawWorld(p) {
   else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
   const mine = p.claim[me.id] || 0, lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
   if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
-  g.font = '700 12px system-ui'; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
+  g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   g.fillText(p.name, x, y + p.r + 24);
-  g.fillText(S.worldNote(p, me.id), x, y + p.r + 38);
+  g.fillText(S.worldNote(p, me.id), x, y + p.r + 24 + Math.max(14, 11 / zoom));
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
   if (!seen(x, y, 60) || s.hp <= 0) return;
   if (!art.drawShip(g, s, w.t, {x, y, colour: colour(s.id)})) poly(x, y, S.CLASSES[s.cls].shape, colour(s.id), s.a, '#dff9ff');
-  if (s !== me) { g.font = '700 10px system-ui'; g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, x, y - m.radius * 1.7 - 10); g.fillStyle = '#d9673f'; g.fillRect(x - 14, y - m.radius * 1.7 - 7, 28 * s.hp / m.hullMax, 3); }
+  if (s !== me) { g.font = font(10); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, x, y - m.radius * 1.7 - 10); g.fillStyle = '#d9673f'; g.fillRect(x - 14, y - m.radius * 1.7 - 7, 28 * s.hp / m.hullMax, 3); }
   if (s.safe > 0 || s.shield < m.shieldMax && s.calm < .4) { g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.35)' : 'rgba(90,180,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, m.radius * 1.75 + 4, 0, 7); g.stroke(); }
 }
 let tap = {};  // one-shot orders from buttons, taken by the next step
