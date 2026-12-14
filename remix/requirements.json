@@ -459,8 +459,9 @@
    "id": "online-one-press",
    "title": "One press of an upgrade key spends one point online, as in solo",
    "check": "node checks/online-press.mjs",
-   "state": "red",
-   "red_at": "2026-12-14 17:39"
+   "state": "done",
+   "red_at": "2026-12-14 17:39",
+   "done_at": "2026-12-14 17:40"
   },
   {
    "id": "wreck-keeps-something",

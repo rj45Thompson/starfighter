@@ -10,6 +10,7 @@ import {FILES as PICTURES, SCALE} from './art.js';
 const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript']};
 for (const set of Object.keys(SCALE)) for (const name of PICTURES) FILES[`/art/${set}/${name}.webp`] = [`art/${set}/${name}.webp`, 'image/webp'];
 const MAX_PLAYERS = 12, REMATCH = 15;
+const ORDERS = ['spend', 'evolve', 'build', 'research'];
 
 // only these controls, only in these shapes
 function clean(m) {
@@ -64,7 +65,13 @@ export function serve({port = 8787, host = '127.0.0.1', bots = 3, seed = Date.no
     const p = {id: 'p' + ++count, name: 'Captain ' + count, input: {}};
     players.set(socket, p); sockets.add(socket); enter(p);
     socket.write(frame(JSON.stringify({id: p.id})));
-    reader(socket, (text) => { try { p.input = clean(JSON.parse(text)); } catch { /* not ours */ } });
+    reader(socket, (text) => {
+      try {
+        const next = clean(JSON.parse(text));
+        if (!p.used) for (const k of ORDERS) next[k] ??= p.input[k]; // a tap is not lost when two messages arrive between steps
+        p.input = next; p.used = false;
+      } catch { /* not ours */ }
+    });
     const leave = () => {
       if (!players.delete(socket)) return;
       sockets.delete(socket);
@@ -80,7 +87,8 @@ export function serve({port = 8787, host = '127.0.0.1', bots = 3, seed = Date.no
       acc -= DT;
       const inputs = {}; for (const p of players.values()) inputs[p.id] = p.input;
       step(w, inputs); events.push(...w.events);
-      for (const p of players.values()) { delete p.input.spend; delete p.input.evolve; delete p.input.build; delete p.input.research; } // orders act once
+      // orders act once; a held upgrade key stays in the input, and sim.js spends one point per press of it
+      for (const p of players.values()) { p.used = true; delete p.input.evolve; delete p.input.build; delete p.input.research; }
       if (w.winner && (over += DT) > REMATCH) deal();
       if (++ticks % 3 === 0 && players.size) {
         const msg = frame(JSON.stringify({w: {...w, events}})); events = [];
