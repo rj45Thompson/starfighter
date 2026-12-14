@@ -21,7 +21,8 @@ for tag, pg in pages(['phone', 'desk']):
     for kind, k, side in (('claim', 0, (1, 1)), ('lead', 1, (-1, -1))):
         names, calls = look(pg, kind)
         tags = [c for c in calls if c['n'] == 'fillText' and c['text'] == names[k]]
-        ok(bool(tags) and all(0 < c['x'] < W and 0 < c['y'] < H - 90 and (c['x'] - W / 2) * side[0] > 60 for c in tags), f'{tag} {kind}: an arrow names {names[k]} on its side of the screen {[(round(c["x"]), round(c["y"])) for c in tags[:1]]}')
+        L, R, T = pg.evaluate("(()=>{const r=document.getElementById('hud').getBoundingClientRect();return [r.left,r.right,r.top]})()")  # the name is never under the bottom panel
+        ok(bool(tags) and all(0 < c['x'] < W and 0 < c['y'] < H - 30 and not (L < c['x'] < R and c['y'] > T) and (c['x'] - W / 2) * side[0] > 60 for c in tags), f'{tag} {kind}: an arrow names {names[k]} on its side of the screen {[(round(c["x"]), round(c["y"])) for c in tags[:1]]}')
         radar = [c for c in calls if c['n'] == 'arc' and c['x'] > W - 130 and c['y'] < 130 and c['r'] >= 5]
         ok(bool(radar), f'{tag} {kind}: its radar dot is marked')
     names, calls = look(pg, 'calm')

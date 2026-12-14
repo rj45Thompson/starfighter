@@ -4,7 +4,7 @@ SPY = """(()=>{const P=CanvasRenderingContext2D.prototype, main=document.getElem
  P.fillText=function(...a){ if(this.canvas===main) spy.push({text:a[0], px:parseFloat(/([\\d.]+)px/.exec(this.font)[1])*this.getTransform().a/(main.width/innerWidth)}); return f.apply(this,a)}})()"""
 SCENE = """()=>{const {me,w,S}=game; me.safe=1e9; const t=S.addShip(w,'t'); Object.assign(t,{name:'Tester',x:S.wrap(me.x+200,S.W),y:me.y,safe:1e9});
  for(const p of w.worlds){p.owner=me.id;p.pop=3;p.levels={foundry:1,battery:1}} const far=w.worlds[1]; far.claim={t:3}; Object.assign(far,{x:S.wrap(me.x+900,S.W),y:S.wrap(me.y+500,S.H),paid:{t:w.t}});
- Object.assign(w.worlds[0],{owner:'t',x:S.wrap(me.x-220,S.W),y:me.y}); me.tech=['lodestone']; me.studying='lattice'; for(const k of S.STATS) me.stat[k]=S.cap(me);
+ Object.assign(w.worlds[0],{owner:'t',x:S.wrap(me.x-220,S.W),y:me.y}); me.tech=['lodestone']; me.studying='lattice'; me.points=1; for(const k of S.STATS) me.stat[k]=S.cap(me);
  w.drones.push({id:'d1',by:me.id,home:'w2',x:me.x,y:me.y,vx:0,vy:0,a:0,hp:22,cool:1})}"""
 SMALL = """()=>{const out=[]; for(const e of document.querySelectorAll('body *')){ if(e.tagName==='SCRIPT'||![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())) continue;
  const s=getComputedStyle(e); if(!e.getClientRects().length||s.visibility==='hidden') continue; if(parseFloat(s.fontSize)<10) out.push((e.id||e.parentElement.id||e.tagName)+' '+s.fontSize)} return [...new Set(out)]}"""

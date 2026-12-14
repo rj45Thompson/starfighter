@@ -487,8 +487,9 @@
    "id": "phone-room-below",
    "title": "On a phone the bottom HUD and edge arrows leave the area below the ship clear",
    "check": "py checks/phone-room.py",
-   "state": "red",
-   "red_at": "2026-12-14 17:41"
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:48"
   },
   {
    "id": "match-always-ends",

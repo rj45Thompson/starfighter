@@ -134,7 +134,9 @@ function radar() {
 // an arrow at the screen's edge toward each wanted world that is out of sight, clear of the cards, radar and buttons
 function arrows() {
   const cards = $('colonies').getBoundingClientRect(), cx = vw / 2, cy = vh / 2;
-  const left = Math.max(30, cards.height ? cards.right + 24 : 0) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom, bottom = (innerHeight - 150) / zoom;
+  const left = Math.max(30, cards.height ? cards.right + 24 : 0) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
+  // south: just above the bottom panel, and never closer than 110 px under the ship
+  const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, $('hud').getBoundingClientRect().top - 22)) / zoom;
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, ((dx > 0 ? right : left) - cx) / (dx || 1e-9), ((dy > 0 ? bottom : top) - cy) / (dy || 1e-9));
@@ -241,6 +243,8 @@ function hud() {
     const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>${me.points ? `<small>${UPGRADE[k]}</small>` : ''}`);
     b.classList.toggle('can', me.points > 0 && l < S.cap(me));
   }
+  // on a phone the upgrade buttons take room only while there is something to pick
+  $('stats').style.display = innerHeight < 460 && !me.points ? 'none' : '';
 }
 
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
