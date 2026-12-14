@@ -5,7 +5,8 @@ const play = (seed, sec) => { const w = newWorld(seed); for (let i = 0; i < 4; i
 const a = play(9, 240);
 ok(a.w.ships.length === 4 && a.w.ships.every((s) => s.bot && /^BOT /.test(s.name)) && new Set(a.w.ships.map((s) => s.name)).size === 4, 'four captains, each with its own name marked BOT: ' + a.w.ships.map((s) => s.name).join(', '));
 const tiers = Object.values(a.best);
-ok(tiers.every((t) => t >= 1) && tiers.filter((t) => t >= 2).length >= 3, `in four minutes they mine and refit (best marks ${tiers.join()})`);
+const grew = a.w.ships.filter((s) => a.best[s.id] >= 2 || a.w.worlds.some((p) => p.owner === s.id) || STATS.some((k) => s.stat[k]));
+ok(tiers.some((t) => t >= 2) && grew.length >= 3, `in four minutes they mine and grow (best marks ${tiers.join()}, ${grew.length} with upgrades or worlds)`);
 ok(a.w.ships.reduce((n, s) => n + s.deaths, 0) <= 30, `they are not forever wrecking themselves (${a.w.ships.map((s) => s.deaths).join()} deaths)`);
 ok(JSON.stringify(a.w) === JSON.stringify(play(9, 240).w), 'the same seed plays the same match');
 const w = newWorld(2), me = addShip(w, 'me'), b = addBot(w); w.rocks = []; w.refill = 1e9; w.t = 100;

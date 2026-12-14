@@ -31,7 +31,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 <div id="note"></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
-const {newWorld, addShip, addBot, step, delta, DT, W, H, BAR} = S;
+const {newWorld, addShip, addBot, step, delta, DT, W, H, BAR, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
 let w = newWorld(seed), me = addShip(w, 'me');
@@ -62,6 +62,7 @@ function draw() {
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
   for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(S.wrap(s.x - cam.x * s.z, vw), S.wrap(s.y - cam.y * s.z, vh), 1.5, 1.5); }
+  for (const p of w.worlds) drawWorld(p);
   for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60)) poly(x, y, rockShape(o), '#4a3d33', 0, '#8a735c'); }
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 8) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   g.fillStyle = '#ffd166'; for (const b of w.shots) { const [x, y] = at(b); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
@@ -77,7 +78,23 @@ function radar() {
   g.fillStyle = 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
   const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
   for (const o of w.rocks) dot(o, 2, '#7d6a57');
+  for (const p of w.worlds) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, 4, 0, 7, p.owner ? colour(p.owner) : '#c8d2ff', 1.5); }
   for (const s of w.ships) if (s.hp > 0) dot(s, s === me ? 5 : 4, colour(s.id));
+}
+const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
+function ring(x, y, r, from, to, colour, width) { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); }
+function drawWorld(p) {
+  const [x, y] = at(p); if (!seen(x, y, p.r + 60)) return;
+  const [lit, dark] = LAND[+p.id.slice(1) % LAND.length], fill = g.createRadialGradient(x - p.r * .4, y - p.r * .4, p.r * .1, x, y, p.r);
+  fill.addColorStop(0, lit); fill.addColorStop(1, dark); g.fillStyle = fill; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
+  g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.09)'; for (let i = -1; i < 2; i++) g.fillRect(x - p.r, y + i * p.r * .42 - 3, p.r * 2, 5 + i * 2); g.restore();
+  if (p.owner) ring(x, y, p.r + 7, 0, 7, colour(p.owner), 3);
+  else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
+  const mine = p.claim[me.id] || 0, lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
+  if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
+  g.font = '700 12px system-ui'; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
+  g.fillText(p.name, x, y + p.r + 24);
+  if (p.owner !== me.id && (me.at === p.id || mine)) g.fillText(`${mine}/${S.price(p)} gems`, x, y + p.r + 38);
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
@@ -109,7 +126,7 @@ function hud() {
 
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', touch);
-$('help').innerHTML = '<b>Shoot rocks, scoop the green gems. A full bar is an upgrade.</b><br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade.');
+$('help').innerHTML = '<b>Shoot rocks, scoop the green gems. A full bar is an upgrade; fly it over a world instead to claim it.</b><br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade.');
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
 let stick = null, fireId = null, mouse = null, used = 0;
 const home = () => [90, innerHeight - 90];

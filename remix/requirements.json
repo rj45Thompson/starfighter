@@ -77,8 +77,10 @@
    "id": "planets",
    "title": "Worlds in the arena can be claimed by carrying gems to them (the Master of Orion side starts here)",
    "check": "node checks/planets.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:24",
+   "done_at": "2026-12-14 15:24"
   },
   {
    "id": "colony-economy",
