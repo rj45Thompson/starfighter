@@ -182,7 +182,7 @@ function colonies() {
     cards = mine.map(({id}) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
   }
   mine.forEach((p, n) => {
-    const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
+    const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
     const text = S.cardText(p), [now, ...about] = text.now.split(' (');
     html(cards[n], `${p.name} &middot; ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${Math.floor(100 * p.stock / S.cost(p))}% ${now}<i> (${about.join(' (')}</i>`}</span>${done ? '' : `<span class="more">tap: ${text.next}</span>`}${built ? `<span class="more">${built}</span>` : ''}`);
   });

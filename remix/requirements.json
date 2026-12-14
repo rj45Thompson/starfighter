@@ -439,8 +439,9 @@
    "id": "zero-levels",
    "title": "World cards never list a building at level 0",
    "check": "py checks/zero-levels.py",
-   "state": "red",
-   "red_at": "2026-12-14 17:41"
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:45"
   },
   {
    "id": "flyover-keeps-points",
