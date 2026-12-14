@@ -21,7 +21,7 @@ for (const [name, raw] of [['thumbs', (dx, dy, go) => { const d = Math.hypot(dx,
   const w = newWorld(21), s = addShip(w, 'a'); let got = null;
   for (let t = 0; t < 60 / DT && got === null; t++) {
     const to = [...(w.gems.length ? w.gems : w.rocks)].map((o) => delta(s.x, s.y, o.x, o.y)).sort((p, q) => Math.hypot(...p) - Math.hypot(...q))[0];
-    step(w, {a: controls(raw(to[0], to[1], w.gems.length > 0 || Math.hypot(...to) > 220), s)}); // push to a gem, or to a far rock if (s.bar) got = w.t;
+    step(w, {a: controls(raw(to[0], to[1], w.gems.length > 0 || Math.hypot(...to) > 220), s)}); if (s.bar) got = w.t;
   }
   ok(got !== null, `with ${name} alone the first gem is in the bar after ${got && got.toFixed(1)} s`);
 }
