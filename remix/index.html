@@ -52,7 +52,7 @@ const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => docu
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
 let w = newWorld(seed), me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 4); i++) addBot(w);
-window.game = {get w() { return w; }, get me() { return me; }, S, inputs: null};
+window.game = {colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
 const stars = S.stars(260);
@@ -88,7 +88,11 @@ function draw() {
   hud();
 }
 const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
-const colour = (id) => id === me.id ? '#2bb6d6' : HUES[Math.max(0, w.ships.findIndex((s) => s.id === id) - 1) % HUES.length];
+function colour(id) {
+  if (id === me.id) return '#2bb6d6';
+  const i = Math.max(0, w.ships.filter((s) => s.id !== me.id).findIndex((s) => s.id === id));
+  return HUES[i] || `hsl(${(i * 47 + 15) % 360} 70% 74%)`;
+}
 // the whole arena, top right, centred on you
 function radar() {
   const R = Math.min(120, vh * .24), k = R / W, ox = vw - R - 8, oy = 8;

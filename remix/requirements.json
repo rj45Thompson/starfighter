@@ -299,8 +299,9 @@
    "id": "unique-colours",
    "title": "Every captain has its own colour, also in the shared arena",
    "check": "py checks/unique-colours.py",
-   "state": "red",
-   "red_at": "2026-12-14 16:01"
+   "state": "done",
+   "red_at": "2026-12-14 16:01",
+   "done_at": "2026-12-14 16:02"
   }
  ]
 }
