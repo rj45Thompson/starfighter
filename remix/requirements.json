@@ -164,7 +164,9 @@
    "id": "hull-repair",
    "title": "Hull mends slowly after a long calm spell",
    "check": "node checks/hull-repair.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 15:50",
+   "done_at": "2026-12-14 15:50"
   },
   {
    "id": "bolt-speed",

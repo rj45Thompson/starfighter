@@ -19,3 +19,4 @@
 - rock-armor: rocks have toughness; each refit now mines at least as fast as the maxed ship before it and Damage matters on rocks. Bots no longer fly into defended worlds. red then green, all checks pass.
 - pace: bigger ships carry bigger holds (10/22/34), so a maxed third ship takes 10-12 minutes of pure mining, first refit about 1 minute; bot matches end in 4-18 minutes (win check window widened to 25). red then green.
 - star-edge: the starfield no longer jumps at the arena edge, and is scattered instead of lined up. red then green.
+- hull-repair: the hull mends 2 a second after 10 s without a hit. red then green.
