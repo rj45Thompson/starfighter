@@ -122,8 +122,10 @@
    "id": "own-look",
    "title": "Own name, ships, art, sounds and text: nothing copied from another game",
    "check": "node checks/own-look.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:37",
+   "done_at": "2026-12-14 15:37"
   },
   {
    "id": "online",

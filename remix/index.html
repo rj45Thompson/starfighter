@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Ember Reach (prototype)</title><link rel="icon" href="data:,">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Ember Reach</title><link rel="icon" href="data:,">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;font:600 13px system-ui,sans-serif;color:#dfe6ff;user-select:none}
 canvas{display:block}
@@ -17,6 +17,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #clock{position:fixed;left:0;right:0;top:8px;text-align:center;font:800 13px system-ui,sans-serif;pointer-events:none;text-shadow:0 2px 6px #000}
 #end{display:none;position:fixed;inset:0;background:rgba(4,5,12,.82);flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;text-align:center}
 #end b{font-size:30px;color:#ffd166}#end button{padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
+#mute{position:fixed;right:8px;top:calc(min(120px, 24vh) + 14px);padding:3px 7px;background:rgba(20,26,51,.9);color:#8f9ac4;border:1px solid #333c66;border-radius:6px;font:700 9px system-ui,sans-serif}
 #tag{position:fixed;left:8px;top:6px;color:#ffd166;font-weight:800}
 #hud{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(340px,44vw);text-align:center;pointer-events:none}
 .meter{position:relative;height:14px;margin-top:3px;background:#141a33;border:1px solid #333c66;border-radius:7px;overflow:hidden}
@@ -34,10 +35,11 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #note{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 20px system-ui,sans-serif;color:#ff9d7a;pointer-events:none;text-shadow:0 2px 6px #000}
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 </style></head>
-<body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; PRE-ALPHA PROTOTYPE</div>
-<div id="colonies"></div><div id="clock"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
+<body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
+<div id="colonies"></div><button id="mute"></button><div id="clock"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
+import {player} from './sound.js';
 const {newWorld, addShip, addBot, step, delta, DT, W, H, BAR, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
@@ -209,10 +211,23 @@ function control() {
   const m = mouse && !touch ? {dx: mouse.x - innerWidth / 2, dy: mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
   return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
+const audio = player(); audio.muted = localStorage.emberMute === '1';
+addEventListener('pointerdown', () => audio.wake()); addEventListener('keydown', () => audio.wake());
+const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
+mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
+// your own doings are always heard; the rest fade with distance, and other captains' progress is silent
+const MINE_ONLY = ['gem', 'point', 'built', 'learned'];
+function sounds() {
+  for (const e of w.events) {
+    const own = e.by === me.id;
+    if (MINE_ONLY.includes(e.k) && !own) continue;
+    audio.play(e.k, own || e.k === 'win' || e.k === 'claim' ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600));
+  }
+}
 let last = performance.now(), acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); acc = Math.min(.25, acc + (now - last) / 1000); last = now;
-  while (acc >= DT) { step(w, {me: window.game.inputs || control()}); tap = {}; acc -= DT; }
+  while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
 }
 requestAnimationFrame(frame);

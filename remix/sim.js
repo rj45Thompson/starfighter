@@ -41,7 +41,7 @@ function study(w, s, dt) {
   if (!s.studying) s.studying = open(s)[0] || null;
   if (!s.studying) return;
   s.science += rate * dt;
-  if (s.science >= TECH[s.studying].cost) { s.science -= TECH[s.studying].cost; s.tech.push(s.studying); s.studying = open(s)[0] || null; }
+  if (s.science >= TECH[s.studying].cost) { s.science -= TECH[s.studying].cost; s.tech.push(s.studying); s.studying = open(s)[0] || null; say(w, 'learned', s, s.id); }
 }
 // every number a captain's ship has, with the raised stats applied
 export function stats(s) {
@@ -52,8 +52,10 @@ export function stats(s) {
 }
 export const SHIELD_WAIT = 3;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
+const say = (w, k, o, by) => w.events.push({k, x: o.x, y: o.y, by});
 export function hurt(w, s, dmg, by = null) {
   if (s.safe > 0 || s.hp <= 0) return;
+  say(w, 'hurt', s, s.id);
   const soak = Math.min(s.shield, dmg); s.shield -= soak; s.hp = Math.max(0, s.hp - (dmg - soak)); s.calm = 0; s.lastBy = by || s.lastBy;
 }
 export function spend(w, s, k) { if (!STATS.includes(k) || s.points < 1 || s.stat[k] >= cap(s)) return false; s.points--; s.stat[k]++; return true; }
@@ -88,13 +90,14 @@ export const maxPop = (p) => 3 + Math.floor((p.r - 34) / 5) + (has(p, 'terraces'
 export const industry = (p) => .5 * p.pop * (1 + .35 * (p.levels.foundry || 0)) * (has(p, 'quickforge') ? 4 / 3 : 1);
 export const cost = (p, k = p.build) => BUILDS[k].cost * ((p.levels[k] || 0) + 1);
 export function newWorld(seed = 1) {
-  const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: [], drones: [], nd: 0};
+  const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: [], drones: [], nd: 0, events: []};
   for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));
   w.worlds = dealWorlds(w);
   return w;
 }
 export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); w.ships.push(s); return s; }
 export function step(w, inputs = {}, dt = DT) {
+  w.events = [];
   if (w.winner) return;
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
@@ -127,7 +130,7 @@ export function step(w, inputs = {}, dt = DT) {
     if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 9); if (d) { d.hp -= b.dmg; b.life = 0; } }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
-    const o = w.rocks[i]; b.life = 0; w.rocks.splice(i, 1);
+    const o = w.rocks[i]; b.life = 0; w.rocks.splice(i, 1); say(w, 'break', o, b.by);
     if (o.r > 22) for (const side of [-1, 1]) w.rocks.push({x: o.x, y: wrap(o.y + side * o.r * .6, H), r: o.r * .6, vx: o.vx - b.vy * side * .05, vy: o.vy + b.vx * side * .05});
     for (let k = 0; k < Math.ceil(o.r / 14); k++) dropGem(w, o.x + (k - 1) * 9, o.y, (k - 1) * 14, (rnd(w) - .5) * 30);
   }
@@ -160,7 +163,7 @@ function wreck(w, s, dt) {
   if (!s.down) {
     const n = Math.min(40, Math.ceil((s.bar + s.points * BAR) / 2) + 4 * CLASSES[s.cls].tier);
     for (let k = 0; k < n; k++) dropGem(w, s.x, s.y, (rnd(w) - .5) * 160, (rnd(w) - .5) * 160);
-    s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.vx = s.vy = 0;
+    say(w, 'wreck', s, s.id); s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.vx = s.vy = 0;
     const by = w.ships.find((q) => q.id === s.lastBy); if (by) by.kills++;
     return;
   }
@@ -181,6 +184,7 @@ function place(w, s) {
   s.x = best.x; s.y = best.y;
 }
 function fire(w, s, m) {
+  say(w, 'shot', s, s.id);
   s.cool = m.cooldown; s.energy -= m.cost; s.safe = 0; // shooting ends the launch grace
   const c = Math.cos(s.a), n = Math.sin(s.a);
   for (const [off, ang, share, v] of CLASSES[s.cls].guns)
@@ -193,7 +197,7 @@ function stepWorlds(w, dt) {
     s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
     if (!p || !s.bar || s.unload) continue;
     s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1;
-    if (p.claim[s.id] >= price(p)) take(p, s);
+    if (p.claim[s.id] >= price(p)) { say(w, 'claim', p, s.id); take(p, s); }
   }
   for (const p of w.worlds) if (p.owner) colony(w, p, dt);
 }
@@ -205,7 +209,7 @@ function colony(w, p, dt) {
   if ((p.levels[p.build] || 0) >= MAX_LEVEL) p.build = Object.keys(BUILDS).find((k) => (p.levels[k] || 0) < MAX_LEVEL) || p.build;
   if ((p.levels[p.build] || 0) < MAX_LEVEL) {
     p.stock += industry(p) * dt;
-    if (p.stock >= cost(p)) { p.stock -= cost(p); p.levels[p.build] = (p.levels[p.build] || 0) + 1; if (p.build === 'yard') launch(w, p); }
+    if (p.stock >= cost(p)) { p.stock -= cost(p); p.levels[p.build] = (p.levels[p.build] || 0) + 1; if (p.build === 'yard') launch(w, p); say(w, 'built', p, p.owner); }
   }
   const guns = p.levels.battery || 0;
   p.cool = Math.max(0, p.cool - dt);
@@ -258,6 +262,7 @@ function stepMatch(w, dt) {
   w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : LAST) - dt} : null;
   if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }
   else if (w.alone && w.alone.left <= 1e-6) { w.winner = w.alone.id; w.why = 'last'; }
+  if (w.winner) say(w, 'win', {x: 0, y: 0}, w.winner);
 }
 function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
 function stepGems(w, dt) {
@@ -273,7 +278,7 @@ function stepGems(w, dt) {
   }
   w.gems = w.gems.filter((q) => q.life > 0);
 }
-function collect(w, s) { if (++s.bar >= BAR) { s.bar = 0; s.points++; } }
+function collect(w, s) { say(w, 'gem', s, s.id); if (++s.bar >= BAR) { s.bar = 0; s.points++; say(w, 'point', s, s.id); } }
 
 // computer captains: they see the same world and press the same controls, nothing more
 const NAMES = ['Vesk', 'Orla', 'Tamsin', 'Brannoc', 'Iyo', 'Sefa', 'Quill', 'Maro'];
