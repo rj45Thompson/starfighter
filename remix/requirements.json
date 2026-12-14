@@ -117,6 +117,48 @@
    "check": "node checks/online.mjs",
    "state": "open",
    "kind": "req"
+  },
+  {
+   "id": "rock-armor",
+   "title": "Heavier guns mine faster: rocks have toughness, so each refit mines at least as fast as the maxed ship before it",
+   "check": "node checks/rock-armor.mjs",
+   "state": "open"
+  },
+  {
+   "id": "pace",
+   "title": "A maxed third ship takes a real match: not under 10 minutes of nonstop mining",
+   "check": "node checks/pace.mjs",
+   "state": "open"
+  },
+  {
+   "id": "star-edge",
+   "title": "The starfield does not jump when the ship crosses the arena edge",
+   "check": "node checks/star-edge.mjs",
+   "state": "open"
+  },
+  {
+   "id": "hull-repair",
+   "title": "Hull mends slowly after a long calm spell",
+   "check": "node checks/hull-repair.mjs",
+   "state": "open"
+  },
+  {
+   "id": "bolt-speed",
+   "title": "Bolts carry the ship's speed, so a fast ship never outruns its own fire",
+   "check": "node checks/bolt-speed.mjs",
+   "state": "open"
+  },
+  {
+   "id": "phone-hud",
+   "title": "On a phone the HUD leaves room below the ship and shows no key labels on touch",
+   "check": "node checks/phone-hud.mjs",
+   "state": "open"
+  },
+  {
+   "id": "spawn-offscreen",
+   "title": "Fresh rocks never appear on screen",
+   "check": "node checks/spawn-offscreen.mjs",
+   "state": "open"
   }
  ]
 }
