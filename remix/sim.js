@@ -19,7 +19,7 @@ export const cap = (s) => CLASSES[s.cls].tier + 1;
 export const maxed = (s) => STATS.every((k) => s.stat[k] >= cap(s));
 export function evolve(w, s, id) {
   if (!maxed(s) || !CLASSES[s.cls].next.includes(id)) return false;
-  s.cls = id; for (const k of STATS) s.stat[k] = 0; s.hp = stats(s).hullMax; return true;
+  s.cls = id; for (const k of STATS) s.stat[k] = 0; refill(s); return true;
 }
 // every number a captain's ship has, with the raised stats applied
 export function stats(s) {
@@ -27,6 +27,12 @@ export function stats(s) {
   return {hullMax: k.hull, radius: k.r, shieldMax: 40 * big * (1 + .25 * v.shield), shieldRegen: 6 * big * (1 + .25 * v.shield),
     energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: 20 * big * (1 + .25 * v.energy), accel: 260 * k.pace * (1 + .18 * v.speed),
     turnRate: 3.5 * Math.sqrt(k.pace) * (1 + .18 * v.turn), damage: 10 * (1 + .25 * v.damage), cooldown: .28 / (1 + .2 * v.fire), cost: k.cost};
+}
+export const SHIELD_WAIT = 3;
+export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
+export function hurt(w, s, dmg, by = null) {
+  if (s.safe > 0 || s.hp <= 0) return;
+  const soak = Math.min(s.shield, dmg); s.shield -= soak; s.hp = Math.max(0, s.hp - (dmg - soak)); s.calm = 0; s.lastBy = by || s.lastBy;
 }
 export function spend(w, s, k) { if (!STATS.includes(k) || s.points < 1 || s.stat[k] >= cap(s)) return false; s.points--; s.stat[k]++; return true; }
 // the dice live in the world (w.rs), so a world is plain data: it can be saved, sent and replayed
@@ -41,7 +47,7 @@ export function newWorld(seed = 1) {
   for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; s.hp = stats(s).hullMax; w.ships.push(s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); s.calm = 9; s.safe = 3; w.ships.push(s); return s; }
 export function step(w, inputs = {}, dt = DT) {
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
@@ -51,15 +57,20 @@ export function step(w, inputs = {}, dt = DT) {
     s.held = i.spend || null;
     if (i.evolve) evolve(w, s, i.evolve);
     const m = stats(s);
+    s.safe = Math.max(0, s.safe - dt); s.calm += dt; s.bump = Math.max(0, (s.bump || 0) - dt);
+    s.energy = Math.min(m.energyMax, s.energy + m.energyRegen * dt);
+    if (s.calm >= SHIELD_WAIT) s.shield = Math.min(m.shieldMax, s.shield + m.shieldRegen * dt);
     s.a += (i.turn || 0) * m.turnRate * dt;
     if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
     s.cool = Math.max(0, (s.cool || 0) - dt);
-    if (i.fire && !s.cool) fire(w, s, m);
+    if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);
     s.vx *= 1 - .5 * dt; s.vy *= 1 - .5 * dt; s.x = wrap(s.x + s.vx * dt, W); s.y = wrap(s.y + s.vy * dt, H);
+    ram(w, s, m);
   }
   // shots fly and crack rocks: a big rock becomes two smaller ones, every break drops gems
   for (const b of w.shots) {
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
+    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && dist(s, b) < stats(s).radius + 3) { b.life = 0; hurt(w, s, b.dmg, b.by); break; }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
     const o = w.rocks[i]; b.life = 0; w.rocks.splice(i, 1);
@@ -74,8 +85,20 @@ export function step(w, inputs = {}, dt = DT) {
     if (w.ships.every((q) => dist(q, o) > 500)) { w.rocks.push(o); w.refill = w.t + 1.2; }
   }
 }
+// flying into a rock: it hurts (more when faster) and throws you off
+function ram(w, s, m) {
+  for (const o of w.rocks) {
+    const [dx, dy] = delta(o.x, o.y, s.x, s.y), d = Math.hypot(dx, dy) || 1, reach = o.r * .85 + m.radius * .8;
+    if (d >= reach) continue;
+    const nx = dx / d, ny = dy / d, into = -((s.vx - o.vx) * nx + (s.vy - o.vy) * ny);
+    s.x = wrap(s.x + nx * (reach - d), W); s.y = wrap(s.y + ny * (reach - d), H);
+    if (into <= 0) continue;
+    s.vx += nx * into * 1.5; s.vy += ny * into * 1.5;
+    if (!s.bump) { hurt(w, s, Math.min(25, 3 + into * .06)); s.bump = .5; }
+  }
+}
 function fire(w, s, m) {
-  s.cool = m.cooldown;
+  s.cool = m.cooldown; s.energy -= m.cost; s.safe = 0; // shooting ends the launch grace
   const c = Math.cos(s.a), n = Math.sin(s.a);
   for (const [off, ang, share, v] of CLASSES[s.cls].guns)
     w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: Math.cos(s.a + ang) * v, vy: Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, by: s.id});

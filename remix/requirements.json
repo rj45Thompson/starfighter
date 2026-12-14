@@ -41,8 +41,10 @@
    "id": "energy-shield",
    "title": "Shots cost energy that refills; a shield absorbs hits before the hull and refills after a delay",
    "check": "node checks/energy-shield.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:18",
+   "done_at": "2026-12-14 15:18"
   },
   {
    "id": "death-spill",

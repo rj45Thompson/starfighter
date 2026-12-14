@@ -9,6 +9,8 @@ canvas{display:block}
 .meter i{position:absolute;inset:0 auto 0 0}
 .meter b{position:relative;display:block;font-size:10px;line-height:14px;text-shadow:0 1px 2px #000}
 #bar i{background:#2a9d4a}
+#hull i{background:#b5432f}#shield i{background:#2f7fb5}#energy i{background:#a8861c}
+#vitals{display:flex;gap:4px}#vitals .meter{flex:1;height:11px}#vitals .meter b{line-height:11px;font-size:9px}
 #stats{display:flex;gap:3px;pointer-events:auto}
 #stats button{flex:1;min-width:0;padding:3px 0 4px;background:#141a33;color:#8f9ac4;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;text-transform:uppercase}
 #stats button u{display:block;text-decoration:none;letter-spacing:1px;color:#59e6ff}
@@ -18,7 +20,7 @@ canvas{display:block}
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; PRE-ALPHA PROTOTYPE</div>
-<div id="hud"><div id="tier"></div><div id="stats"></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
+<div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
 const {newWorld, addShip, step, delta, DT, W, H, BAR} = S;
@@ -57,11 +59,18 @@ function draw() {
   for (const s of w.ships) drawShip(s);
   hud();
 }
-function drawShip(s) { const [x, y] = at(s); if (seen(x, y, 30)) poly(x, y, S.CLASSES[s.cls].shape, s === me ? '#2bb6d6' : '#d9673f', s.a, '#dff9ff'); }
+function drawShip(s) {
+  const [x, y] = at(s), m = S.stats(s);
+  if (!seen(x, y, 40) || s.hp <= 0) return;
+  poly(x, y, S.CLASSES[s.cls].shape, s === me ? '#2bb6d6' : '#d9673f', s.a, '#dff9ff');
+  if (s.safe > 0 || s.shield < m.shieldMax && s.calm < .4) { g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.35)' : 'rgba(90,180,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, m.radius + 9, 0, 7); g.stroke(); }
+}
 let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
 function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
 function hud() {
+  const v = S.stats(me);
+  meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}`);
   const kind = S.CLASSES[me.cls], can = S.maxed(me) ? kind.next : [];
   if ($('tier').dataset.for !== can.join()) {
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
