@@ -274,6 +274,8 @@ function control() {
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
 addEventListener('pointerdown', () => audio.wake()); addEventListener('keydown', () => audio.wake());
+// a button that was used must not keep the keyboard: Space is for firing
+addEventListener('click', (e) => e.target.closest?.('button')?.blur());
 const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
 mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
 // your own doings are always heard; the rest fade with distance, and other captains' progress is silent

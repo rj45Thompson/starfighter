@@ -53,3 +53,4 @@
 - silent-events: new tones for paying a world, a claim on yours and a rival countdown; a rival's claim and win have their own sounds. red then green (tones counted in the page, not judged by ear).
 - stale-claim: a claim not added to stops warning after 45 s and drains a gem a second after 90 s; a claimant who left or is out takes it along. how-to says so. red then green, all checks.
 - phone-readable: arena labels never below 10 px, SOUND, MENU, upgrade and refit buttons 40 px; world cards 22 px (nine must fit above the stick). red then green, screenshot checked.
+- space-repauses: a clicked button gives the keyboard back, so Space fires and no longer reopens the menu. red then green. (tick 10: fresh reviewer started.)

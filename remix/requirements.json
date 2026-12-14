@@ -411,7 +411,9 @@
    "id": "space-repauses",
    "title": "After the MENU button, Space fires and does not reopen the menu",
    "check": "py checks/space-repauses.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 17:06",
+   "done_at": "2026-12-14 17:06"
   },
   {
    "id": "mark-three",
