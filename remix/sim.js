@@ -6,13 +6,13 @@ export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
 export const CLASSES = {
   cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, half: 17, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, hold: 10, about: 'one bolt', guns: [[0, 0, 1, 520]],
     shape: [[16, 0], [-12, 10], [-6, 0], [-12, -10]]},
-  kite: {name: 'Kite', tier: 2, hull: 85, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: 1.1, hold: 22, about: 'quick, twin bolts', guns: [[-8, 0, .75, 580], [8, 0, .75, 580]],
+  kite: {name: 'Kite', tier: 2, hull: 95, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: .97, hold: 22, about: 'quick, twin bolts', guns: [[-8, 0, .85, 580], [8, 0, .85, 580]],
     shape: [[20, 0], [2, 5], [-8, 18], [-14, 15], [-8, 3], [-14, 0], [-8, -3], [-14, -15], [-8, -18], [2, -5]]},
-  maul: {name: 'Maul', tier: 2, hull: 130, r: 17, half: 28, pace: .9, cost: 14, next: ['bastion'], regen: 40, drill: 1, hold: 22, about: 'tough, one heavy slug', guns: [[0, 0, 2.4, 430]],
+  maul: {name: 'Maul', tier: 2, hull: 135, r: 17, half: 28, pace: .98, cost: 14, next: ['bastion'], regen: 54, drill: 1, hold: 22, about: 'tough, one heavy slug', guns: [[0, 0, 1.8, 430]],
     shape: [[14, 6], [18, 11], [-2, 14], [-16, 11], [-12, 0], [-16, -11], [-2, -14], [18, -11], [14, -6]]},
-  heron: {name: 'Heron', tier: 3, hull: 115, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 34, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
+  heron: {name: 'Heron', tier: 3, hull: 150, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 34, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
     shape: [[26, 0], [6, 4], [2, 22], [-6, 24], [-6, 6], [-18, 9], [-13, 0], [-18, -9], [-6, -6], [-6, -24], [2, -22], [6, -4]]},
-  bastion: {name: 'Bastion', tier: 3, hull: 200, r: 22, half: 38, pace: .85, cost: 22, next: [], regen: 85, drill: 1.25, hold: 34, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 2, 440], [12, 0, 2, 440], [0, Math.PI, 1.2, 440]],
+  bastion: {name: 'Bastion', tier: 3, hull: 175, r: 22, half: 38, pace: .85, cost: 22, next: [], regen: 85, drill: 2.2, hold: 34, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
     shape: [[20, 8], [20, 16], [-4, 22], [-20, 16], [-24, 0], [-20, -16], [-4, -22], [20, -16], [20, -8], [6, 0]]},
 };
 export const cap = (s) => CLASSES[s.cls].tier + 1;
