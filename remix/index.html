@@ -113,19 +113,30 @@ function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
 // your worlds: tap one (or press B for the first) to change what it builds
 const nextBuild = (p) => { const k = Object.keys(S.BUILDS); return p.id + ':' + k[(k.indexOf(p.build) + 1) % k.length]; };
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
+let cards = [];
 function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
-    box.dataset.for = mine.map((p) => p.id).join(); box.textContent = '';
-    for (const p of mine) { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.build = nextBuild(p); }); box.appendChild(b); }
+    box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
+    cards = mine.map((p) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.build = nextBuild(p); }); box.appendChild(b); return b; });
   }
   mine.forEach((p, n) => {
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
-    html(box.children[n], `${p.name} &middot; ${Math.floor(p.pop)}/${S.maxPop(p)} people<span>${done ? 'all built' : `building ${S.BUILDS[p.build].name} ${Math.floor(100 * p.stock / S.cost(p))}%`}</span>${built ? `<span>${built}</span>` : ''}`);
+    html(cards[n], `${p.name} &middot; ${Math.floor(p.pop)}/${S.maxPop(p)} people<span>${done ? 'all built' : `building ${S.BUILDS[p.build].name} ${Math.floor(100 * p.stock / S.cost(p))}%`}</span>${built ? `<span>${built}</span>` : ''}`);
   });
 }
+const nextTech = () => { const o = S.open(me); return o[(o.indexOf(me.studying) + 1) % o.length]; };
+addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.repeat) tap.research = nextTech(); });
+const lab = document.createElement('button'); lab.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.research = nextTech(); });
+function research() {
+  const box = $('colonies'), rate = S.science(w, me);
+  if (!rate && !me.tech.length) { lab.remove(); return; }
+  if (box.firstChild !== lab) box.prepend(lab);
+  const t = S.TECH[me.studying];
+  html(lab, `&#9878; ${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}</span>${me.tech.length ? `<span>${me.tech.length} learned</span>` : ''}`);
+}
 function hud() {
-  colonies();
+  colonies(); research();
   $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
   html($('note'), me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
   const v = S.stats(me);

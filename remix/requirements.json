@@ -95,8 +95,10 @@
    "id": "research",
    "title": "Research points unlock a small tree of original technologies that change your ship and worlds",
    "check": "node checks/research.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:29",
+   "done_at": "2026-12-14 15:29"
   },
   {
    "id": "fleets",

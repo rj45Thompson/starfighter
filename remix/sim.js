@@ -21,12 +21,34 @@ export function evolve(w, s, id) {
   if (!maxed(s) || !CLASSES[s.cls].next.includes(id)) return false;
   s.cls = id; for (const k of STATS) s.stat[k] = 0; refill(s); return true;
 }
+// technologies are a captain's for good: they survive refits and wrecks
+export const TECH = {
+  lodestone: {name: 'Lodestone coils', about: 'gems are pulled from further off', cost: 25, needs: []},
+  lattice: {name: 'Dense lattice', about: 'a third more shield', cost: 35, needs: []},
+  terraces: {name: 'Terrace gardens', about: 'your worlds hold two more people', cost: 35, needs: []},
+  longburn: {name: 'Long-burn drive', about: 'more thrust', cost: 50, needs: ['lodestone']},
+  coldcells: {name: 'Cold cells', about: 'shots cost a quarter less energy', cost: 60, needs: ['lattice']},
+  quickforge: {name: 'Quickforge', about: 'your worlds work a third faster', cost: 60, needs: ['terraces']},
+  charter: {name: 'Free-port charter', about: 'your worlds are dearer to take', cost: 80, needs: ['terraces', 'lattice']},
+};
+const has = (o, k) => !!o.tech && o.tech.includes(k);
+export const magnet = (s) => MAGNET * (has(s, 'lodestone') ? 1.6 : 1);
+export const open = (s) => Object.keys(TECH).filter((k) => !has(s, k) && TECH[k].needs.every((n) => has(s, n)));
+export const science = (w, s) => w.worlds.reduce((n, p) => p.owner === s.id ? n + p.pop * .08 * (1 + 1.5 * (p.levels.lab || 0)) : n, 0);
+function study(w, s, dt) {
+  const rate = science(w, s);
+  if (!rate) return;
+  if (!s.studying) s.studying = open(s)[0] || null;
+  if (!s.studying) return;
+  s.science += rate * dt;
+  if (s.science >= TECH[s.studying].cost) { s.science -= TECH[s.studying].cost; s.tech.push(s.studying); s.studying = open(s)[0] || null; }
+}
 // every number a captain's ship has, with the raised stats applied
 export function stats(s) {
   const v = s.stat, k = CLASSES[s.cls], big = 1 + .25 * (k.tier - 1);
-  return {hullMax: k.hull, radius: k.r, shieldMax: 40 * big * (1 + .25 * v.shield), shieldRegen: 6 * big * (1 + .25 * v.shield),
-    energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: 20 * big * (1 + .25 * v.energy), accel: 260 * k.pace * (1 + .18 * v.speed),
-    turnRate: 3.5 * Math.sqrt(k.pace) * (1 + .18 * v.turn), damage: 10 * (1 + .25 * v.damage), cooldown: .28 / (1 + .2 * v.fire), cost: k.cost};
+  return {hullMax: k.hull, radius: k.r, shieldMax: 40 * big * (1 + .25 * v.shield) * (has(s, 'lattice') ? 4 / 3 : 1), shieldRegen: 6 * big * (1 + .25 * v.shield),
+    energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: 20 * big * (1 + .25 * v.energy), accel: 260 * k.pace * (1 + .18 * v.speed) * (has(s, 'longburn') ? 1.15 : 1),
+    turnRate: 3.5 * Math.sqrt(k.pace) * (1 + .18 * v.turn), damage: 10 * (1 + .25 * v.damage), cooldown: .28 / (1 + .2 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
 }
 export const SHIELD_WAIT = 3;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
@@ -54,15 +76,15 @@ function dealWorlds(w) {
   }
   return out;
 }
-export const price = (p) => CLAIM + 4 * Math.floor(p.pop);
+export const price = (p) => CLAIM + 4 * Math.floor(p.pop) + (has(p, 'charter') ? 10 : 0);
 export const BUILDS = {
   foundry: {name: 'Foundry', cost: 30, about: 'more industry'},
   battery: {name: 'Battery', cost: 40, about: 'fires on strangers'},
   lab: {name: 'Lab', cost: 45, about: 'research'},
 };
 export const MAX_LEVEL = 3;
-export const maxPop = (p) => 3 + Math.floor((p.r - 34) / 5);
-export const industry = (p) => .5 * p.pop * (1 + .35 * (p.levels.foundry || 0));
+export const maxPop = (p) => 3 + Math.floor((p.r - 34) / 5) + (has(p, 'terraces') ? 2 : 0);
+export const industry = (p) => .5 * p.pop * (1 + .35 * (p.levels.foundry || 0)) * (has(p, 'quickforge') ? 4 / 3 : 1);
 export const cost = (p, k = p.build) => BUILDS[k].cost * ((p.levels[k] || 0) + 1);
 export function newWorld(seed = 1) {
   const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: []};
@@ -70,7 +92,7 @@ export function newWorld(seed = 1) {
   w.worlds = dealWorlds(w);
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); w.ships.push(s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); w.ships.push(s); return s; }
 export function step(w, inputs = {}, dt = DT) {
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
@@ -81,6 +103,8 @@ export function step(w, inputs = {}, dt = DT) {
     s.held = i.spend || null;
     if (i.evolve) evolve(w, s, i.evolve);
     if (i.build) order(w, s, i.build);
+    if (i.research && i.research !== s.studying && open(s).includes(i.research)) s.studying = i.research;
+    study(w, s, dt);
     const m = stats(s);
     s.safe = Math.max(0, s.safe - dt); s.calm += dt; s.bump = Math.max(0, (s.bump || 0) - dt);
     s.energy = Math.min(m.energyMax, s.energy + m.energyRegen * dt);
@@ -167,6 +191,7 @@ function stepWorlds(w, dt) {
 // a world changes hands: half its people are left, the buildings stand
 function take(p, s) { p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; s.founded = true; }
 function colony(w, p, dt) {
+  p.tech = w.ships.find((s) => s.id === p.owner)?.tech || [];
   p.pop = Math.min(maxPop(p), p.pop + dt / 25);
   if ((p.levels[p.build] || 0) >= MAX_LEVEL) p.build = Object.keys(BUILDS).find((k) => (p.levels[k] || 0) < MAX_LEVEL) || p.build;
   if ((p.levels[p.build] || 0) < MAX_LEVEL) {
@@ -189,10 +214,10 @@ function order(w, s, text) {
 function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
 function stepGems(w, dt) {
   for (const q of w.gems) {
-    let near = null, d = MAGNET;
-    for (const s of w.ships) { if (s.hp <= 0) continue; const k = dist(q, s); if (k < d) { d = k; near = s; } }
+    let near = null, d = 1e9;
+    for (const s of w.ships) { if (s.hp <= 0) continue; const k = dist(q, s); if (k < magnet(s) && k < d) { d = k; near = s; } }
     if (near) { // pulled straight in, harder the closer it is
-      const [dx, dy] = delta(q.x, q.y, near.x, near.y), v = 120 + (MAGNET - d) * 4;
+      const [dx, dy] = delta(q.x, q.y, near.x, near.y), v = 120 + (magnet(near) - d) * 4;
       q.vx = dx / (d || 1) * v; q.vy = dy / (d || 1) * v;
     } else { q.vx *= 1 - 1.5 * dt; q.vy *= 1 - 1.5 * dt; }
     q.x = wrap(q.x + q.vx * dt, W); q.y = wrap(q.y + q.vy * dt, H); q.life = (q.life ?? GEM_LIFE) - dt;
