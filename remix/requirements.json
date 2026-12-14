@@ -259,37 +259,44 @@
    "id": "knockout-end",
    "title": "Being knocked out ends on a card with Play again",
    "check": "py checks/knockout-end.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 16:00",
+   "done_at": "2026-12-14 16:01"
   },
   {
    "id": "how-to-win",
    "title": "The how-to says how to win, how you are out, and what pays for a world",
    "check": "py checks/how-to-win.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 16:00"
   },
   {
    "id": "pause-menu",
    "title": "P, Escape or a button pause a solo match, with Resume, Restart and the how-to",
    "check": "py checks/pause-menu.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 16:01"
   },
   {
    "id": "winner-left",
    "title": "A winner who left the arena is still named and nothing throws",
    "check": "py checks/winner-left.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 16:01"
   },
   {
    "id": "turn-release",
    "title": "Letting go of a turn key does not snap back to the resting mouse",
    "check": "py checks/turn-release.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 16:01"
   },
   {
    "id": "unique-colours",
    "title": "Every captain has its own colour, also in the shared arena",
    "check": "py checks/unique-colours.py",
-   "state": "open"
+   "state": "red",
+   "red_at": "2026-12-14 16:01"
   }
  ]
 }

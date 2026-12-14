@@ -32,3 +32,4 @@
 - colony-column: on a phone each world card is one line, so the column stays above the thumb stick. red then green.
 - queue empty after 29 items (1 blocked); third fresh reviewer started to refill it.
 - review 3: 6 items added (knockout-end, how-to-win, pause-menu, winner-left, turn-release, unique-colours).
+- knockout-end: a knockout ends on a card with Play again, refit buttons gone. red then green.

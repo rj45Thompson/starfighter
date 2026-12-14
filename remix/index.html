@@ -152,7 +152,11 @@ $('end').querySelector('button').addEventListener('click', () => location.reload
 function match() {
   const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
   html($('clock'), c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '');
-  $('end').style.display = w.winner ? 'flex' : 'none';
+  $('end').style.display = w.winner || me.out ? 'flex' : 'none';
+  if (me.out && !w.winner) {
+    html($('end').querySelector('b'), 'You are out');
+    html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
+  }
   if (w.winner) {
     html($('end').querySelector('b'), w.winner === me.id ? 'The Reach is yours' : `${who(w.winner)} takes the Reach`);
     html($('end').querySelector('span'), `${w.why === 'most' ? 'Most worlds, held for two minutes.' : 'The last captain with a world.'} ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
@@ -162,12 +166,12 @@ function hud() {
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].join('<br>'));
   $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
-  html($('note'), me.out ? 'You hold no world and your ship is gone.<br>Reload to start again.' : me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call, `${me.rally ? 'Guard ships: with you' : 'Guard ships: at home'} (${fleet})`); } else call.remove();
   const v = S.stats(me);
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}`);
-  const kind = S.CLASSES[me.cls], can = S.maxed(me) ? kind.next : [];
+  const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next : [];
   if ($('tier').dataset.for !== can.join()) {
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
     can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.textContent = `${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}Refit: ${k.name}, ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
