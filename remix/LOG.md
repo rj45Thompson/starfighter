@@ -59,3 +59,4 @@
 - online-one-press: the server keeps a held key held, so one press spends one point, and a quick tap survives bunched messages. red then green.
 - wreck-keeps-something: each upgrade you had two of survives a wreck as one level, and the death line names the captain or the rocks. You still come back as a Cinder. red then green.
 - zero-levels: a building lost back to level 0 is no longer listed on the world card. red then green.
+- upgrade-explained: with a point to spend, a prompt and a two-word description on each button; without one, the buttons stay as they were. red then green, screenshot checked.

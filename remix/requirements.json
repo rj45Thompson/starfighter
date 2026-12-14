@@ -425,8 +425,9 @@
    "id": "upgrade-explained",
    "title": "A first upgrade point says what to do and what each upgrade does",
    "check": "py checks/upgrade-explained.py",
-   "state": "red",
-   "red_at": "2026-12-14 17:41"
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:46"
   },
   {
    "id": "refit-handling",

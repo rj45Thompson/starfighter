@@ -41,12 +41,14 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #note{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 20px system-ui,sans-serif;color:#ff9d7a;pointer-events:none;text-shadow:0 2px 6px #000}
 @media (max-height:460px){#tier{position:fixed;left:0;right:0;top:56px}#tier button{max-width:190px}}
 #note small{display:block;font-size:12px;color:#dfe6ff}
+#prompt{font-size:12px;font-weight:800;color:#ffd166;text-shadow:0 1px 3px #000;margin-bottom:2px}#prompt:empty{display:none}
+#stats button small{display:block;font:600 10px system-ui,sans-serif;text-transform:none;color:#ffe29a;line-height:1.15}
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 /* phones: no word under 10 px, and buttons a finger can hit */
 @media (max-height:460px){#mute,#pause{font-size:10px;min-width:68px;height:40px}#pause{top:calc(min(120px, 24vh) + 58px)}#stats button{min-height:40px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:10px}#tier button{min-height:40px}}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
-<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><div id="menu"><h2>Paused</h2><p></p><div><button id="resume">Resume</button><button id="restart">Restart</button></div></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
+<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><div id="menu"><h2>Paused</h2><p></p><div><button id="resume">Resume</button><button id="restart">Restart</button></div></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="prompt"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
@@ -167,6 +169,7 @@ function drawShip(s) {
   if (s !== me) { g.font = font(10); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, x, y - m.radius * 1.7 - 10); g.fillStyle = '#d9673f'; g.fillRect(x - 14, y - m.radius * 1.7 - 7, 28 * s.hp / m.hullMax, 3); }
   if (s.safe > 0 || s.shield < m.shieldMax && s.calm < .4) { g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.35)' : 'rgba(90,180,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, m.radius * 1.75 + 4, 0, 7); g.stroke(); }
 }
+const UPGRADE = {shield: 'soaks more', energy: 'more shots', speed: 'thrust', turn: 'steering', damage: 'hits harder', fire: 'shoots faster'};
 let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
 function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
@@ -233,8 +236,9 @@ function hud() {
   }
   html($('ship'), `${kind.name} &middot; mark ${kind.tier}`);
   meter('bar', me.bar / S.hold(me), `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
+  html($('prompt'), me.points && !S.maxed(me) && me.hp > 0 ? `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}` : '');
   for (const b of $('stats').children) {
-    const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>`);
+    const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>${me.points ? `<small>${UPGRADE[k]}</small>` : ''}`);
     b.classList.toggle('can', me.points > 0 && l < S.cap(me));
   }
 }
