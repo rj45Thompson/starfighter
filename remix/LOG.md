@@ -15,3 +15,4 @@
 - fleets: a Shipyard launches up to three guard ships per world; G or the card calls them to follow; taken worlds take their ships; lose every world and then your ship and you are out. red then green, screenshot checked.
 - win: hold 4 of 7 worlds for 2 minutes, or be the only captain with a world for 60 s; clock on screen, end card with Play again; four bots alone finish in about 9 minutes. red then green, screenshots checked.
 - own-look: Ember Reach name, own ships, worlds and rocks drawn by code, ten synthesised sounds with a mute button; no asset files, no other game named. red then green, screenshot checked.
+- online: server.mjs runs the same sim.js for several players (local by default); ?online=1 joins; red then green, two real pages checked. Public hosting is blocked for RJ (online-host).

@@ -175,7 +175,7 @@ function wreck(w, s, dt) {
   place(w, s);
 }
 // a spot away from everyone else (the best of a few throws)
-function place(w, s) {
+export function place(w, s) {
   let best = null, far = -1;
   for (let k = 0; k < 12; k++) {
     const p = {x: rnd(w) * W, y: rnd(w) * H}, d = Math.min(1e9, ...w.ships.filter((q) => q !== s).map((q) => dist(p, q)), ...w.rocks.map((o) => dist(p, o) * 4));
@@ -222,7 +222,7 @@ function colony(w, p, dt) {
 }
 function order(w, s, text) {
   const [id, k] = String(text).split(':'), p = w.worlds.find((q) => q.id === id);
-  if (p && p.owner === s.id && BUILDS[k]) p.build = k;
+  if (p && p.owner === s.id && Object.hasOwn(BUILDS, k)) p.build = k;
 }
 // guard ships: they circle their world, or their captain when called, and shoot strangers
 export const YARD_HP = 22;

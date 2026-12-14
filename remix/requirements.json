@@ -131,8 +131,10 @@
    "id": "online",
    "title": "Several people share one arena through the server, with the same rules as solo",
    "check": "node checks/online.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:38",
+   "done_at": "2026-12-14 15:38"
   },
   {
    "id": "rock-armor",
@@ -219,6 +221,13 @@
    "title": "On a phone the world cards never cover the thumb stick",
    "check": "py checks/colony-column.py",
    "state": "open"
+  },
+  {
+   "id": "online-host",
+   "title": "Put the shared arena on a public address",
+   "check": "",
+   "state": "blocked",
+   "why": "Public hosting is a deploy: needs RJ's OK and a host that runs Node (server.mjs binds 127.0.0.1 unless HOST is set)"
   }
  ]
 }

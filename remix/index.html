@@ -225,7 +225,21 @@ function sounds() {
   }
 }
 let last = performance.now(), acc = 0;
+// ?online=1: the server steps the world; this page sends its controls and draws what comes back
+let net = null;
+if (q.has('online')) {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`); let id = null;
+  net = {ws, joined: false};
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id) id = m.id;
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { w = m.w; me = mine; net.joined = true; sounds(); } }
+  };
+  ws.onclose = () => { net.lost = true; };
+  setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
+}
 function frame(now) {
+  if (net) { requestAnimationFrame(frame); if (net.joined) draw(); if (net.lost) $('note').textContent = 'Connection to the shared arena lost. Reload to try again.'; return; }
   requestAnimationFrame(frame); acc = Math.min(.25, acc + (now - last) / 1000); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();

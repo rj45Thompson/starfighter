@@ -1,0 +1,30 @@
+// several people share one arena through the server, with the same rules as solo
+import {serve} from '../server.mjs';
+let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+const srv = await serve({port: 0, bots: 2, seed: 5});
+const base = `127.0.0.1:${srv.port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const join = () => new Promise((res, rej) => {
+  const ws = new WebSocket(`ws://${base}/play`), c = {ws, send: (o) => ws.send(typeof o === 'string' ? o : JSON.stringify(o))};
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) c.id = m.id; if (m.w) { c.w = m.w; res(c); } };
+  ws.onerror = () => rej(new Error('no socket'));
+});
+const page = await fetch(`http://${base}/`).then((r) => r.text());
+ok(/<title>Ember Reach<\/title>/.test(page), 'the server hands out the game page');
+ok((await fetch(`http://${base}/server.mjs`)).status === 404 && (await fetch(`http://${base}/..%2fLOOP.md`)).status === 404, 'and nothing else');
+const a = await join(), b = await join(); await wait(200);
+const ship = (c, id) => c.w.ships.find((s) => s.id === id);
+ok(a.id !== b.id && ship(a, b.id) && ship(b, a.id), `two people are in one arena (${a.id}, ${b.id})`);
+ok(a.w.ships.filter((s) => s.bot).length === 2 && a.w.worlds.length === 7, 'with computer captains and the worlds');
+const x0 = ship(b, a.id).x, y0 = ship(b, a.id).y;
+a.send({turn: 0, thrust: 1}); await wait(700);
+ok(Math.hypot(ship(b, a.id).x - x0, ship(b, a.id).y - y0) > 20, 'what one steers, the other sees move');
+a.send({}); b.send({fire: 1}); await wait(400);
+ok(a.w.shots.some((s) => s.by === b.id) || ship(a, b.id).energy < 100, 'and sees fire');
+for (const junk of ['nonsense', '{"aim":"x","turn":1e999,"thrust":{}}', `{"build":"w0:__proto__","spend":"toString","research":5,"evolve":"constructor"}`, 'null', '[1,2]']) b.send(junk);
+await wait(400);
+const me = ship(a, b.id);
+ok(Number.isFinite(me.x) && Number.isFinite(me.a) && me.cls === 'cinder', 'nonsense from a client changes nothing and breaks nothing');
+b.ws.close(); await wait(400);
+ok(!ship(a, b.id), 'who leaves is gone from the arena');
+a.ws.close(); await srv.close();
+process.exit(bad ? 1 : 0);
