@@ -45,3 +45,4 @@
 - hull-hit: bolts now strike anywhere along the visible hull, no wider than before. red then green. rivals check counts refits over 12 matches instead of one seed (10 of 12; 8 before this change).
 - wreck-burst: a destroyed ship or guard ship goes off in a flash, ring and sparks; guard ships also pop audibly. red then green, screenshots checked.
 - howto-clear: the how-to hides at once while the ship is down, or on a phone while the refit card is up. red then green, screenshot checked.
+- card-text: phone cards fit their words (no ellipsis); cost and effect of a project are said when you tap. red then green, screenshot checked.
