@@ -9,11 +9,14 @@ canvas{display:block}
 #fire{position:fixed;right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;border:2px solid #ff9d5c;background:rgba(200,80,30,.35);color:#ffd9bd;font:800 16px system-ui,sans-serif;touch-action:none}
 #fire.on{background:rgba(255,130,60,.75)}
 body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
-#help{position:fixed;left:50%;top:30px;transform:translateX(-50%);width:min(460px,56vw);text-align:center;font-size:12px;line-height:1.45;background:rgba(12,16,36,.85);border:1px solid #333c66;border-radius:8px;padding:6px 10px;pointer-events:none;transition:opacity 1s}
+#help{position:fixed;left:50%;top:30px;transform:translateX(-50%);z-index:1;width:min(460px,56vw);text-align:center;font-size:12px;line-height:1.45;background:rgba(12,16,36,.85);border:1px solid #333c66;border-radius:8px;padding:6px 10px;pointer-events:none;transition:opacity 1s}
 #colonies{position:fixed;left:8px;top:26px;width:150px;display:flex;flex-direction:column;gap:3px}
 #colonies button{position:relative;text-align:left;padding:3px 6px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;line-height:1.35}
 #colonies button span{display:block;color:#8f9ac4;font-weight:600}
 @media (max-height:460px){#colonies{gap:2px}#colonies button{font-size:9px;line-height:1.2;padding:2px 6px}#colonies button span+span{display:none}}
+#clock{position:fixed;left:0;right:0;top:8px;text-align:center;font:800 13px system-ui,sans-serif;pointer-events:none;text-shadow:0 2px 6px #000}
+#end{display:none;position:fixed;inset:0;background:rgba(4,5,12,.82);flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;text-align:center}
+#end b{font-size:30px;color:#ffd166}#end button{padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
 #tag{position:fixed;left:8px;top:6px;color:#ffd166;font-weight:800}
 #hud{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(340px,44vw);text-align:center;pointer-events:none}
 .meter{position:relative;height:14px;margin-top:3px;background:#141a33;border:1px solid #333c66;border-radius:7px;overflow:hidden}
@@ -32,7 +35,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; PRE-ALPHA PROTOTYPE</div>
-<div id="colonies"></div><div id="note"></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
+<div id="colonies"></div><div id="clock"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
 const {newWorld, addShip, addBot, step, delta, DT, W, H, BAR, REACH: REACH_DRAW} = S;
@@ -138,8 +141,20 @@ function research() {
   const t = S.TECH[me.studying];
   html(lab, `&#9878; ${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}</span>${me.tech.length ? `<span>${me.tech.length} learned</span>` : ''}`);
 }
+const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id).name;
+const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
+$('end').querySelector('button').addEventListener('click', () => location.reload());
+function match() {
+  const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
+  html($('clock'), c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '');
+  $('end').style.display = w.winner ? 'flex' : 'none';
+  if (w.winner) {
+    html($('end').querySelector('b'), w.winner === me.id ? 'The Reach is yours' : `${who(w.winner)} takes the Reach`);
+    html($('end').querySelector('span'), `${w.why === 'most' ? 'Most worlds, held for two minutes.' : 'The last captain with a world.'} ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
+  }
+}
 function hud() {
-  colonies(); research();
+  colonies(); research(); match();
   $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
   html($('note'), me.out ? 'You hold no world and your ship is gone.<br>Reload to start again.' : me.hp <= 0 ? `Ship destroyed &middot; new hull in ${Math.ceil(me.down)}` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;

@@ -113,8 +113,10 @@
    "id": "win",
    "title": "A match can be won: hold most worlds for two minutes, or be the last captain with a world",
    "check": "node checks/win.mjs",
-   "state": "open",
-   "kind": "req"
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:36",
+   "done_at": "2026-12-14 15:36"
   },
   {
    "id": "own-look",

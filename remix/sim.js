@@ -95,6 +95,7 @@ export function newWorld(seed = 1) {
 }
 export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); w.ships.push(s); return s; }
 export function step(w, inputs = {}, dt = DT) {
+  if (w.winner) return;
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
   for (const s of w.ships) {
@@ -134,6 +135,7 @@ export function step(w, inputs = {}, dt = DT) {
   stepGems(w, dt);
   stepWorlds(w, dt);
   stepDrones(w, dt);
+  stepMatch(w, dt);
   // fresh rocks drift in, never on top of a ship
   if (w.t >= w.refill && w.rocks.length < ROCKS) {
     const o = newRock(w, rnd(w) * W, rnd(w) * H);
@@ -244,6 +246,18 @@ function stepDrones(w, dt) {
     w.shots.push({x: d.x, y: d.y, vx: ex / e * 440, vy: ey / e * 440, life: .7, dmg: 4, by: d.by});
     d.cool = .9;
   });
+}
+// two ways to win: keep most of the worlds for HOLD seconds, or be the only captain with any for LAST seconds
+export const MOST = 4, HOLD = 120, LAST = 60;
+function stepMatch(w, dt) {
+  const held = {};
+  for (const p of w.worlds) if (p.owner) held[p.owner] = (held[p.owner] || 0) + 1;
+  const top = Object.keys(held).find((id) => held[id] >= MOST);
+  w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : HOLD) - dt} : null;
+  const ids = Object.keys(held), rivals = w.ships.filter((s) => s.founded).length > 1;
+  w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : LAST) - dt} : null;
+  if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }
+  else if (w.alone && w.alone.left <= 1e-6) { w.winner = w.alone.id; w.why = 'last'; }
 }
 function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
 function stepGems(w, dt) {

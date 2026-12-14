@@ -13,3 +13,4 @@
 - research: people and labs research a seven-technology tree (tap the research card, or T) that changes ship and worlds and survives wrecks. red then green, screenshot checked. (tick 10: second fresh reviewer started.)
 - review (tick 10): world cards, B and T did nothing in the real page (my wiring bug); fixed as orders-wired with a browser check. 6 more items added (build-cycle, tech-length, lost-world, claim-clear, build-info, colony-column).
 - fleets: a Shipyard launches up to three guard ships per world; G or the card calls them to follow; taken worlds take their ships; lose every world and then your ship and you are out. red then green, screenshot checked.
+- win: hold 4 of 7 worlds for 2 minutes, or be the only captain with a world for 60 s; clock on screen, end card with Play again; four bots alone finish in about 9 minutes. red then green, screenshots checked.
