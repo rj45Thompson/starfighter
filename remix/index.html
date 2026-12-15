@@ -212,6 +212,7 @@ function draw() {
   for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(...S.starAt(s, cam, vw, vh), 1.5, 1.5); }
   for (const p of w.worlds) drawWorld(p);
   for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && art.drawRock(g, o, w.t, {x, y})) drawCraters(o, x, y); else if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
+  game.faces = []; for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60)) drawFace(o, x, y); }
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 14)) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(80,255,140,${.16 + .06 * Math.sin(w.t * 6 + x)})`; g.beginPath(); g.ellipse(x, y, 11, 11, 0, 0, 7); g.fill(); g.restore(); } if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
   for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 30) && !art.drawDrone(g, d, w.t, {x, y, colour: colour(d.by)})) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
@@ -349,6 +350,22 @@ function drawCraters(o, x, y) {
     g.strokeStyle = `rgba(255,${120 + 80 * hot | 0},50,${.25 + .6 * hot})`; g.lineWidth = 1.6 + hot; g.beginPath(); g.ellipse(px, py, h.r, h.r * .8, a, 0, 7); g.stroke();
     if (hot > .05) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,120,30,${.35 * hot})`; g.beginPath(); g.arc(px, py, h.r * 1.6, 0, 7); g.fill(); g.restore(); }
   }
+  g.restore();
+}
+// some of the sad little rocks are literally sad: a face that watches your ship, and panics once it has been cut
+function drawFace(o, x, y) {
+  if (o.r < 12 || (Math.abs(Math.round((o.vx || 0) * 997) * 7 + Math.round((o.vy || 0) * 991) * 13) % 3)) return;
+  const [mx, my] = at(me), d = Math.hypot(mx - x, my - y) || 1, lx = (mx - x) / d, ly = (my - y) / d, u = o.r / 10, ouch = !!(o.holes && o.holes.length);
+  game.faces.push(ouch ? 'ouch' : 'sad');
+  g.save(); g.translate(x, y); g.lineCap = 'round';
+  for (const k of [-1, 1]) {
+    g.fillStyle = '#f4f1e6'; g.beginPath(); g.arc(k * 3.3 * u, -2 * u, (ouch ? 2.7 : 2.2) * u, 0, 7); g.fill();
+    g.fillStyle = '#15110d'; g.beginPath(); g.arc(k * 3.3 * u + lx * u, -2 * u + ly * u, (ouch ? .75 : 1.2) * u, 0, 7); g.fill();
+    g.strokeStyle = '#15110d'; g.lineWidth = .7 * u; g.beginPath(); g.moveTo(k * 1.6 * u, (ouch ? -6.6 : -6) * u); g.lineTo(k * 5.2 * u, (ouch ? -5.4 : -4.7) * u); g.stroke();
+  }
+  g.beginPath();
+  if (ouch) { g.fillStyle = '#15110d'; g.ellipse(0, 4.4 * u, 1.9 * u, 2.6 * u, 0, 0, 7); g.fill(); }
+  else { g.arc(0, 6.4 * u, 3 * u, 3.7, 5.72); g.stroke(); }
   g.restore();
 }
 function drawShip(s) {

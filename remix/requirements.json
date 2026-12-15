@@ -909,6 +909,14 @@
    "state": "done",
    "red_at": "2026-12-15 14:43",
    "done_at": "2026-12-15 14:43"
+  },
+  {
+   "id": "sad-rocks",
+   "title": "Sad little rocks have sad little faces",
+   "check": "python checks/sad-rocks.py",
+   "state": "done",
+   "red_at": "2026-12-15 14:44",
+   "done_at": "2026-12-15 14:44"
   }
  ]
 }
