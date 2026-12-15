@@ -8101,5 +8101,6 @@ function frame(now){ let dt=(now-last)/1000; last=now; if(!(dt>=0)||dt>0.05) dt=
 requestAnimationFrame(frame);
 addEventListener('beforeunload',()=>saveGame());   // SR-M1: catch the moment before a close/refresh, not just the 15s tick
 </script>
+<div id="newver-note" style="position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2147483000;display:flex;gap:10px;align-items:center;max-width:94vw;padding:8px 10px 8px 14px;border-radius:12px;background:#120d2af2;border:2px solid #ffb347;color:#fff;font:600 14px system-ui,sans-serif"><span>This is the old Star Fighter (PC only, out of order).</span><a href="remix/" style="color:#1b1230;background:#ffb347;border-radius:9px;padding:9px 12px;text-decoration:none;font-weight:800;white-space:nowrap">Play the new one</a><button type="button" aria-label="Dismiss" onclick="this.parentNode.remove()" style="background:none;border:0;color:#fff;font-size:20px;min-width:40px;min-height:40px">&#10005;</button></div>
 </body>
 </html>
