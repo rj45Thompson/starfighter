@@ -31,8 +31,8 @@ def ship_clear(pg, tag, what, sel):
     on = [b['id'] for b in pg.evaluate(BOXES, sel) if hit(b, ship)]
     ok(not on, f'{tag} {what}: nothing covers the ship {on[:4]}')
 def crossed(pg, tag, what, sel):
-    on = [(a['id'], b['id']) for a in pg.evaluate(BOXES, sel) for b in pg.evaluate(BOXES, '#colonies button') if hit(a, b)]
-    ok(not on, f'{tag} {what}: no card is crossed by a message {on[:3]}')
+    on = [(a['id'], b['id']) for a in pg.evaluate(BOXES, sel) for b in pg.evaluate(BOXES, '#colonies button, #mute, #pause, #fire') if hit(a, b)]
+    ok(not on, f'{tag} {what}: no card or button is crossed by a message {on[:3]}')
 EMPIRE = """(n)=>{const {me,w,S}=game; me.safe=1e9; w.rocks=[]; w.refill=1e9; me.founded=true; w.ships[1].founded=true; w.ships[1].safe=1e9; me.tech=['lodestone']; me.studying='lattice';
  w.worlds.forEach((p,i)=>{p.owner=i<n?me.id:null; p.pop=3; p.levels=i<n?{yard:1,lab:1,foundry:1}:{}; p.x=S.wrap(me.x+900+i*7,S.W); p.y=S.wrap(me.y+900,S.H)});
  w.drones=n?[{id:'d1',by:me.id,home:'w0',x:me.x+70,y:me.y,vx:0,vy:0,a:0,hp:22,cool:9}]:[]; }"""

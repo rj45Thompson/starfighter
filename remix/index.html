@@ -206,10 +206,10 @@ function arrows() {
 function aside(x, y, half) {
   const under = (r) => r.width && x + half > r.left && x - half < r.right && y + 14 * zoom + 12 > r.top && y - 12 < r.bottom;
   for (const b of $('colonies').children) { const r = b.getBoundingClientRect(); if (under(r)) x = r.right + half + 4; }
-  const f = $('fire').getBoundingClientRect();
-  if (under(f)) y = f.top - 14 * zoom - 14;
   const r = $('hud').getBoundingClientRect();
   if (under(r)) x = x < innerWidth / 2 ? r.left - half - 4 : r.right + half + 4;
+  const f = $('fire').getBoundingClientRect(); // last: stepping out from under the panel can step under the button
+  if (under(f)) y = f.top - 14 * zoom - 14;
   return [x, y];
 }
 const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
@@ -338,7 +338,7 @@ const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b
 const narrow = () => innerWidth <= 500; // a phone held upright
 // the top of the screen is shared: the clock, warnings and the wreck note keep between the cards and the radar
 function stackTop() {
-  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.min(120, vh * .24) * Math.min(1, zoom) + 16;
+  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, vh * .24) * Math.min(1, zoom) + 16, innerWidth - $('mute').getBoundingClientRect().left + 6); // the wider of radar and buttons
   for (const e of [a, $('clock'), $('note')]) { e.style.left = cards ? cards + 6 + 'px' : ''; e.style.right = cards ? radar + 'px' : ''; }
 }
 
