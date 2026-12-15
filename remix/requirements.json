@@ -419,7 +419,9 @@
    "id": "mark-three",
    "title": "A normal match reaches the third ship tier",
    "check": "node checks/mark-three.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 18:16",
+   "done_at": "2026-12-14 18:24"
   },
   {
    "id": "upgrade-explained",
