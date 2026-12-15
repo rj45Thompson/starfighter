@@ -622,6 +622,42 @@
    "state": "done",
    "red_at": "2026-12-14 19:39",
    "done_at": "2026-12-14 20:11"
+  },
+  {
+   "id": "last-life-warning",
+   "title": "With no world left, a standing warning says the next wreck puts you out",
+   "check": "py checks/last-life.py",
+   "state": "open"
+  },
+  {
+   "id": "flyover-keeps-cargo",
+   "title": "Flying across a world in under a second leaves the cargo aboard",
+   "check": "node checks/flyover-cargo.mjs",
+   "state": "open"
+  },
+  {
+   "id": "claim-lost-told",
+   "title": "When someone else claims a world you were paying for, you are told what you lost",
+   "check": "node checks/claim-lost.mjs",
+   "state": "open"
+  },
+  {
+   "id": "mark-three-often",
+   "title": "Mark 3 is reached by a quarter of captains and fewer than one match in five ends on the clock",
+   "check": "node checks/pacing.mjs",
+   "state": "open"
+  },
+  {
+   "id": "colony-explained",
+   "title": "The how-to on a phone says labs research and shipyards guard, and a card shows it can be tapped",
+   "check": "py checks/colony-explained.py",
+   "state": "open"
+  },
+  {
+   "id": "online-rematch-clock",
+   "title": "The shared arena end screen counts down to the next match",
+   "check": "py checks/online-rematch.py",
+   "state": "open"
   }
  ]
 }
