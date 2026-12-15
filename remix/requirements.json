@@ -725,6 +725,26 @@
    "state": "done",
    "red_at": "2026-12-15 01:21",
    "done_at": "2026-12-15 01:22"
+  },
+  {
+   "id": "new-player-wrecks",
+   "title": "A new player (slow, shaky) is wrecked about once a minute: a first-mark wreck keeps its upgrades and captains leave a just-wrecked ship alone for a while",
+   "check": "node checks/novice-wrecks.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 02:25",
+   "done_at": "2026-12-15 02:43"
+  },
+  {
+   "id": "first-minute-explained",
+   "title": "First five minutes (review): the how-to never says what the six upgrades do, that you start with no world, that other captains will hunt you and a wreck keeps little (cargo spills, a Cinder keeps upgrades), or what Cinder 1 / marks mean; add a short line each and a first-wreck message that says what was kept",
+   "check": "python3 checks/first-minute.py",
+   "state": "open"
+  },
+  {
+   "id": "world-name-under-stick",
+   "title": "First five minutes (review, phone): the nearest world's name and price starts under the left thumb stick on spawn at seed 4 and the ship spawns touching a rock; keep the label clear and spawn clear of rocks",
+   "check": "python3 checks/spawn-clear.py",
+   "state": "open"
   }
  ]
 }

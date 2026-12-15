@@ -179,7 +179,7 @@ function wreck(w, s, dt) {
   if (!s.down) {
     const n = Math.min(40, Math.ceil((s.bar + s.points * hold(s)) / 2) + 4 * CLASSES[s.cls].tier);
     for (let k = 0; k < n; k++) dropGem(w, s.x, s.y, (rnd(w) - .5) * 160, (rnd(w) - .5) * 160);
-    say(w, 'wreck', s, s.id, CLASSES[s.cls].r); s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.vx = s.vy = 0;
+    say(w, 'wreck', s, s.id, CLASSES[s.cls].r); s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.wrecked = w.t; s.vx = s.vy = 0;
     const by = w.ships.find((q) => q.id === s.lastBy); if (by) by.kills++;
     return;
   }
@@ -187,7 +187,7 @@ function wreck(w, s, dt) {
   if (s.out) return;
   s.down -= dt;
   if (s.down > 0) return;
-  s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = Math.min(1, Math.floor(s.stat[k] / 2)); refill(s); s.calm = 9; s.safe = 3;
+  const tier = CLASSES[s.cls].tier; s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = tier > 1 ? Math.min(1, Math.floor(s.stat[k] / 2)) : s.stat[k]; refill(s); s.calm = 9; s.safe = 3; // a first-mark ship has nothing to lose but its points: its upgrades stay
   place(w, s);
 }
 // what the wrecked captain is told
@@ -374,7 +374,7 @@ function collect(w, s) { say(w, 'gem', s, s.id); if (++s.bar >= hold(s)) { s.bar
 
 // computer captains: they see the same world and press the same controls, nothing more
 const NAMES = ['Vesk', 'Orla', 'Tamsin', 'Brannoc', 'Iyo', 'Sefa', 'Quill', 'Maro'];
-export const PEACE = 30;
+export const PEACE = 30, MERCY = 32; // captains leave a ship alone for 32 s after it was wrecked, unless it fires on them first
 export function addBot(w) {
   const n = w.ships.filter((s) => s.bot).length, s = addShip(w, 'bot' + (n + 1));
   s.bot = true; s.name = 'BOT ' + NAMES[n % NAMES.length]; place(w, s); s.a = rnd(w) * 6.283;
@@ -389,7 +389,7 @@ export function botInput(w, s) {
   // they pick a fight only up close, or with whoever is unloading at one of their worlds; hurt, they break off
   const mine = beat && w.worlds.find((p) => p.owner === s.id && p.build !== wish(p));
   if (mine) out.build = mine.id + ':' + wish(mine);
-  const foe = w.t > PEACE ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
+  const foe = w.t > PEACE ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && !(w.t - (o.wrecked ?? -1e9) < MERCY && s.lastBy !== o.id) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
   const weak = (s.hp + s.shield) < .6 * (m.hullMax + m.shieldMax);
   const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
   let goal = null, keep = 0, shoot = false, run = false;
