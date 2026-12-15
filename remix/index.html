@@ -194,6 +194,7 @@ function colonies() {
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
     box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
     cards = mine.map(({id}) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
+    if (call.isConnected) box.appendChild(call); // the guard ship button stays last
   }
   mine.forEach((p, n) => {
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');

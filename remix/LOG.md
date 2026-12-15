@@ -75,3 +75,4 @@
 - howto-time: 25 s after the first input instead of 12 (it is some ninety words), and it says MENU shows it again. red then green.
 - big-screen: the view is never wider than 1800 by 1140, so fresh rocks cannot appear on it; desktop words are 11 px or more (13 on a big monitor), and a long card column drops its detail lines. The page checks now wait for the game and for drawn frames instead of a fixed time. red then green, screenshots checked.
 - touch-laptop: such a computer was given the phone controls and its mouse did nothing; the screen controls now come when a finger is used and go when the mouse is. red then green.
+- cards-stay: a new world card was added below the guard ship button, moving it under the finger; it now stays last. red then green.
