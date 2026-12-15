@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-14T23:29:02",
+ "generated": "2026-12-15T07:29:04",
  "modules": [
   {
    "file": "acquire.js",
@@ -2147,7 +2147,7 @@
   },
   {
    "file": "shell.js",
-   "lines": 147,
+   "lines": 148,
    "classes": [
     {
      "name": "SHELL",
