@@ -15,8 +15,8 @@ SCENE = """(kind)=>{const {me,w,S}=game; w.rocks=[]; w.gems=[]; w.refill=1e9; w.
  heard.length=0}"""
 for tag, pg in pages(['desk']):
     pg.evaluate(SPY); pg.keyboard.press('z'); pg.wait_for_timeout(200)
-    def listen(kind):
-        pg.wait_for_timeout(300); pg.evaluate(SCENE, kind); pg.wait_for_timeout(900); return pg.evaluate('heard.slice()')
+    def listen(kind):  # paying starts a second after arriving
+        pg.wait_for_timeout(300); pg.evaluate(SCENE, kind); pg.wait_for_timeout(1900); return pg.evaluate('heard.slice()')
     paid, threat, count = listen('pay'), listen('threat'), listen('countdown')
     ok(paid, f'paying gems into a world is heard ({len(paid)} tones)')
     ok(threat, f'a claim on your world is heard ({threat[:4]})')

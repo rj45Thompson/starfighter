@@ -14,7 +14,8 @@ const scene = () => { const w = newWorld(3), s = addShip(w, 'a'), p = w.worlds[0
   ok(p.owner === s.id && s.points === 0, 'staying over it pays with them and claims it');
 }
 {
-  const {w, s, p} = scene(); s.points = 0; s.bar = 5; s.x = p.x; s.y = p.y; step(w, {a: {}});
-  ok(p.claim.a === 1, 'loose gems in the hold still unload at once');
+  const {w, s, p} = scene(); s.points = 0; s.bar = 5; s.x = p.x; s.y = p.y;
+  for (let i = 0; i < 1.1 / DT; i++) step(w, {a: {}});
+  ok(p.claim.a >= 1, 'loose gems in the hold unload after a second over the world');
 }
 process.exit(bad ? 1 : 0);

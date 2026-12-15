@@ -635,7 +635,9 @@
    "id": "flyover-keeps-cargo",
    "title": "Flying across a world in under a second leaves the cargo aboard",
    "check": "node checks/flyover-cargo.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:08",
+   "done_at": "2026-12-14 22:23"
   },
   {
    "id": "claim-lost-told",

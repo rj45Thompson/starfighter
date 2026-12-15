@@ -216,8 +216,8 @@ function stepWorlds(w, dt) {
   for (const s of w.ships) {
     const p = s.hp > 0 && w.worlds.find((q) => q.owner !== s.id && dist(q, s) < q.r + REACH);
     s.over = p && p.id === s.at ? s.over + dt : 0; s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
-    if (!p || s.unload) continue;
-    if (!s.bar && s.points && s.over >= DWELL) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
+    if (!p || s.unload || s.over < DWELL) continue; // crossing a world costs nothing
+    if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
     if (!s.bar) continue;
     s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
     say(w, 'pay', p, s.id);

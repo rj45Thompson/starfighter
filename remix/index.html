@@ -227,6 +227,7 @@ function drawWorld(p) {
   else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
   const mine = p.claim[me.id] || 0, lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
   if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
+  if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points)) ring(x, y, p.r + 3, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3); // stay to pay
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   g.fillText(p.name, x, y + p.r + 24);
   g.fillText(S.worldNote(p, me.id), x, y + p.r + 24 + Math.max(14, 15 / zoom));

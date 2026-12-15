@@ -87,3 +87,4 @@
 - menu fixes at 740x360: an arrow name ran into FIRE and the wreck note clipped the SOUND button; both were added to the checks, red then green.
 - merge remix-net: Durable Object arena (server/), page takes its address; one conflict in index.html resolved; server/test.mjs passes.
 - last-life-warning: with no world left a standing warning says the next wreck puts you out; red then green. checks/all.sh now runs every check.
+- flyover-keeps-cargo: crossing a world keeps the cargo, paying starts after a second over it, with a filling ring; flyover and silent-events checks moved to the new delay.
