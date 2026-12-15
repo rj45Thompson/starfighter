@@ -108,7 +108,7 @@ export function newWorld(seed = 1) {
   w.worlds = dealWorlds(w);
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); catchUp(w, s); claimHome(w, s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); if (w.winner) s.late = true; catchUp(w, s); claimHome(w, s); return s; }
 // every captain starts with a small home world: crystals are carried back to it, and a wreck costs the cargo, not the world
 export const GEM_STOCK = 6, HOME_POP = 2, JOIN_SAFE = 30;
 export const homeOf = (w, s) => w.worlds.find((p) => p.home === s.id && p.owner === s.id) || null;
@@ -118,7 +118,7 @@ function claimHome(w, s) {
   // a small home world of its own, away from every other world and ship (the seven big worlds are still all there to be claimed)
   let best = null, far = -1;
   for (let k = 0; k < 60; k++) { const c = {x: rnd(w) * W, y: rnd(w) * H}, d = Math.min(...w.worlds.map((p) => dist(p, c)), ...w.ships.map((q) => dist(q, c) * .8)); if (d > far) { far = d; best = c; } }
-  const n = w.worlds.length, p = {id: 'w' + n, name: 'Crashpad ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
+  const n = w.nw = (w.nw ?? w.worlds.length - 1) + 1, p = {id: 'w' + n, name: 'Crashpad ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
   w.worlds.push(p); s.founded = true; s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
 }
 const wrapd = (d, n) => ((d + n * 1.5) % n) - n / 2;
@@ -176,7 +176,7 @@ export function step(w, inputs = {}, dt = DT) {
   // shots fly and crack rocks: a big rock becomes two smaller ones, every break drops gems
   for (const b of w.shots) {
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
-    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by) by.safe = 0; break; }
+    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by && (!b.auto || by.bot)) by.safe = 0; break; }
     if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 9); if (d) { d.hp -= b.dmg; b.life = 0; } }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
@@ -333,7 +333,7 @@ function colony(w, p, dt) {
   const foe = w.ships.find((s) => s.id !== p.owner && s.hp > 0 && !(s.safe > 0) && dist(p, s) < 260);
   if (!foe) return;
   const [dx, dy] = delta(p.x, p.y, foe.x, foe.y), d = Math.hypot(dx, dy) || 1;
-  w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: 4 + 2 * guns, by: p.owner});
+  w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: 4 + 2 * guns, by: p.owner, auto: 1}); // auto: not the captain's own shot, it does not end their protection
   p.cool = 1.4 - .25 * guns;
 }
 // the order a tap on a world sends: the next project after the current one that is not finished
@@ -346,7 +346,7 @@ export function nextBuild(p) {
 export function alerts(w, me) {
   const out = [], s = w.ships.find((q) => q.id === me);
   if (s?.founded && !s.out && !w.winner && !w.worlds.some((p) => p.owner === me)) out.push('No world left. One more wreck and you are out.');
-  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} claims ${p.name} ${n}/${price(p)}`);
+  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} claims ${p.name} ${n}/${need(w, w.ships.find((q) => q.id === id) || {}, p)}`);
   return out;
 }
 // the worlds to go to now: yours that others are paying for, the nearest one of a rival who is counting down to the win,
@@ -388,7 +388,7 @@ function stepDrones(w, dt) {
   // a ship belongs to the world that built it: when that world changes hands, it is gone
   w.drones = w.drones.filter((d) => {
     const p = w.worlds.find((q) => q.id === d.home);
-    if (p.owner !== d.by) return false;
+    if (p?.owner !== d.by) return false;
     if (d.hp <= 0) { say(w, 'pop', d, d.by, 9); p.levels.yard = Math.max(0, (p.levels.yard || 0) - 1); return false; }
     return true;
   });
@@ -404,7 +404,7 @@ function stepDrones(w, dt) {
     const foe = w.ships.find((s) => s.id !== d.by && s.hp > 0 && !(s.safe > 0) && dist(d, s) < 230) || w.drones.find((q) => q.by !== d.by && q.hp > 0 && dist(d, q) < 230);
     if (!foe) return;
     const [ex, ey] = delta(d.x, d.y, foe.x, foe.y), e = Math.hypot(ex, ey) || 1;
-    w.shots.push({x: d.x, y: d.y, vx: ex / e * 440, vy: ey / e * 440, life: .7, dmg: 4, by: d.by});
+    w.shots.push({x: d.x, y: d.y, vx: ex / e * 440, vy: ey / e * 440, life: .7, dmg: 4, by: d.by, auto: 1});
     d.cool = .9;
   });
 }
@@ -414,7 +414,7 @@ function stepMatch(w, dt) {
   const held = {};
   for (const p of w.worlds) if (p.owner && !p.home) held[p.owner] = (held[p.owner] || 0) + 1;
   const any = {}; for (const p of w.worlds) if (p.owner) any[p.owner] = 1;
-  const top = Object.keys(held).find((id) => held[id] >= MOST), before = [w.lead?.id, w.alone?.id];
+  const top = held[w.lead?.id] >= MOST ? w.lead.id : Object.keys(held).find((id) => held[id] >= MOST), before = [w.lead?.id, w.alone?.id];
   w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : HOLD * (w.gentle && w.ships.find((s) => s.id === top)?.bot ? GENTLE_HOLD : 1)) - dt} : null;
   const ids = Object.keys(any), rivals = w.ships.filter((s) => s.founded).length > 1;
   w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : LAST) - dt} : null;

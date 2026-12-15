@@ -101,7 +101,7 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
  .how{gap:6px}.how>section{padding:4px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
-@media (max-width:500px){#laser{right:144px;bottom:44px}#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:146px}#colonies{top:196px}
+@media (max-width:500px){#laser{right:144px;bottom:44px}#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:146px}#colonies{top:196px}#colonies:has(button:nth-child(4)){grid-template-columns:1fr 1fr;width:min(344px,calc(100vw - 16px));max-height:calc(50vh - 244px);min-height:124px;align-content:start;overflow-y:auto;touch-action:pan-y}#colonies:has(button:nth-child(4)) button{min-height:40px}#colonies:has(button:nth-child(4)) .more{display:none!important}#colonies:has(button:nth-child(4)) img{width:24px;height:24px}
  #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
 </style></head>
@@ -427,7 +427,10 @@ function match() {
     html($('end').querySelector('b'), 'You are out. The landlord wins.');
     html($('end').querySelector('span'), `You lost your last world, then your ship. ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
-  if (w.winner) {
+  if (w.winner && me.late) {
+    html($('end').querySelector('b'), 'You arrived for the credits.');
+    html($('end').querySelector('span'), `${who(w.winner)} won before you got here. You play in the next match. Stretch.`);
+  } else if (w.winner) {
     html($('end').querySelector('b'), w.winner === me.id ? 'You own everything now. You are still broke.' : `${who(w.winner)} wins. You may keep the rock.`);
     html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes. The paperwork is a nightmare.', last: 'The last captain with a world. The rest are renting.', time: 'Twenty minutes of this. Most worlds wins; wrecks break ties.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
@@ -479,7 +482,7 @@ const narrow = () => innerWidth <= 500; // a phone held upright
 // the top of the screen is shared: the clock, warnings and the wreck note keep between the cards and the radar
 function stackTop() {
   const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, vh * .24) * Math.min(1, zoom) + 16, innerWidth - $('mute').getBoundingClientRect().left + 6); // the wider of radar and buttons
-  $('note').style.top = narrow() ? Math.max(250, ...[...$('colonies').children].map((b) => b.getBoundingClientRect().bottom + 8)) + 'px' : ''; // upright phone: under the cards, not over them
+  $('note').style.top = narrow() ? Math.max(250, ...[...$('colonies').children].map((b) => Math.min(b.getBoundingClientRect().bottom, $('colonies').getBoundingClientRect().bottom) + 8)) + 'px' : ''; // upright phone: under the cards, not over them
   for (const e of [a, $('clock'), $('note')]) { e.style.left = cards ? cards + 6 + 'px' : ''; e.style.right = cards ? radar + 'px' : ''; }
 }
 

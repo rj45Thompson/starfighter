@@ -917,6 +917,54 @@
    "state": "done",
    "red_at": "2026-12-15 14:44",
    "done_at": "2026-12-15 14:44"
+  },
+  {
+   "id": "guard-keeps-grace",
+   "title": "your home gun and guard ships no longer end your own protection",
+   "check": "node checks/guard-keeps-grace.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "lead-steady",
+   "title": "a second captain at four worlds does not reset the leader's countdown",
+   "check": "node checks/lead-steady.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "alert-bot-price",
+   "title": "claim warning counts to what the captain must pay",
+   "check": "node checks/alert-bot-price.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "leaver-home-gone",
+   "title": "a visitor's crashpad leaves with them",
+   "check": "node checks/leaver-home-gone.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "arena-late-card",
+   "title": "joining on the end screen is not a loss",
+   "check": "python checks/arena-late-card.py",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "tall-cards-clear-ship",
+   "title": "upright phone: world cards do not cover your ship",
+   "check": "python checks/tall-cards-clear-ship.py",
+   "state": "done",
+   "red_at": "2026-12-15 15:45",
+   "done_at": "2026-12-15 15:46"
   }
  ]
 }
