@@ -6,7 +6,7 @@ ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
     def log_message(self, *a): pass
-SIZES = {'phone': dict(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True), 'desk': dict(viewport={'width': 1280, 'height': 640})}
+SIZES = {'phone': dict(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True), 's740': dict(viewport={'width': 740, 'height': 360}, has_touch=True, is_mobile=True), 's667': dict(viewport={'width': 667, 'height': 375}, has_touch=True, is_mobile=True), 's568': dict(viewport={'width': 568, 'height': 320}, has_touch=True, is_mobile=True), 'desk': dict(viewport={'width': 1280, 'height': 640})}
 bad = 0
 def ok(c, m):
     global bad; bad += not c; print(('ok   ' if c else 'FAIL ') + m)
