@@ -579,7 +579,9 @@
    "id": "arrow-label-clear",
    "title": "The name under an edge arrow is never hidden behind the panel or buttons",
    "check": "py checks/arrow-label.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 19:00",
+   "done_at": "2026-12-14 19:01"
   },
   {
    "id": "energy-dry",

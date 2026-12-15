@@ -149,10 +149,21 @@ function arrows() {
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
-    const ax = cx + dx * k, ay = cy + dy * k;
+    let ax = cx + dx * k, ay = cy + dy * k;
+    g.font = `800 ${11 / zoom}px system-ui`; g.textAlign = 'center';
+    [ax, ay] = aside(ax * zoom, ay * zoom, Math.max(14, g.measureText(p.name).width * zoom / 2)).map((v) => v / zoom);
     poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]], colour(by), Math.atan2(dy, dx), '#fff');
-    g.font = `800 ${11 / zoom}px system-ui`; g.textAlign = 'center'; g.fillStyle = colour(by); g.fillText(p.name, ax, ay + 14 + 9 / zoom);
+    g.fillStyle = colour(by); g.fillText(p.name, ax, ay + 14 + 9 / zoom);
   }
+}
+// an arrow and its name (screen px) step out from under the cards, the refit buttons and the bottom panel; it still points true
+function aside(x, y, half) {
+  const under = (r) => r.width && x + half > r.left && x - half < r.right && y + 14 * zoom + 12 > r.top && y - 12 < r.bottom;
+  for (const b of $('colonies').children) { const r = b.getBoundingClientRect(); if (under(r)) x = r.right + half + 4; }
+  for (const b of $('tier').children) { const r = b.getBoundingClientRect(); if (r.top < innerHeight / 3 && under(r)) y = r.bottom + 16; }
+  const r = $('hud').getBoundingClientRect();
+  if (under(r)) x = x < innerWidth / 2 ? r.left - half - 4 : r.right + half + 4;
+  return [x, y];
 }
 const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
 // words drawn in the arena shrink with the view; never below 10 px on the screen
