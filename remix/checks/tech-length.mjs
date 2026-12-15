@@ -6,7 +6,7 @@ function run(lab) {
   let tree = null, built = null;
   while (w.t < 60 * 60 && (!tree || !built)) {
     if (!lab) { p.levels.lab = 0; if (p.build === 'lab') p.build = Object.keys(BUILDS).find((k) => k !== 'lab' && !(p.levels[k] >= MAX_LEVEL)) || 'foundry'; }
-    step(w, {});
+    step(w, {}); w.winner = null; // the economy is measured past the match's own time limit
     if (!tree && a.tech.length === Object.keys(TECH).length) tree = w.t / 60;
     if (!built && Object.keys(BUILDS).every((k) => k === 'lab' || p.levels[k] >= MAX_LEVEL)) built = w.t / 60;
   }

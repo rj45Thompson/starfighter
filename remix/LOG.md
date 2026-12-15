@@ -64,3 +64,4 @@
 - phone-room-below: the upgrade buttons take room on a phone only while there is a point to spend, and south arrows sit low, 110 px or more under the ship. red then green, screenshot checked; two checks adjusted to the new layout.
 - online-smooth: between the server's 20 pictures a second the page carries everything on and eases late turns in; largest turn a frame 0.08 rad. red then green.
 - match-always-ends: at 20 minutes the most worlds win (then wrecks, then gems); the clock warns for the last five, how-to and end card say so. red then green, 24 bot matches all decided, screenshot checked.
+- match-always-ends fix: tech-length looped forever once a match could end at 20 minutes; long measurements now ignore the clock, and the bot-match check still demands a real win.
