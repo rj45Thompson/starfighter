@@ -869,6 +869,14 @@
    "state": "done",
    "red_at": "2026-12-15 13:24",
    "done_at": "2026-12-15 13:24"
+  },
+  {
+   "id": "spawn-above",
+   "title": "Ship starts above its home world, not on its label",
+   "check": "node checks/spawn-above.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 14:37",
+   "done_at": "2026-12-15 14:37"
   }
  ]
 }
