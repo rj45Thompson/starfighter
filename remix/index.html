@@ -677,7 +677,7 @@ if (q.has('online')) {
   net = {ws, joined: false};
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.id) id = m.id;
+    if (m.id) { id = m.id; net.fresh = m.fresh; }
     if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
   ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
@@ -698,7 +698,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.</span>'); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#fff;border-color:#4a6fa5">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.'}</span>`); return; }
   requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();

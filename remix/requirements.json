@@ -981,6 +981,14 @@
    "state": "done",
    "red_at": "2026-12-15 16:34",
    "done_at": "2026-12-15 16:36"
+  },
+  {
+   "id": "late-join",
+   "title": "arena: joining a match that is well along puts you in a fresh match",
+   "check": "node checks/late-join.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 16:44",
+   "done_at": "2026-12-15 16:45"
   }
  ]
 }

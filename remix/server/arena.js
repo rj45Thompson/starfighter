@@ -16,21 +16,42 @@ export function clean(m) {
   return out;
 }
 
-export function createArena({bots = 3, seed = Date.now() % 100000} = {}) {
-  let w, count = 0, events = [], over = 0, acc = 0, ticks = 0, last = null;
-  const players = new Set(); // {id, name, input, send}
-  const enter = (p) => { const s = addShip(w, p.id); s.name = p.name; place(w, s); };
-  const deal = () => { w = newWorld(seed++); for (let i = 0; i < bots; i++) addBot(w); for (const p of players) enter(p); over = 0; };
-  deal();
+// late: someone who arrives when the match is well along gets a fresh one beside it (the public arena; a private room is for friends, so there it is off)
+export const LATE = 180, MAX_MATCHES = 4;
+export function createArena({bots = 3, seed = Date.now() % 100000, late = false} = {}) {
+  let count = 0, acc = 0, last = null;
+  const players = new Set(); // {id, name, input, send, match}
+  const matches = [];
+  const enter = (m, p) => { p.match = m; m.players.add(p); const s = addShip(m.w, p.id); s.name = p.name; place(m.w, s); };
+  const deal = (m) => {
+    m.w = newWorld(seed++); for (let i = 0; i < bots; i++) addBot(m.w);
+    const who = [...m.players]; m.players.clear(); for (const p of who) enter(m, p);
+    m.over = 0; m.events = []; m.ticks = 0;
+    return m;
+  };
+  const open = () => { const m = deal({players: new Set()}); matches.push(m); return m; };
+  const drop = (m) => matches.splice(matches.indexOf(m), 1);
+  const along = (m) => !m.w.winner && (m.w.t >= LATE || !!m.w.lead || !!m.w.alone); // a finished match deals again in seconds: that wait is short enough
+  const pick = () => {
+    if (!late) return matches[0];
+    const m = matches.find((q) => q.players.size && !q.w.winner && !along(q)) || matches.find((q) => !along(q));
+    if (m) return m;
+    const empty = matches.find((q) => !q.players.size);
+    if (empty) return deal(empty);
+    return matches.length < MAX_MATCHES ? open() : matches[matches.length - 1];
+  };
+  open();
   return {
-    world: () => w,
+    world: () => matches[0].w,
     size: () => players.size,
     // send(text) delivers to this player; returns null when the arena is full
     join(send) {
       if (players.size >= MAX_PLAYERS) return null;
+      const busy = matches.some((q) => q.players.size && along(q));
       const p = {id: 'p' + ++count, name: 'Captain ' + count, input: {}, send};
-      players.add(p); enter(p);
-      send(JSON.stringify({id: p.id}));
+      const m = pick();
+      players.add(p); enter(m, p);
+      send(JSON.stringify(late && busy && !along(m) && m.players.size === 1 ? {id: p.id, fresh: true} : {id: p.id}));
       return {
         message(text) {
           try {
@@ -41,9 +62,11 @@ export function createArena({bots = 3, seed = Date.now() % 100000} = {}) {
         },
         leave() {
           if (!players.delete(p)) return;
+          const {w} = p.match; p.match.players.delete(p);
           w.ships = w.ships.filter((s) => s.id !== p.id);
           w.worlds = w.worlds.filter((q) => q.home !== p.id); // their crashpad leaves with them: it is not a free world for the win
           for (const q of w.worlds) { if (q.owner === p.id) { q.owner = q.home = null; q.pop = 0; q.levels = {}; q.stock = 0; } delete q.claim[p.id]; }
+          if (!p.match.players.size && matches.length > 1) drop(p.match);
         },
       };
     },
@@ -52,14 +75,23 @@ export function createArena({bots = 3, seed = Date.now() % 100000} = {}) {
       acc = Math.min(.25, acc + (last === null ? 0 : now - last)); last = now;
       while (acc >= DT) {
         acc -= DT;
-        const inputs = {}; for (const p of players) inputs[p.id] = p.input;
-        step(w, inputs); events.push(...w.events);
-        // orders act once; a held upgrade key stays in the input, and sim.js spends one point per press of it
-        for (const p of players) { p.used = true; delete p.input.evolve; delete p.input.build; delete p.input.research; }
-        if (w.winner) { if ((over += DT) > REMATCH) deal(); else w.next = Math.ceil(REMATCH - over); } // the page counts it down
-        if (++ticks % 3 === 0 && players.size) {
-          const msg = JSON.stringify({w: {...w, events}}); events = [];
-          for (const p of players) p.send(msg);
+        for (const m of [...matches]) {
+          const w = m.w, inputs = {}; for (const p of m.players) inputs[p.id] = p.input;
+          step(w, inputs); m.events.push(...w.events);
+          // orders act once; a held upgrade key stays in the input, and sim.js spends one point per press of it
+          for (const p of m.players) { p.used = true; delete p.input.evolve; delete p.input.build; delete p.input.research; }
+          if (w.winner) {
+            if ((m.over += DT) > REMATCH) {
+              const to = late && matches.find((q) => q !== m && !q.w.winner && !along(q)); // captains from a finished match join one that has just begun
+              if (to) { for (const p of m.players) enter(to, p); drop(m); } else deal(m);
+              continue;
+            }
+            w.next = Math.ceil(REMATCH - m.over); // the page counts it down
+          }
+          if (++m.ticks % 3 === 0 && m.players.size) {
+            const msg = JSON.stringify({w: {...w, events: m.events}}); m.events = [];
+            for (const p of m.players) p.send(msg);
+          }
         }
       }
     },
