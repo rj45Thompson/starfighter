@@ -23,7 +23,8 @@ def screen(pg, tag, what, roots, buttons, panels):
     ok(bt and not low, f'{tag} {what}: buttons are 40 px or more {low[:4]}')
     pile = [(a['id'], b['id']) for i, a in enumerate(bt) for b in bt[i + 1:] if hit(a, b)]
     cut = [b['id'] for b in bt if b['clip']]
-    ok(not pile and not cut and all(b['l'] >= -1 and b['t'] >= -1 and b['r'] <= W + 1 and b['b'] <= H + 1 for b in bt), f'{tag} {what}: no button is piled on another, cut or off screen {pile[:3]} {cut[:3]}')
+    off = [(b['id'], round(b['l']), round(b['t']), round(b['r']), round(b['b'])) for b in bt if b['l'] < -1 or b['t'] < -1 or b['r'] > W + 1 or b['b'] > H + 1]
+    ok(not pile and not cut and not off, f'{tag} {what}: no button is piled on another, cut or off screen {pile[:3]} {cut[:3]} {off[:3]}')
     pn = pg.evaluate(BOXES, panels); thin = [p['id'] for p in pn if not p['solid']]
     ok(pn and not thin, f'{tag} {what}: the panels are solid {thin[:4]}')
 def ship_clear(pg, tag, what, sel):
