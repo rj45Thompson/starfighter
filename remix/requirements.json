@@ -781,6 +781,20 @@
    "state": "done",
    "red_at": "2026-12-15 05:20",
    "done_at": "2026-12-15 05:35"
+  },
+  {
+   "id": "sound-fallback",
+   "title": "Older Safari (no Ogg Opus before 18.4) still hears everything: every clip has an MP3 copy that decodes, chosen by canPlayType with a decode try-catch, a failed decode never throws or blocks, within the size budget",
+   "check": "node checks/sound-fallback.mjs && py checks/sound-fallback.py",
+   "state": "done",
+   "red_at": "2026-12-15 06:39",
+   "done_at": "2026-12-15 06:40"
+  },
+  {
+   "id": "sound-mapping",
+   "title": "Loosest sound mappings tidied from CC0 clips already on hand: shot is not a UI blip, win is a short jingle, countdown is a thump",
+   "check": "node checks/sound-mapping.mjs",
+   "state": "open"
   }
  ]
 }

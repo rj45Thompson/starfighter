@@ -23,7 +23,7 @@ const sfx = new Set(); for (const s of Object.values(SOUNDS)) for (const f of s.
 const total = [...files].reduce((n, f) => n + (existsSync(here('sound/' + f)) ? size(f) : 0), 0);
 ok(total <= 420e3, `all clips ${(total / 1e3).toFixed(0)} KB, budget 420 KB`);
 ok([...sfx].every((f) => !existsSync(here('sound/' + f)) || size(f) <= 45e3), 'no effect over 45 KB');
-const stray = existsSync(here('sound')) ? readdirSync(here('sound')).filter((f) => !files.has(f)) : [];
+const stray = existsSync(here('sound')) ? readdirSync(here('sound')).filter((f) => !files.has(f) && !(f.endsWith('.mp3') && files.has(f.replace(/\.mp3$/, '.ogg')))) : [];
 ok(!stray.length, `no unused file in sound/ ${stray.join(' ')}`);
 ok(Object.values(SOUNDS).every((s) => s.jitter > 0 && s.gain > 0), 'every sound has a pitch jitter');
 ok(Object.values(SOUNDS).filter((s) => (s.files || []).length > 1).length >= 5, 'five or more events have two or more clips');

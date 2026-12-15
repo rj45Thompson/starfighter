@@ -8,7 +8,7 @@ import {createArena, MAX_PLAYERS} from './server/arena.js';
 import {FILES as PICTURES, SCALE} from './art.js';
 
 const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript']};
-for (const f of readdirSync(new URL('./sound/', import.meta.url))) FILES['/sound/' + f] = ['sound/' + f, 'audio/ogg'];
+for (const f of readdirSync(new URL('./sound/', import.meta.url))) FILES['/sound/' + f] = ['sound/' + f, f.endsWith('.mp3') ? 'audio/mpeg' : 'audio/ogg'];
 FILES['/CREDITS'] = ['CREDITS', 'text/plain'];
 for (const set of Object.keys(SCALE)) for (const name of PICTURES) FILES[`/art/${set}/${name}.webp`] = [`art/${set}/${name}.webp`, 'image/webp'];
 

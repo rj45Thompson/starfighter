@@ -31,3 +31,6 @@ musicVictory.ogg | you win | Victory | celestialghost8 | CC0 | https://opengamea
 musicBattle.ogg | the music bed, a 16 s loop | Fast fight (looped) | xcvg | CC0 | https://opengameart.org/content/fast-fight-battle-music-looped
 
 Licences were read from each pack's own License.txt and from each OpenGameArt page (by the Tidewall build, 2026-11-09).
+
+Every .ogg also has a same-named .mp3 in sound/: the same clip, same licence and author, re-encoded (MP3, 40 kbps mono / 56 kbps stereo music) by tools/make-fallback.py
+for browsers that cannot play Ogg Opus (Safari before 18.4). The game plays one or the other, never both.
