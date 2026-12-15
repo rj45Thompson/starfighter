@@ -88,3 +88,4 @@
 - merge remix-net: Durable Object arena (server/), page takes its address; one conflict in index.html resolved; server/test.mjs passes.
 - last-life-warning: with no world left a standing warning says the next wreck puts you out; red then green. checks/all.sh now runs every check.
 - flyover-keeps-cargo: crossing a world keeps the cargo, paying starts after a second over it, with a filling ring; flyover and silent-events checks moved to the new delay.
+- claim-lost-told: you are told how many gems you lost when someone else claims the world; red then green.

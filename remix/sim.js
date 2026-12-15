@@ -224,6 +224,7 @@ function stepWorlds(w, dt) {
     if (p.owner && p.claim[s.id] === 1) say(w, 'threat', p, p.owner); // the owner hears that someone has started
     if (p.claim[s.id] >= price(p)) {
       say(w, 'claim', p, s.id);
+      for (const [id, n] of Object.entries(p.claim)) if (id !== s.id && n) w.events.push({k: 'lost', x: p.x, y: p.y, by: id, text: `${s.name || 'A captain'} claimed ${p.name}: the ${n} gems you paid are lost`});
       if (p.owner) w.events.push({k: 'lost', x: p.x, y: p.y, by: p.owner, text: `${s.name || 'A captain'} took ${p.name}`});
       take(p, s);
     }
