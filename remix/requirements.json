@@ -749,6 +749,22 @@
    "state": "done",
    "red_at": "2026-12-15 03:30",
    "done_at": "2026-12-15 03:30"
+  },
+  {
+   "id": "start-small-phones",
+   "title": "Start screen (bots off) fits at 740x360, 667x375, 568x320",
+   "check": "py checks/start-small.py",
+   "state": "done",
+   "red_at": "2026-12-15 04:37",
+   "done_at": "2026-12-15 04:37"
+  },
+  {
+   "id": "sound-levels",
+   "title": "Sounds: master gain + limiter, fade-in, no clipping when many play at once",
+   "check": "node checks/sound-levels.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 04:39",
+   "done_at": "2026-12-15 04:51"
   }
  ]
 }

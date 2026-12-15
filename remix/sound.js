@@ -1,7 +1,7 @@
 // Ember Reach sounds: every one is built from an oscillator or noise here; nothing is loaded.
 // recipe: [wave, start Hz, end Hz, seconds, loudness, notes (each a step up by this ratio)]
 export const SOUNDS = {
-  shot: ['square', 620, 240, .07, .05],
+  shot: ['square', 620, 240, .07, .08],
   break: ['noise', 900, 120, .22, .22],
   gem: ['sine', 880, 1320, .08, .12],
   point: ['triangle', 520, 520, .09, .16, [1, 1.25, 1.5]],
@@ -20,9 +20,10 @@ export const SOUNDS = {
   defeat: ['sawtooth', 196, 180, .34, .22, [1, .944, .794, .667]],
 };
 export function player() {
-  let ac = null, noise = null; const last = {};
+  let ac = null, noise = null, bus = null; const last = {};
   const out = {muted: false,
-    wake() { if (!ac) { ac = new AudioContext(); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state !== 'running') ac.resume(); },
+    wake() { if (!ac) { ac = new AudioContext(); const master = ac.createGain(), lim = ac.createDynamicsCompressor(); master.gain.setValueAtTime(.6, 0); lim.threshold.setValueAtTime(-10, 0); lim.ratio.setValueAtTime(12, 0); master.connect(lim); lim.connect(ac.destination); bus = master; // one master level and a limiter: many sounds at once do not clip
+      noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state !== 'running') ac.resume(); },
     play(k, near = 1) {
       const r = SOUNDS[k];
       if (!r || !ac || out.muted || near <= 0 || ac.currentTime - (last[k] || 0) < .05) return;
@@ -30,7 +31,7 @@ export function player() {
       const [wave, from, to, len, loud, notes = [1]] = r;
       notes.forEach((step, n) => {
         const t = ac.currentTime + n * len * .8, gain = ac.createGain();
-        gain.gain.setValueAtTime(loud * near, t); gain.gain.exponentialRampToValueAtTime(.001, t + len); gain.connect(ac.destination);
+        gain.gain.setValueAtTime(.0001, t); gain.gain.linearRampToValueAtTime(loud * near, t + .004); gain.gain.exponentialRampToValueAtTime(.001, t + len); gain.connect(bus);
         let src, freq;
         if (wave === 'noise') { src = ac.createBufferSource(); src.buffer = noise; const f = ac.createBiquadFilter(); f.type = 'lowpass'; freq = f.frequency; src.connect(f); f.connect(gain); }
         else { src = ac.createOscillator(); src.type = wave; freq = src.frequency; src.connect(gain); }
