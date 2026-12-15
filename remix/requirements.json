@@ -965,6 +965,14 @@
    "state": "done",
    "red_at": "2026-12-15 15:45",
    "done_at": "2026-12-15 15:46"
+  },
+  {
+   "id": "phone-zoom",
+   "title": "phone: close camera when nobody is near, eases out for ships and speed, edge arrows",
+   "check": "python checks/phone-zoom.py",
+   "state": "done",
+   "red_at": "2026-12-15 16:30",
+   "done_at": "2026-12-15 16:32"
   }
  ]
 }

@@ -123,14 +123,14 @@ const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.no
 let w = newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
 let me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
-window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
+window.game = {get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
 const stars = S.stars(260), dust = S.stars(46).map((d, i) => ({...d, z: 1.12 + (i % 4) * .14}));
 // the camera and the look: it follows with a little delay and looks where the ship is heading, pulls back a touch with speed, kicks on hits and mining,
 // flies in from the home world at the start and punches in when cargo comes home; engine flames, a soft bloom and foreground dust ride on top
 const fx = {
-  bloom: true, trails: [], off: {x: 0, y: 0}, shake: 0, punch: 0, speedK: 0, look: {x: 0, y: 0}, camT: null, intro: null, slow: 0, ms: 0, t0: 0, now: 0,
+  bloom: true, close: 0, trails: [], off: {x: 0, y: 0}, shake: 0, punch: 0, speedK: 0, look: {x: 0, y: 0}, camT: null, intro: null, slow: 0, ms: 0, t0: 0, now: 0,
   tick() { const t = performance.now() / 1000, dt = Math.min(.06, t - (fx.t0 || t)); fx.t0 = t; fx.now += dt; return dt; },
   kick(n) { fx.shake = Math.min(18, fx.shake + n); },
   start() { fx.intro = fx.now; },
@@ -139,6 +139,18 @@ const fx = {
     fx.speedK += (sp - fx.speedK) * (1 - Math.exp(-dt * 1.6)); fx.punch *= Math.exp(-dt * 5);
     const e = fx.intro === null ? 1 : Math.min(1, (fx.now - fx.intro) / 2.4), ease = 1 - Math.pow(1 - e, 3);
     return (1 - .04 * fx.speedK) * (1 + .3 * (1 - ease)) * (1 + fx.punch);
+  },
+  // on a phone the camera comes in close while nothing is going on, and backs out for ships, guns, speed and hits
+  closer(dt) {
+    if (Math.min(innerWidth, innerHeight) >= 520) return 1;
+    let d = 1e9; const look = (o) => d = Math.min(d, S.dist(me, o));
+    for (const s of w.ships) if (s.id !== me.id && s.hp > 0 && !s.out) look(s);
+    for (const q of w.drones) if (q.by !== me.id) look(q);
+    for (const b of w.shots) if (b.by !== me.id) look(b);
+    const e = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const want = me.calm < 1.5 || (fx.intro !== null && fx.now - fx.intro < 2.4) ? 0 : e(400, 720, d) * (1 - e(250, 390, Math.hypot(me.vx, me.vy)));
+    fx.close += (want - fx.close) * (1 - Math.exp(-dt * (want < fx.close ? 2.8 : 1.3)));
+    return 1 + .7 * fx.close;
   },
   focus(dt) {
     fx.dt = dt; const s = me, e = fx.intro === null ? 1 : Math.min(1, (fx.now - fx.intro) / 2.4), ease = 1 - Math.pow(1 - e, 3);
@@ -188,7 +200,7 @@ function drawDust() {
 }
 const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; e.lastElementChild.textContent = text; };
 
-let cam = null, vw = 0, vh = 0, zoom = 1;
+let cam = null, vw = 0, vh = 0, zoom = 1, base = 1;
 // screen place of a world point, taking the short way round the wrapping arena
 const at = (o) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); return [vw / 2 + dx, vh / 2 + dy]; };
 const seen = (x, y, r) => x > -r && y > -r && x < vw + r && y < vh + r;
@@ -205,8 +217,8 @@ function rockShape(o) {
 function draw() {
   const t00 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1);
   // never so wide a view that fresh rocks would appear on it
-  zoom = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
-  const dt = fx.tick(); zoom *= fx.zoomK(); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, fx.focus(dt));
+  base = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
+  const dt = fx.tick(); zoom = base * fx.closer(dt) * fx.zoomK(); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, fx.focus(dt));
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr * zoom, 0, 0, dpr * zoom, fx.off.x * dpr, fx.off.y * dpr); g.fillStyle = '#05060f'; g.fillRect(-40, -40, vw + 80, vh + 80);
   art.drawBackdrop(g, cam, vw, vh);
@@ -254,7 +266,7 @@ function drawBursts() {
 }
 // the whole arena, top right, centred on you
 function radar() {
-  const R = Math.min(120, vh * .24) * Math.min(1, zoom) / zoom, k = R / W, // no wider on screen than the buttons under it allow
+  const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base) / zoom, k = R / W, // no wider on screen than the buttons under it allow
     ox = vw - R - 8, oy = 8;
   g.fillStyle = 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
   const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
@@ -270,6 +282,17 @@ function arrows() {
   const left = Math.max(30, cards.height ? cards.right + 24 : 0) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
   // south: just above the bottom panel, and never closer than 110 px under the ship
   const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, $('hud').getBoundingClientRect().top - 22)) / zoom;
+  game.edges = [];
+  const edge = (dx, dy) => Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1);
+  // ships and guard ships that are coming but not on the screen yet
+  const out = (o, kind, size) => {
+    const [x, y] = at(o), dx = x - cx, dy = y - cy; if (seen(x, y, -6) || Math.hypot(dx, dy) > 900) return;
+    const k = edge(dx, dy), [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 14), n = size / zoom;
+    poly(ax / zoom, ay / zoom, [[n, 0], [-.6 * n, .75 * n], [-.2 * n, 0], [-.6 * n, -.75 * n]], colour(o.by || o.id), Math.atan2(dy, dx), 'rgba(255,255,255,.85)');
+    game.edges.push({kind, x: ax, y: ay});
+  };
+  for (const s of w.ships) if (s.id !== me.id && s.hp > 0 && !s.out) out(s, 'ship', 12);
+  for (const d of w.drones) if (d.by !== me.id) out(d, 'drone', 8);
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
@@ -481,7 +504,7 @@ const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b
 const narrow = () => innerWidth <= 500; // a phone held upright
 // the top of the screen is shared: the clock, warnings and the wreck note keep between the cards and the radar
 function stackTop() {
-  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, vh * .24) * Math.min(1, zoom) + 16, innerWidth - $('mute').getBoundingClientRect().left + 6); // the wider of radar and buttons
+  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, innerHeight / base * .24) * Math.min(1, base) + 16, innerWidth - $('mute').getBoundingClientRect().left + 6); // the wider of radar and buttons
   $('note').style.top = narrow() ? Math.max(250, ...[...$('colonies').children].map((b) => Math.min(b.getBoundingClientRect().bottom, $('colonies').getBoundingClientRect().bottom) + 8)) + 'px' : ''; // upright phone: under the cards, not over them
   for (const e of [a, $('clock'), $('note')]) { e.style.left = cards ? cards + 6 + 'px' : ''; e.style.right = cards ? radar + 'px' : ''; }
 }
