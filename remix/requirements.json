@@ -989,6 +989,14 @@
    "state": "done",
    "red_at": "2026-12-15 16:44",
    "done_at": "2026-12-15 16:45"
+  },
+  {
+   "id": "back-clear",
+   "title": "the BACK button from fit.js sits on nothing: title, world and research cards",
+   "check": "python checks/back-clear.py",
+   "state": "done",
+   "red_at": "2026-12-15 17:36",
+   "done_at": "2026-12-15 17:37"
   }
  ]
 }
