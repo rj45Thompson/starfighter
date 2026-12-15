@@ -5,7 +5,7 @@ for tag, pg in pages(['phone', 'desk'], play=False):
     ok(all(k in t for k in ('shield', 'energy', 'speed', 'turn', 'damage', 'fire rate')), f'{tag}: names the six upgrades')
     ok('start with a home world' in t, f'{tag}: says you start with a home world')
     ok('rivals want it' in t, f'{tag}: says rivals want it')
-    ok('cinder 1' in t and 'mark' in t, f'{tag}: says what Cinder 1 and a mark are')
+    ok('rustbucket 1' in t and 'mark' in t, f'{tag}: says what Rustbucket 1 and a mark are')
     ok('wreck' in t and 'cargo' in t and 'keeps' in t, f'{tag}: says what a wreck keeps')
     b = pg.evaluate("Math.max(...['help','play','online'].map(i=>document.getElementById(i).getBoundingClientRect().bottom))")
     ok(pg.is_visible('#play') and pg.is_visible('#online') and b <= pg.viewport_size['height'], f'{tag}: all of it and PLAY are on the screen ({b:.0f})')

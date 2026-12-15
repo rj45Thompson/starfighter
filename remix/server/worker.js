@@ -1,4 +1,4 @@
-// Ember Reach shared arena on Cloudflare: one Durable Object per arena runs sim.js; /play is the public arena,
+// Broke Astro Miner Simulator shared arena on Cloudflare: one Durable Object per arena runs sim.js; /play is the public arena,
 // /play?room=CODE a private one. Same messages as server.mjs.
 import {createArena} from './arena.js';
 
@@ -11,7 +11,7 @@ export default {
     const u = new URL(req.url);
     if (u.pathname === '/health') return new Response('ok');
     const room = u.searchParams.get('room') || 'arena';
-    if (u.pathname !== '/play' || !/^([A-Z0-9]{3,8}|arena)$/.test(room)) return new Response('Ember Reach arena server', {status: 404});
+    if (u.pathname !== '/play' || !/^([A-Z0-9]{3,8}|arena)$/.test(room)) return new Response('Broke Astro Miner Simulator arena server', {status: 404});
     if (!ORIGINS.some((r) => r.test(req.headers.get('Origin') || ''))) return new Response('forbidden origin', {status: 403});
     if (req.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', {status: 426});
     return env.ARENAS.get(env.ARENAS.idFromName(room)).fetch(req);

@@ -1,4 +1,4 @@
-// Ember Reach shared arena: the same sim.js as solo play, run here; players send controls and receive the world.
+// Broke Astro Miner Simulator shared arena: the same sim.js as solo play, run here; players send controls and receive the world.
 // Local by default (127.0.0.1). `node server.mjs` then open http://127.0.0.1:8787/?online=1 in two windows.
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
@@ -64,5 +64,5 @@ export function serve({port = 8787, host = '127.0.0.1', bots = 3, seed = Date.no
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const srv = await serve({port: +process.env.PORT || 8787, host: process.env.HOST || '127.0.0.1'});
-  console.log(`Ember Reach shared arena: http://127.0.0.1:${srv.port}/?online=1`);
+  console.log(`Broke Astro Miner Simulator shared arena: http://127.0.0.1:${srv.port}/?online=1`);
 }

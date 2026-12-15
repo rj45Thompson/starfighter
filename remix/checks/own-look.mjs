@@ -5,7 +5,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
 const dir = new URL('../', import.meta.url), read = (f) => readFileSync(new URL(f, dir), 'utf8');
 const files = ['index.html', 'sim.js', 'sound.js'].filter((f) => existsSync(new URL(f, dir))), all = files.filter((f) => f !== 'sound.js').map(read).join('\n'); // sound.js names the recorded clips in sound/, credited in CREDITS (own check: sound-recorded)
 ok(files.includes('sound.js'), 'there are sounds of our own');
-ok(/<title>Ember Reach<\/title>/.test(read('index.html')), 'the game has its own name in the title');
+ok(/<title>Broke Astro Miner Simulator<\/title>/.test(read('index.html')), 'the game has its own name in the title');
 const borrowed = all.match(/starblast|master of orion|orion|neuronality|egosoft|star ?fighter|asteroids\.io/gi);
 ok(!borrowed, 'no other game is named in what ships' + (borrowed ? ': ' + [...new Set(borrowed)].join() : ''));
 ok(!/\.(png|jpe?g|gif|webp|mp3|ogg|wav|glb|obj|woff2?)\b|https?:\/\//i.test(all), 'the page and rules name no asset files or outside links (pictures: art.js and art/, CC0, credited in ART.md)');

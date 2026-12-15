@@ -9,7 +9,7 @@ const join = () => new Promise((res, rej) => {
   ws.onerror = () => rej(new Error('no socket'));
 });
 const page = await fetch(`http://${base}/`).then((r) => r.text());
-ok(/<title>Ember Reach<\/title>/.test(page), 'the server hands out the game page');
+ok(/<title>Broke Astro Miner Simulator<\/title>/.test(page), 'the server hands out the game page');
 ok((await fetch(`http://${base}/server.mjs`)).status === 404 && (await fetch(`http://${base}/..%2fLOOP.md`)).status === 404, 'and nothing else');
 const a = await join(), b = await join(); await wait(200);
 const ship = (c, id) => c.w.ships.find((s) => s.id === id);

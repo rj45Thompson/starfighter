@@ -9,7 +9,7 @@ for tag, pg in pages(['desk']):
     order('world'); pg.wait_for_selector('#colonies button', timeout=20000)
     built = []
     for _ in range(3):
-        pg.wait_for_timeout(400); pg.click('#colonies button:has-text("Harrow")'); pg.wait_for_timeout(400); built.append(pg.evaluate("game.w.worlds[0].build"))
+        pg.wait_for_timeout(400); pg.click('#colonies button:has-text("Overdraft")'); pg.wait_for_timeout(400); built.append(pg.evaluate("game.w.worlds[0].build"))
     ok(len(set(built)) == 3, f'three taps choose three projects: {built}')
     ok('now builds' in pg.inner_text('#alert'), 'the tap is answered')
     order('end'); pg.wait_for_function("game.w.t < 2", timeout=40000); pg.wait_for_timeout(300)

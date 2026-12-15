@@ -1,4 +1,4 @@
-# Ember Reach art
+# Broke Astro Miner Simulator art
 
 The pictures in `art/` are top-down sprites rendered (three.js, orthographic camera, supersampled) from free community
 models on Meshy. Every model below is marked **CC0 1.0** on its page (checked 2026-12-14). No model was generated, no credits

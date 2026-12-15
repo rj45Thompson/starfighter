@@ -7,8 +7,8 @@ CUT = """()=>[...document.querySelectorAll('#colonies button')].filter(e=>{const
 for tag, pg in pages(['phone', 'desk']):
     pg.evaluate(SETUP); pg.wait_for_function("document.querySelectorAll('#colonies button').length >= 9", timeout=20000)
     cut = pg.evaluate(CUT); ok(not cut, f'{tag}: no card is cut {cut[:3]}')
-    lab = pg.inner_text('#colonies button:first-child'); ok('Dense lattice' in lab and 'a third more shield' in lab, f'{tag}: the research card says what it studies and why: {lab!r}')
-    card = pg.inner_text('#colonies button:nth-child(2)'); ok('Harrow' in card and 'Foundry' in card and '%' in card, f'{tag}: a world card names world, project and progress: {card!r}')
+    lab = pg.inner_text('#colonies button:first-child'); ok('Duct-tape shields' in lab and 'a third more shield' in lab, f'{tag}: the research card says what it studies and why: {lab!r}')
+    card = pg.inner_text('#colonies button:nth-child(2)'); ok('Overdraft' in card and 'Sweatshop' in card and '%' in card, f'{tag}: a world card names world, project and progress: {card!r}')
     pg.click('#colonies button:nth-child(2)'); pg.wait_for_timeout(200)
-    news = pg.inner_text('#alert'); ok('now builds Battery' in news and 'fires on strangers' in news and 'industry' in news, f'{tag}: a tap says what was chosen: {news!r}')
+    news = pg.inner_text('#alert'); ok('now builds Cranky gun' in news and 'fires on strangers' in news and 'industry' in news, f'{tag}: a tap says what was chosen: {news!r}')
 done()

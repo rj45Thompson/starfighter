@@ -17,6 +17,6 @@ for tag, pg in pages(['phone', 'desk'], play=False):
     r = pg.query_selector('#retry')
     if r:
         pg.evaluate("window.__r = 1"); r.click(); pg.wait_for_timeout(900)
-        ok(pg.evaluate("window.__r") is None and 'Joining' in pg.inner_text('#note'), f'{tag}: RETRY reconnects (page reloaded, joining again)')
+        ok(pg.evaluate("window.__r") is None and 'Finding' in pg.inner_text('#note'), f'{tag}: RETRY reconnects (page reloaded, joining again)')
 srv.stdin.close(); srv.wait(timeout=10)
 done()

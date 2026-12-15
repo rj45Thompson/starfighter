@@ -861,6 +861,14 @@
    "state": "done",
    "red_at": "2026-12-15 12:50",
    "done_at": "2026-12-15 12:51"
+  },
+  {
+   "id": "rename-funny",
+   "title": "The game is Broke Astro Miner Simulator; every player-facing line is in a dry, funny, short voice (names, messages, planets, upgrades)",
+   "check": "node checks/name-voice.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 13:24",
+   "done_at": "2026-12-15 13:24"
   }
  ]
 }

@@ -1,18 +1,18 @@
-// Ember Reach rules: pure and seeded (no DOM, no drawing), so every requirement is measured headless and the server can run the same file.
+// Broke Astro Miner Simulator rules: pure and seeded (no DOM, no drawing), so every requirement is measured headless and the server can run the same file.
 export const W = 2400, H = 2400, DT = 1 / 60;
 export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 45, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
 // ship classes: a gun is [sideways offset, angle, damage share, bolt speed]; one volley costs `cost` energy
 export const CLASSES = {
-  cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, half: 17, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, hold: BAR, about: 'one bolt', guns: [[0, 0, 1, 520]],
+  cinder: {name: 'Rustbucket', tier: 1, hull: 60, r: 12, half: 17, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, hold: BAR, about: 'one bolt', guns: [[0, 0, 1, 520]],
     shape: [[16, 0], [-12, 10], [-6, 0], [-12, -10]]},
-  kite: {name: 'Kite', tier: 2, hull: 95, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: .97, hold: 6, about: 'quick, twin bolts', guns: [[-8, 0, .85, 580], [8, 0, .85, 580]],
+  kite: {name: 'Skimmer', tier: 2, hull: 95, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: .97, hold: 6, about: 'quick, twin bolts', guns: [[-8, 0, .85, 580], [8, 0, .85, 580]],
     shape: [[20, 0], [2, 5], [-8, 18], [-14, 15], [-8, 3], [-14, 0], [-8, -3], [-14, -15], [-8, -18], [2, -5]]},
-  maul: {name: 'Maul', tier: 2, hull: 135, r: 17, half: 28, pace: .98, cost: 14, next: ['bastion'], regen: 54, drill: 1, hold: 6, about: 'tough, one heavy slug', guns: [[0, 0, 1.8, 430]],
+  maul: {name: 'Bruiser', tier: 2, hull: 135, r: 17, half: 28, pace: .98, cost: 14, next: ['bastion'], regen: 54, drill: 1, hold: 6, about: 'tough, one heavy slug', guns: [[0, 0, 1.8, 430]],
     shape: [[14, 6], [18, 11], [-2, 14], [-16, 11], [-12, 0], [-16, -11], [-2, -14], [18, -11], [14, -6]]},
-  heron: {name: 'Heron', tier: 3, hull: 150, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 44, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
+  heron: {name: 'Gunfan', tier: 3, hull: 150, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 44, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
     shape: [[26, 0], [6, 4], [2, 22], [-6, 24], [-6, 6], [-18, 9], [-13, 0], [-18, -9], [-6, -6], [-6, -24], [2, -22], [6, -4]]},
-  bastion: {name: 'Bastion', tier: 3, hull: 175, r: 22, half: 38, pace: .95, cost: 22, next: [], regen: 85, drill: 2.2, hold: 44, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
+  bastion: {name: 'Tin fortress', tier: 3, hull: 175, r: 22, half: 38, pace: .95, cost: 22, next: [], regen: 85, drill: 2.2, hold: 44, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
     shape: [[20, 8], [20, 16], [-4, 22], [-20, 16], [-24, 0], [-20, -16], [-4, -22], [20, -16], [20, -8], [6, 0]]},
 };
 export const cap = (s) => CLASSES[s.cls].tier + 1;
@@ -23,13 +23,13 @@ export function evolve(w, s, id) {
 }
 // technologies are a captain's for good: they survive refits and wrecks
 export const TECH = {
-  lodestone: {name: 'Lodestone coils', about: 'gems are pulled from further off', cost: 25, needs: []},
-  lattice: {name: 'Dense lattice', about: 'a third more shield', cost: 35, needs: []},
-  terraces: {name: 'Terrace gardens', about: 'your worlds hold two more people', cost: 35, needs: []},
-  longburn: {name: 'Long-burn drive', about: 'more thrust', cost: 50, needs: ['lodestone']},
-  coldcells: {name: 'Cold cells', about: 'shots cost a quarter less energy', cost: 60, needs: ['lattice']},
-  quickforge: {name: 'Quickforge', about: 'your worlds work a third faster', cost: 60, needs: ['terraces']},
-  charter: {name: 'Free-port charter', about: 'your worlds are dearer to take', cost: 80, needs: ['terraces', 'lattice']},
+  lodestone: {name: 'Magnet gloves', about: 'gems are pulled from further off', cost: 25, needs: []},
+  lattice: {name: 'Duct-tape shields', about: 'a third more shield', cost: 35, needs: []},
+  terraces: {name: 'Bunk beds', about: 'your worlds hold two more people', cost: 35, needs: []},
+  longburn: {name: 'Questionable fuel', about: 'more thrust', cost: 50, needs: ['lodestone']},
+  coldcells: {name: 'Thrift batteries', about: 'shots cost a quarter less energy', cost: 60, needs: ['lattice']},
+  quickforge: {name: 'Unpaid overtime', about: 'your worlds work a third faster', cost: 60, needs: ['terraces']},
+  charter: {name: 'Fine print', about: 'your worlds are dearer to take', cost: 80, needs: ['terraces', 'lattice']},
 };
 const has = (o, k) => !!o.tech && o.tech.includes(k);
 export const magnet = (s) => MAGNET * (has(s, 'lodestone') ? 1.6 : 1);
@@ -76,8 +76,8 @@ export const dist = (a, b) => Math.hypot(...delta(a.x, a.y, b.x, b.y));
 export const toughness = (o) => o.r * .45;
 function newRock(w, x, y) { return {x, y, r: 16 + rnd(w) * 34, vx: (rnd(w) - .5) * 30, vy: (rnd(w) - .5) * 30}; }
 export const CLAIM = 20, REACH = 16; // you unload by flying over the world, not by passing near it
-const EXTRA = ['Tolly', 'Brisk', 'Wend', 'Corra', 'Ibsen', 'Fallow', 'Marl', 'Oxley', 'Pitch', 'Rue', 'Skerry', 'Tamber'];
-const WORLDS = ['Harrow', 'Pellin', 'Sable', 'Ostra', 'Mirel', 'Quenby', 'Dunmere'];
+const EXTRA = ['Couch', 'Garage', 'Van', 'Tent', 'Attic', 'Shed', 'Cardboard Box', 'Sofa Bed', 'Car Park', 'Storage Unit', 'Lean-To', 'Bus Stop'];
+const WORLDS = ['Overdraft', 'Pawnshop', 'Mildew', 'Sunk Cost', 'Gristle', 'Dead End', 'Escrow'];
 // worlds are dealt well apart and clear of the middle, where new captains start
 function dealWorlds(w) {
   const out = [];
@@ -92,10 +92,10 @@ export const need = (w, s, p) => Math.ceil(price(p) * (s.bot && w.gentle ? GENTL
 export const GENTLE_CLAIM = 1.6, GENTLE_HOLD = 2;
 export const price = (p) => CLAIM + 4 * Math.floor(p.pop) + (has(p, 'charter') ? 10 : 0);
 export const BUILDS = {
-  foundry: {name: 'Foundry', cost: 30, about: 'more industry'},
-  battery: {name: 'Battery', cost: 40, about: 'fires on strangers'},
-  lab: {name: 'Lab', cost: 45, about: 'research'},
-  yard: {name: 'Shipyard', cost: 40, about: 'a guard ship'},
+  foundry: {name: 'Sweatshop', cost: 30, about: 'more industry'},
+  battery: {name: 'Cranky gun', cost: 40, about: 'fires on strangers'},
+  lab: {name: 'Garage lab', cost: 45, about: 'research'},
+  yard: {name: 'Dockyard', cost: 40, about: 'a guard ship'},
 };
 export const MAX_LEVEL = 3;
 const full = (p) => Object.keys(BUILDS).every((k) => (p.levels[k] || 0) >= MAX_LEVEL);
@@ -118,7 +118,7 @@ function claimHome(w, s) {
   // a small home world of its own, away from every other world and ship (the seven big worlds are still all there to be claimed)
   let best = null, far = -1;
   for (let k = 0; k < 60; k++) { const c = {x: rnd(w) * W, y: rnd(w) * H}, d = Math.min(...w.worlds.map((p) => dist(p, c)), ...w.ships.map((q) => dist(q, c) * .8)); if (d > far) { far = d; best = c; } }
-  const n = w.worlds.length, p = {id: 'w' + n, name: 'Camp ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
+  const n = w.worlds.length, p = {id: 'w' + n, name: 'Crashpad ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
   w.worlds.push(p); s.founded = true; s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
 }
 function beside(w, s, p) { // a spot just off the world, clear of rocks
@@ -259,7 +259,7 @@ function wreck(w, s, dt) {
 // what the wrecked captain is told
 export function deathNote(w, s) {
   const by = s.lastBy && w.ships.find((q) => q.id === s.lastBy);
-  return by ? `Ship destroyed by ${by.name || 'another captain'}` : 'Ship destroyed on the rocks';
+  return by ? `${by.name || 'Another captain'} blew up your ship. Rude.` : 'You flew into a rock. The rock is fine.';
 }
 // a spot away from everyone else (the best of a few throws)
 export function place(w, s) {
@@ -341,8 +341,8 @@ export function nextBuild(p) {
 // what a captain should be warned about now: others paying toward one of its worlds
 export function alerts(w, me) {
   const out = [], s = w.ships.find((q) => q.id === me);
-  if (s?.founded && !s.out && !w.winner && !w.worlds.some((p) => p.owner === me)) out.push('No world left: if your ship is destroyed you are out');
-  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} is claiming ${p.name} ${n}/${price(p)}`);
+  if (s?.founded && !s.out && !w.winner && !w.worlds.some((p) => p.owner === me)) out.push('No world left. One more wreck and you are out.');
+  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} claims ${p.name} ${n}/${price(p)}`);
   return out;
 }
 // the worlds to go to now: yours that others are paying for, the nearest one of a rival who is counting down to the win,
@@ -364,7 +364,7 @@ export function wanted(w, me) {
 }
 // the line under a world: what it costs you before you have paid anything
 export function worldNote(p, me) {
-  if (p.owner === me) return p.home === me ? 'your base: hover to unload' : '';
+  if (p.owner === me) return p.home === me ? 'your home: hover to cash in' : '';
   const paid = p.claim[me] || 0;
   return paid ? `${paid}/${price(p)} gems paid` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}`;
 }

@@ -1,4 +1,4 @@
-// Ember Reach pictures: sprites rendered top-down from CC0 Meshy models (see ART.md). Drawing only, no rules.
+// Broke Astro Miner Simulator pictures: sprites rendered top-down from CC0 Meshy models (see ART.md). Drawing only, no rules.
 // Every draw* takes the game object and screen place opts {x, y, colour}; it returns false while the pictures
 // are not there (still loading, or failed), so the caller can fall back to its own plain shapes.
 

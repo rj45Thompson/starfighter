@@ -1,4 +1,4 @@
-// Ember Reach sounds: recorded clips in sound/ (CC0, credits in CREDITS), none generated. Each event has one or more clips; one is
+// Broke Astro Miner Simulator sounds: recorded clips in sound/ (CC0, credits in CREDITS), none generated. Each event has one or more clips; one is
 // picked at random (never the same twice in a row) and played at a slightly random pitch so nothing repeats identically.
 // gain: loudness before the master level; jitter: how far the pitch may move, as a fraction (0.1 = 10 %).
 export const SOUNDS = {
