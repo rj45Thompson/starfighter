@@ -346,7 +346,7 @@ export function nextBuild(p) {
 export function alerts(w, me) {
   const out = [], s = w.ships.find((q) => q.id === me);
   if (s?.founded && !s.out && !w.winner && !w.worlds.some((p) => p.owner === me)) out.push('No world left. One more wreck and you are out.');
-  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} claims ${p.name} ${n}/${price(p)}`);
+  for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} claims ${p.name} ${n}/${need(w, w.ships.find((q) => q.id === id) || {}, p)}`);
   return out;
 }
 // the worlds to go to now: yours that others are paying for, the nearest one of a rival who is counting down to the win,

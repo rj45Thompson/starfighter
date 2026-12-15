@@ -933,6 +933,14 @@
    "state": "done",
    "red_at": "2026-12-15 15:44",
    "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "alert-bot-price",
+   "title": "claim warning counts to what the captain must pay",
+   "check": "node checks/alert-bot-price.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
   }
  ]
 }

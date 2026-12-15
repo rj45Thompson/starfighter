@@ -128,3 +128,4 @@
 - spawn-above follow-up: the new start side applied to computer captains too and pushed clock-share to 9 of 44; it is now the player's ship only, clock-share green again.
 - guard-keeps-grace (late-game review): a shot from your Cranky gun or a guard ship that hit a camper counted as your shot and ended your respawn or join protection at once; only your own shots do now; red then green.
 - lead-steady (late-game review, 4+ worlds): with two captains on four worlds the countdown went to whichever owned the earlier world in the list and restarted at 2:00, so a leader 20 s from winning lost it; the leader keeps it while they hold four; red then green.
+- alert-bot-price (late-game review): solo captains pay 1.6x for a world, but the warning counted to the listed price and read 'BOT Vesk claims Crashpad 1 43/28'; it counts to their real price; red then green.
