@@ -531,7 +531,9 @@
    "id": "hurt-shows",
    "title": "Being hit shows on screen, hull hits more than shield, and a low hull keeps warning",
    "check": "py checks/hurt-shows.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 18:47",
+   "done_at": "2026-12-14 18:48"
   },
   {
    "id": "first-world-pointer",

@@ -70,3 +70,4 @@
 - wreck-check-steady: the check failed on a loaded machine because the bot and guard ship flew off their spots before being destroyed; they are now placed and destroyed in one call, and it waits on game time. Reproduced with 8x slower waits (checks/wreck-steady.py), red then green; still fails with no burst or a lingering one.
 - top-messages: the clock, warnings and news keep between the world cards and the radar, and the how-to and refit buttons move down under them. red then green at both sizes, screenshot checked.
 - phone-portrait: at 390x844 the panel sits above the stick and FIRE with whole words, the view is wider, and clock, warnings, radar and buttons sit in rows. red then green, screenshots checked.
+- hurt-shows: a shield hit flashes blue, a hull hit flashes red and stronger, and a hull under a third keeps a soft red edge. red then green at both sizes, screenshot checked.

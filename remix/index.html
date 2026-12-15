@@ -3,6 +3,7 @@
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;font:600 13px system-ui,sans-serif;color:#dfe6ff;user-select:none}
 canvas{display:block}
+#hit{position:fixed;inset:0;pointer-events:none;opacity:0}
 #stick,#knob{position:fixed;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
 #stick{width:110px;height:110px;border:2px solid rgba(160,180,255,.45);background:rgba(60,80,160,.15)}
 #knob{width:46px;height:46px;background:rgba(160,190,255,.55)}
@@ -49,7 +50,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
 @media (max-width:500px){#hud{width:calc(100vw - 16px);bottom:158px}#tag{font-size:11px}#clock{top:24px;right:92px}#alert{top:92px;right:80px}#mute{top:94px}#pause{top:138px}#colonies{top:188px}#help{left:8px;transform:none;top:90px;width:calc(100vw - 108px);font-size:11px;line-height:1.3}#stats button{padding-left:0;padding-right:0}}
 </style></head>
-<body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
+<body><canvas id="c"></canvas><div id="hit"></div><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><div id="menu"><h2>Paused</h2><p></p><div><button id="resume">Resume</button><button id="restart">Restart</button></div></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="prompt"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
 <script type="module">
 import * as S from './sim.js';
@@ -248,7 +249,18 @@ function hud() {
   }
   // on a phone the upgrade buttons take room only while there is something to pick
   $('stats').style.display = (innerHeight < 460 || narrow()) && !me.points ? 'none' : '';
-  stackTop();
+  stackTop(); danger(v);
+}
+// being hit shows at the screen's edge: blue while the shield takes it, red when the hull does; a low hull stays red
+let was = {hp: 0, shield: 0, at: -9, peak: 0, colour: ''};
+function danger(v) {
+  const hull = me.hp < was.hp - .01, soak = me.shield < was.shield - .5, age = w.t - was.at;
+  if (hull || soak && !(age < .5 && was.peak === 1)) Object.assign(was, {at: w.t, peak: hull ? 1 : .6, colour: hull ? '255,60,40' : '70,170,255'});
+  was.hp = me.hp; was.shield = me.shield;
+  const flash = was.peak * Math.max(0, 1 - (w.t - was.at) / .5), low = me.hp > 0 && me.hp < v.hullMax * .35 ? .32 + .1 * Math.sin(w.t * 5) : 0;
+  const e = $('hit'), colour = low > flash ? '255,60,40' : was.colour;
+  if (colour && e.dataset.c !== colour) { e.dataset.c = colour; e.style.backgroundImage = `radial-gradient(ellipse at center, transparent 62%, rgba(${colour}, .75) 100%)`; }
+  e.style.opacity = +Math.max(flash, low).toFixed(2);
 }
 // the right-hand edge of the widest card: on a phone the cards are wider than their column
 const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b.getBoundingClientRect().right));
