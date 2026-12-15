@@ -693,6 +693,21 @@
    "state": "done",
    "red_at": "2026-12-14 23:32",
    "done_at": "2026-12-14 23:45"
+  },
+  {
+   "id": "online-join",
+   "title": "Online newcomer: Joining pill while connecting, controls hint once in, solo button when the connection dies",
+   "check": "py checks/online-join.py",
+   "state": "done",
+   "red_at": "2026-12-15 00:09",
+   "done_at": "2026-12-15 00:11"
+  },
+  {
+   "id": "start-buttons",
+   "title": "PLAY and PLAY ONLINE same size on the start screen",
+   "check": "py checks/start-buttons.py",
+   "state": "red",
+   "red_at": "2026-12-15 00:25"
   }
  ]
 }

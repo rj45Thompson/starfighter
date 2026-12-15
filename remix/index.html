@@ -48,6 +48,8 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #note{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none}
 #note .pill{border-radius:16px;padding:10px 20px;font-size:20px;font-weight:900;color:#ffb199;border-color:#c4563c}
 #note small{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+#start .big{min-width:220px}
+body.wait #hud{visibility:hidden}#note #solo{pointer-events:auto;margin-top:8px;min-height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:900;background:var(--panel);border:1px solid var(--line)}
 #colonies{position:fixed;left:8px;top:28px;width:214px;display:grid;grid-template-columns:100%;gap:3px}
 #colonies button{display:flex;align-items:center;gap:6px;text-align:left;padding:3px 7px 3px 4px;border-radius:10px;font-size:14px;font-weight:800;line-height:16px;min-height:40px;box-sizing:border-box;min-width:0}
 #colonies button img{width:30px;height:30px;flex:none}
@@ -452,15 +454,17 @@ const ARENA = 'wss://ember-reach-arena.tami-play.workers.dev';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const arenaUrl = () => ((LOCAL ? q.get('server') : ARENA) || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`) + '/play' + (q.has('room') ? '?room=' + encodeURIComponent(q.get('room').toUpperCase()) : '');
 let net = null;
+if (q.has('online')) document.body.classList.add('wait');
+$('note').addEventListener('click', (e) => { if (e.target.id === 'solo') location.search = ''; });
 if (q.has('online')) {
   const ws = new WebSocket(arenaUrl()); let id = null;
   net = {ws, joined: false};
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.id) id = m.id;
-    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; net.joined = true; net.ahead = 0; sounds(); } }
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) net.hint = performance.now() + 7000; net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
-  ws.onclose = () => { net.lost = true; };
+  ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
   setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
 }
 // the server sends the world 20 times a second; between messages everything is carried on the way it was going
@@ -478,7 +482,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost) html($('note'), '<span class="pill">Connection lost<small>Reload to try again.</small></span>'); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer.</small><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Joining the arena...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots. Gems pay for worlds.</span>'); return; }
   requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();

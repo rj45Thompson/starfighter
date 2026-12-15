@@ -96,3 +96,5 @@
 - new-match-calm (review finding): the red hit edge is cleared when the clock goes back (shared arena rematch). red then green.
 - clock-share (review finding): the play-test seeds (1-24 with a captain in the player seat, 200-219) are now a check: 5 of 44 matches end on the clock (10 before settling), 4 to 6 of 40 on three other seed sets. red on the old rules, then green.
 - online-host: deployed by RJ (worker address in index.html); merged main for the PLAY ONLINE button; marked done.
+- online-join (play-test finding, phone + two pages on the live arena): 'Joining the arena...' pill and hidden empty gauges while connecting, controls hint for 7 s once in, PLAY SOLO button when the connection dies; red then green, all 85 checks pass.
+- start-buttons (play-test finding): PLAY and PLAY ONLINE same width (PLAY ONLINE was wider). Live arena checked via two private-room test pages: both joined, moved, saw each other; no page errors.
