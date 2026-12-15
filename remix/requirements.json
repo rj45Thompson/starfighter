@@ -893,6 +893,14 @@
    "state": "done",
    "red_at": "2026-12-15 14:39",
    "done_at": "2026-12-15 14:39"
+  },
+  {
+   "id": "tap-sizes",
+   "title": "SOUND and MENU 44 px tall, credits link a real tap area",
+   "check": "python checks/tap-sizes.py",
+   "state": "done",
+   "red_at": "2026-12-15 14:41",
+   "done_at": "2026-12-15 14:41"
   }
  ]
 }
