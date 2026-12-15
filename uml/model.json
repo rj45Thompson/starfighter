@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-11T03:29:06",
+ "generated": "2026-12-14T17:29:02",
  "modules": [
   {
    "file": "acquire.js",
@@ -1646,7 +1646,7 @@
   },
   {
    "file": "panels.js",
-   "lines": 758,
+   "lines": 759,
    "classes": [
     {
      "name": "PANELS",
