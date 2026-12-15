@@ -78,3 +78,4 @@
 - cards-stay: a new world card was added below the guard ship button, moving it under the finger; it now stays last. red then green.
 - arrow-label-clear: an arrow that would sit under the bottom panel, the cards or the refit buttons steps aside, still pointing the true way. red then green in eight directions, screenshot checked.
 - energy-dry: FIRE dims and the energy bar is marked LOW until a volley can be paid for. red then green at both sizes.
+- space-repauses check: held Space for 120 ms, which failed once in a parallel run; it now holds until a bolt appears, old bolts cleared first. Still fails without the blur.
