@@ -2,7 +2,7 @@
 // picked at random (never the same twice in a row) and played at a slightly random pitch so nothing repeats identically.
 // gain: loudness before the master level; jitter: how far the pitch may move, as a fraction (0.1 = 10 %).
 export const SOUNDS = {
-  shot: {files: ['menuMove.ogg'], gain: .15, jitter: .15},
+  shot: {files: ['shotTick-1.ogg', 'shotTick-2.ogg'], gain: .12, jitter: .12},
   break: {files: ['wallBroken-1.ogg', 'wallBroken-2.ogg'], gain: .2, jitter: .1},
   gem: {files: ['itemBought.ogg'], gain: .15, jitter: .12},
   point: {files: ['menuPick.ogg'], gain: .2, jitter: .06},
@@ -13,10 +13,10 @@ export const SOUNDS = {
   built: {files: ['wallsPlaced-1.ogg', 'wallsPlaced-2.ogg'], gain: .2, jitter: .06},
   learned: {files: ['ringClosed.ogg'], gain: .2, jitter: .03},
   lost: {files: ['stunned.ogg'], gain: .25, jitter: .05},
-  win: {files: ['musicVictory.ogg'], gain: .3, jitter: 0.01},
+  win: {files: ['winJingle.ogg'], gain: .3, jitter: 0.01},
   pay: {files: ['trapPlaced.ogg'], gain: .15, jitter: .1},
   threat: {files: ['cannonShip.ogg'], gain: .2, jitter: .06},
-  countdown: {files: ['bombPickedUp.ogg'], gain: .25, jitter: .04},
+  countdown: {files: ['countThump.ogg'], gain: .25, jitter: .04},
   theirclaim: {files: ['metalPlaced.ogg'], gain: .15, jitter: .08},
   defeat: {files: ['gameOver.ogg'], gain: .3, jitter: 0.01},
 };

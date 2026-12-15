@@ -793,8 +793,10 @@
   {
    "id": "sound-mapping",
    "title": "Loosest sound mappings tidied from CC0 clips already on hand: shot is not a UI blip, win is a short jingle, countdown is a thump",
-   "check": "node checks/sound-mapping.mjs",
-   "state": "open"
+   "check": "node checks/sound-recorded.mjs && node checks/sound-fallback.mjs && py checks/sound-mapping.py",
+   "state": "done",
+   "red_at": "2026-12-15 06:45",
+   "done_at": "2026-12-15 06:47"
   }
  ]
 }

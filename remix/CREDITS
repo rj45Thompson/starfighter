@@ -6,11 +6,12 @@ https://creativecommons.org/publicdomain/zero/1.0/): no credit is required, it i
 (see tidewall/ASSETS.md there); this game copies the finished files and plays them at a slightly random pitch.
 
 file | used for | source clip | author | licence | source
-menuMove.ogg | your shot | select_001 (Interface Sounds) | Kenney | CC0 | https://kenney.nl
+shotTick-1.ogg | your shot | impactMetal_light_000 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+shotTick-2.ogg | your shot | impactMetal_light_002 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
 menuPick.ogg | a stat point | confirmation_003 (Interface Sounds) | Kenney | CC0 | https://kenney.nl
 itemBought.ogg | a gem picked up | handleCoins (RPG Audio) | Kenney | CC0 | https://kenney.nl
 trapPlaced.ogg | gems paid | metalClick (RPG Audio) | Kenney | CC0 | https://kenney.nl
-bombPickedUp.ogg | countdown | handleSmallLeather (RPG Audio) | Kenney | CC0 | https://kenney.nl
+countThump.ogg | countdown | impactSoft_heavy_003 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
 wallsPlaced-1.ogg | a build finished | impactMining_004 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
 wallsPlaced-2.ogg | a build finished | impactMining_000 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
 wallBroken-1.ogg | a rock splits | impactPlate_heavy_001 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
@@ -27,7 +28,7 @@ bombBlast-1.ogg | a wreck | bang_09 | rubberduck | CC0 | https://opengameart.org
 bombBlast-2.ogg | a pop | bang_07 | rubberduck | CC0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
 bombBlast-3.ogg | a pop | bang_01 | rubberduck | CC0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
 bigBombBlast.ogg | a wreck | bang_03 | rubberduck | CC0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
-musicVictory.ogg | you win | Victory | celestialghost8 | CC0 | https://opengameart.org/content/victory
+winJingle.ogg | you win | jingles_HIT15 (Music Jingles) | Kenney | CC0 | https://kenney.nl
 musicBattle.ogg | the music bed, a 16 s loop | Fast fight (looped) | xcvg | CC0 | https://opengameart.org/content/fast-fight-battle-music-looped
 
 Licences were read from each pack's own License.txt and from each OpenGameArt page (by the Tidewall build, 2026-11-09).

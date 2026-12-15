@@ -14,7 +14,7 @@ const head = (f) => { const b = readFileSync(here('sound/' + f)); return (b[0] =
 ok(mp3s.length && mp3s.every(head), 'every mp3 starts with an mp3 header');
 const credits = readFileSync(here('CREDITS'), 'utf8');
 ok(/\.mp3|MP3/.test(credits), 'CREDITS says the mp3 copies are re-encodings of the same clips');
-const srv = await serve({port: 0, bots: 0, seed: 5}); const r = await fetch(`http://127.0.0.1:${srv.port}/sound/menuMove.mp3`);
+const srv = await serve({port: 0, bots: 0, seed: 5}); const r = await fetch(`http://127.0.0.1:${srv.port}/sound/bombBlast-1.mp3`);
 ok(r.status === 200 && /audio\/mpeg/.test(r.headers.get('content-type') || ''), `mp3 is served as audio/mpeg (${r.status} ${r.headers.get('content-type')})`); await srv.close();
 const {player, SOUNDS, MUSIC} = await import('../sound.js');
 const unhandled = []; process.on('unhandledRejection', (e) => unhandled.push(e));
