@@ -502,6 +502,74 @@
    "state": "done",
    "red_at": "2026-12-14 17:41",
    "done_at": "2026-12-14 17:57"
+  },
+  {
+   "id": "wreck-check-steady",
+   "title": "The wreck-burst check still tells the truth on a slow machine",
+   "check": "py checks/wreck-steady.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:42",
+   "done_at": "2026-12-14 18:44"
+  },
+  {
+   "id": "top-messages",
+   "title": "Clock, warnings and news never lie on the how-to, the refit buttons, the cards or each other",
+   "check": "py checks/top-messages.py",
+   "state": "open"
+  },
+  {
+   "id": "phone-portrait",
+   "title": "A phone held upright keeps the bottom panel off the stick and FIRE, with whole words",
+   "check": "py checks/phone-portrait.py",
+   "state": "open"
+  },
+  {
+   "id": "hurt-shows",
+   "title": "Being hit shows on screen, hull hits more than shield, and a low hull keeps warning",
+   "check": "py checks/hurt-shows.py",
+   "state": "open"
+  },
+  {
+   "id": "first-world-pointer",
+   "title": "Carrying gems with no world yet, an arrow leads to the nearest free world",
+   "check": "py checks/first-world.py",
+   "state": "open"
+  },
+  {
+   "id": "howto-time",
+   "title": "The how-to stays long enough to be read",
+   "check": "py checks/howto-time.py",
+   "state": "open"
+  },
+  {
+   "id": "big-screen",
+   "title": "On a large monitor fresh rocks still appear off screen and words stay a readable size",
+   "check": "py checks/big-screen.py",
+   "state": "open"
+  },
+  {
+   "id": "touch-laptop",
+   "title": "A mouse works on a computer that also has a touch screen",
+   "check": "py checks/touch-laptop.py",
+   "state": "open"
+  },
+  {
+   "id": "cards-stay",
+   "title": "The research card and guard ship button keep their places when you gain a world",
+   "check": "py checks/cards-stay.py",
+   "state": "open"
+  },
+  {
+   "id": "arrow-label-clear",
+   "title": "The name under an edge arrow is never hidden behind the panel or buttons",
+   "check": "py checks/arrow-label.py",
+   "state": "open"
+  },
+  {
+   "id": "energy-dry",
+   "title": "When there is not enough energy for a volley, FIRE and the energy bar say so",
+   "check": "py checks/energy-dry.py",
+   "state": "open"
   }
  ]
 }

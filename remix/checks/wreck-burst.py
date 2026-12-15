@@ -6,11 +6,14 @@ SPY = """(()=>{window.arcs=[]; const P=CanvasRenderingContext2D.prototype, f=P.a
 SCENE = """(()=>{const {me,w,S}=game; w.rocks.length=0; w.refill=1e9; w.worlds.forEach((p,i)=>{p.x=S.wrap(me.x+1100,S.W); p.y=S.wrap(me.y+1100,S.H)}); me.safe=60;
  const b=w.ships.find(s=>s.bot); Object.assign(b,{x:S.wrap(me.x+150,S.W),y:me.y,vx:0,vy:0,safe:60}); const p=w.worlds[0]; p.owner=me.id; p.levels={yard:1};
  w.drones=[{id:'d1',by:me.id,home:p.id,x:S.wrap(me.x-150,S.W),y:me.y,vx:0,vy:0,a:0,hp:22,cool:9}];})()"""
-KILL = "(()=>{const {w}=game; w.ships.find(s=>s.bot).hp=0; w.drones[0].hp=0; arcs.length=0; return w.t})()"
+# both are put back on their spots in the same call that destroys them: they fly, and on a slow machine they had left
+KILL = """(()=>{const {me,w,S}=game; me.vx=me.vy=0; const b=w.ships.find(s=>s.bot), d=w.drones[0];
+ Object.assign(b,{x:S.wrap(me.x+150,S.W),y:me.y,vx:0,vy:0,hp:0}); Object.assign(d,{x:S.wrap(me.x-150,S.W),y:me.y,vx:0,vy:0,hp:0}); arcs.length=0; return w.t})()"""
 for tag, pg in pages(['phone', 'desk'], 'seed=11&bots=1'):
     pg.evaluate(SPY); pg.evaluate(SCENE); pg.wait_for_timeout(300)
-    start = pg.evaluate(KILL); pg.wait_for_timeout(1600)
+    start = pg.evaluate(KILL); pg.wait_for_function(f'game.w.t > {start + 1.5}', timeout=120000)  # game time: a slow machine takes longer
     calls = pg.evaluate('arcs')
+    ok(any(c['t'] > start + 1 for c in calls), f'{tag}: the game was still drawing a second later')
     z = max(.6, min(1.1, pg.viewport_size['height'] / 620)); cx, cy = pg.viewport_size['width'] / z / 2, pg.viewport_size['height'] / z / 2
     for who, dx in (('ship', 150), ('guard ship', -150)):
         here = [c for c in calls if abs(c['x'] - cx - dx) < 40 and abs(c['y'] - cy) < 40]
