@@ -885,6 +885,14 @@
    "state": "done",
    "red_at": "2026-12-15 14:38",
    "done_at": "2026-12-15 14:38"
+  },
+  {
+   "id": "voice-varies",
+   "title": "Wreck notes rotate; win card has its own line",
+   "check": "node checks/voice-varies.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 14:39",
+   "done_at": "2026-12-15 14:39"
   }
  ]
 }

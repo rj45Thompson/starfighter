@@ -260,7 +260,10 @@ function wreck(w, s, dt) {
 // what the wrecked captain is told
 export function deathNote(w, s) {
   const by = s.lastBy && w.ships.find((q) => q.id === s.lastBy);
-  return by ? `${by.name || 'Another captain'} blew up your ship. Rude.` : 'You flew into a rock. The rock is fine.';
+  const n = Math.max(0, (s.deaths || 1) - 1), who = by?.name || 'Another captain'; // the first wreck says the classic line, then they rotate
+  const rocks = ['You flew into a rock. The rock is fine.', 'A rock moved first. It did not.', 'Rock: 1. You: still broke.', 'You hit a rock at speed. Physics sends its regards.'];
+  const caps = [`${who} blew up your ship. Rude.`, `${who} shot you. Nothing personal. Probably.`, `${who} wrecked you and did not even say sorry.`, `${who} cashed you in for scrap. Rude again.`];
+  return by ? caps[n % caps.length] : rocks[n % rocks.length];
 }
 // a spot away from everyone else (the best of a few throws)
 export function place(w, s) {
