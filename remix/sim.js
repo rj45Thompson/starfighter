@@ -118,7 +118,7 @@ function claimHome(w, s) {
   // a small home world of its own, away from every other world and ship (the seven big worlds are still all there to be claimed)
   let best = null, far = -1;
   for (let k = 0; k < 60; k++) { const c = {x: rnd(w) * W, y: rnd(w) * H}, d = Math.min(...w.worlds.map((p) => dist(p, c)), ...w.ships.map((q) => dist(q, c) * .8)); if (d > far) { far = d; best = c; } }
-  const n = w.worlds.length, p = {id: 'w' + n, name: 'Crashpad ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
+  const n = w.nw = (w.nw ?? w.worlds.length - 1) + 1, p = {id: 'w' + n, name: 'Crashpad ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
   w.worlds.push(p); s.founded = true; s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
 }
 const wrapd = (d, n) => ((d + n * 1.5) % n) - n / 2;
@@ -388,7 +388,7 @@ function stepDrones(w, dt) {
   // a ship belongs to the world that built it: when that world changes hands, it is gone
   w.drones = w.drones.filter((d) => {
     const p = w.worlds.find((q) => q.id === d.home);
-    if (p.owner !== d.by) return false;
+    if (p?.owner !== d.by) return false;
     if (d.hp <= 0) { say(w, 'pop', d, d.by, 9); p.levels.yard = Math.max(0, (p.levels.yard || 0) - 1); return false; }
     return true;
   });

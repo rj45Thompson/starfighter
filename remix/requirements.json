@@ -941,6 +941,14 @@
    "state": "done",
    "red_at": "2026-12-15 15:44",
    "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "leaver-home-gone",
+   "title": "a visitor's crashpad leaves with them",
+   "check": "node checks/leaver-home-gone.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
   }
  ]
 }

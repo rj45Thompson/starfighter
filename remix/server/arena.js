@@ -42,6 +42,7 @@ export function createArena({bots = 3, seed = Date.now() % 100000} = {}) {
         leave() {
           if (!players.delete(p)) return;
           w.ships = w.ships.filter((s) => s.id !== p.id);
+          w.worlds = w.worlds.filter((q) => q.home !== p.id); // their crashpad leaves with them: it is not a free world for the win
           for (const q of w.worlds) { if (q.owner === p.id) { q.owner = q.home = null; q.pop = 0; q.levels = {}; q.stock = 0; } delete q.claim[p.id]; }
         },
       };

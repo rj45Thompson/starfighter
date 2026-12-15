@@ -129,3 +129,4 @@
 - guard-keeps-grace (late-game review): a shot from your Cranky gun or a guard ship that hit a camper counted as your shot and ended your respawn or join protection at once; only your own shots do now; red then green.
 - lead-steady (late-game review, 4+ worlds): with two captains on four worlds the countdown went to whichever owned the earlier world in the list and restarted at 2:00, so a leader 20 s from winning lost it; the leader keeps it while they hold four; red then green.
 - alert-bot-price (late-game review): solo captains pay 1.6x for a world, but the warning counted to the listed price and read 'BOT Vesk claims Crashpad 1 43/28'; it counts to their real price; red then green.
+- leaver-home-gone (arena review): a captain who left the arena left their crashpad behind as an ownerless world that counts toward the four-world win, so five join-and-leaves minted five cheap worlds; the crashpad goes with them and world ids are not reused; red then green.
