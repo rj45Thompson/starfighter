@@ -709,6 +709,22 @@
    "state": "done",
    "red_at": "2026-12-15 00:25",
    "done_at": "2026-12-15 00:27"
+  },
+  {
+   "id": "end-tally",
+   "title": "end card tells wrecks made from wrecks suffered",
+   "check": "python3 checks/end-tally.py",
+   "state": "done",
+   "red_at": "2026-12-15 01:17",
+   "done_at": "2026-12-15 01:17"
+  },
+  {
+   "id": "label-clear",
+   "title": "world names stay clear of thumb controls on phone",
+   "check": "python3 checks/label-clear.py",
+   "state": "done",
+   "red_at": "2026-12-15 01:21",
+   "done_at": "2026-12-15 01:22"
   }
  ]
 }

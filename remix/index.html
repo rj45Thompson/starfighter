@@ -233,8 +233,10 @@ function drawWorld(p) {
   if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
   if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points)) ring(x, y, p.r + 3, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3); // stay to pay
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
-  g.fillText(p.name, x, y + p.r + 24);
-  g.fillText(S.worldNote(p, me.id), x, y + p.r + 24 + Math.max(14, 15 / zoom));
+  // under the world, unless that is under a thumb control: then above it
+  const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150), ly = hidden ? y - p.r - 12 - line : under;
+  g.fillText(p.name, x, ly); g.fillText(S.worldNote(p, me.id), x, ly + line);
+  (game.labels ||= {})[p.id] = {x: x * zoom, y: ly * zoom, line: line * zoom};
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
@@ -292,11 +294,11 @@ function match() {
   html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s` : '');
   if (me.out && !w.winner) {
     html($('end').querySelector('b'), 'You are out');
-    html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
+    html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
   if (w.winner) {
     html($('end').querySelector('b'), w.winner === me.id ? 'The Reach is yours' : `${who(w.winner)} takes the Reach`);
-    html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks.'}[w.why]} ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
+    html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
 }
 let match0 = null; // a new match starts with no old message
