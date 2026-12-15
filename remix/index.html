@@ -49,7 +49,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #note .pill{border-radius:16px;padding:10px 20px;font-size:20px;font-weight:900;color:#ffb199;border-color:#c4563c}
 #note small{display:block;font-size:14px;font-weight:600;color:var(--ink)}
 #start .big{min-width:260px}.credit{margin:0;font-size:14px;opacity:.6}.credit a{color:inherit}#go{display:flex;flex-direction:column;align-items:center;gap:8px}
-body.wait #hud{visibility:hidden}#note #solo{pointer-events:auto;margin-top:8px;min-height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:900;background:var(--panel);border:1px solid var(--line)}
+body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;margin:8px 4px 0;min-height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:900;background:var(--panel);border:1px solid var(--line)}
 #colonies{position:fixed;left:8px;top:28px;width:214px;display:grid;grid-template-columns:100%;gap:3px}
 #colonies button{display:flex;align-items:center;gap:6px;text-align:left;padding:3px 7px 3px 4px;border-radius:10px;font-size:14px;font-weight:800;line-height:16px;min-height:40px;box-sizing:border-box;min-width:0}
 #colonies button img{width:30px;height:30px;flex:none}
@@ -106,7 +106,7 @@ body.wait #hud{visibility:hidden}#note #solo{pointer-events:auto;margin-top:8px;
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
 <div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
-<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button></div></div></div>
+<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
 <div id="start"><div class="sky"></div><h1 class="title">Ember Reach</h1><p class="sub">Mine. Claim. Rule the seven worlds.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="/CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
@@ -440,10 +440,10 @@ function pause(on) {
   if (!on) return;
   for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false;
   $('menu').querySelector('h2').textContent = net ? 'Arena still running' : 'Paused';
-  $('restart').style.display = net ? 'none' : '';
+  $('restart').style.display = net ? 'none' : ''; $('leave').style.display = net ? '' : 'none';
 }
 addEventListener('keydown', (e) => { if (started && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(!paused); });
-$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', () => again());
+$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', () => again()); $('leave').addEventListener('click', () => { location.search = ''; });
 let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
@@ -462,7 +462,7 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const arenaUrl = () => ((LOCAL ? q.get('server') : ARENA) || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`) + '/play' + (q.has('room') ? '?room=' + encodeURIComponent(q.get('room').toUpperCase()) : '');
 let net = null;
 if (q.has('online')) document.body.classList.add('wait');
-$('note').addEventListener('click', (e) => { if (e.target.id === 'solo') location.search = ''; });
+$('note').addEventListener('click', (e) => { if (e.target.id === 'solo') location.search = ''; if (e.target.id === 'retry') location.reload(); });
 if (q.has('online')) {
   const ws = new WebSocket(arenaUrl()); let id = null;
   net = {ws, joined: false};
@@ -489,7 +489,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer.</small><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Joining the arena...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots. Gems pay for worlds.</span>'); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Joining the arena...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots. Gems pay for worlds.</span>'); return; }
   requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();

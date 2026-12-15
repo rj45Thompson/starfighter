@@ -797,6 +797,26 @@
    "state": "done",
    "red_at": "2026-12-15 06:45",
    "done_at": "2026-12-15 06:47"
+  },
+  {
+   "id": "arena-leave-retry",
+   "title": "Arena: menu has LEAVE ARENA; a lost connection offers RETRY beside PLAY SOLO",
+   "check": "python checks/arena-leave-retry.py",
+   "state": "done",
+   "red_at": "2026-12-15 09:46",
+   "done_at": "2026-12-15 09:48"
+  },
+  {
+   "id": "sound-unlock-touch",
+   "title": "Sound unlocks on touch release too (WebKit grants audio activation on pointerup/touchend, not touch pointerdown)",
+   "check": "node checks/sound-unlock-touch.mjs",
+   "state": "open"
+  },
+  {
+   "id": "credit-over-art",
+   "title": "Start screen credit line never sits on ship art, portrait 412x800 (and phone sizes)",
+   "check": "python checks/credit-over-art.py",
+   "state": "open"
   }
  ]
 }
