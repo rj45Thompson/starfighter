@@ -121,10 +121,11 @@ function claimHome(w, s) {
   const n = w.worlds.length, p = {id: 'w' + n, name: 'Crashpad ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
   w.worlds.push(p); s.founded = true; s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
 }
+const wrapd = (d, n) => ((d + n * 1.5) % n) - n / 2;
 function beside(w, s, p) { // a spot just off the world, clear of rocks
-  const a0 = rnd(w) * 6.2832, at = (k) => [wrap(p.x + Math.cos(a0 + k * .5236) * (p.r + 46), W), wrap(p.y + Math.sin(a0 + k * .5236) * (p.r + 46), H)];
+  const you = !String(s.id).startsWith('bot'), r0 = rnd(w), a0 = you ? -(.2 + r0 * .6) * Math.PI : r0 * 6.2832, turn = (k) => you ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5236 : k * .5236, at = (k) => [wrap(p.x + Math.cos(a0 + turn(k)) * (p.r + 46), W), wrap(p.y + Math.sin(a0 + turn(k)) * (p.r + 46), H)]; // up from the world: its label is below
   const gap = (x, y) => Math.min(1e9, ...w.rocks.map((o) => dist({x, y}, o) - o.r));
-  let k = 0, best = -1; for (let t = 0; t < 12; t++) { const g = gap(...at(t)); if (g > best) { best = g; k = t; } if (g > 70) { k = t; break; } }
+  let k = 0, best = -1; for (let t = 0; t < 12; t++) { const [qx, qy] = at(t), g = gap(qx, qy) - (you && Math.abs(wrapd(qx - p.x, W)) < 75 && wrapd(qy - p.y, H) > p.r * .5 && wrapd(qy - p.y, H) < p.r + 50 ? 500 : 0); if (g > best) { best = g; k = t; } if (g > 70) { k = t; break; } }
   [s.x, s.y] = at(k); s.vx = s.vy = 0;
 }
 // late arrivals are not fed to a fleet: they are issued a mark below the strongest ship in the match
@@ -259,7 +260,10 @@ function wreck(w, s, dt) {
 // what the wrecked captain is told
 export function deathNote(w, s) {
   const by = s.lastBy && w.ships.find((q) => q.id === s.lastBy);
-  return by ? `${by.name || 'Another captain'} blew up your ship. Rude.` : 'You flew into a rock. The rock is fine.';
+  const n = Math.max(0, (s.deaths || 1) - 1), who = by?.name || 'Another captain'; // the first wreck says the classic line, then they rotate
+  const rocks = ['You flew into a rock. The rock is fine.', 'A rock moved first. It did not.', 'Rock: 1. You: still broke.', 'You hit a rock at speed. Physics sends its regards.'];
+  const caps = [`${who} blew up your ship. Rude.`, `${who} shot you. Nothing personal. Probably.`, `${who} wrecked you and did not even say sorry.`, `${who} cashed you in for scrap. Rude again.`];
+  return by ? caps[n % caps.length] : rocks[n % rocks.length];
 }
 // a spot away from everyone else (the best of a few throws)
 export function place(w, s) {
