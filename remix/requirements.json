@@ -627,37 +627,73 @@
    "id": "last-life-warning",
    "title": "With no world left, a standing warning says the next wreck puts you out",
    "check": "py checks/last-life.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:08",
+   "done_at": "2026-12-14 22:22"
   },
   {
    "id": "flyover-keeps-cargo",
    "title": "Flying across a world in under a second leaves the cargo aboard",
    "check": "node checks/flyover-cargo.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:08",
+   "done_at": "2026-12-14 22:23"
   },
   {
    "id": "claim-lost-told",
    "title": "When someone else claims a world you were paying for, you are told what you lost",
    "check": "node checks/claim-lost.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:08",
+   "done_at": "2026-12-14 22:23"
   },
   {
    "id": "mark-three-often",
    "title": "Mark 3 is reached by a quarter of captains and fewer than one match in five ends on the clock",
    "check": "node checks/pacing.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:17",
+   "done_at": "2026-12-14 22:26"
   },
   {
    "id": "colony-explained",
    "title": "The how-to on a phone says labs research and shipyards guard, and a card shows it can be tapped",
    "check": "py checks/colony-explained.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:17",
+   "done_at": "2026-12-14 22:24"
   },
   {
    "id": "online-rematch-clock",
    "title": "The shared arena end screen counts down to the next match",
    "check": "py checks/online-rematch.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:18",
+   "done_at": "2026-12-14 22:24"
+  },
+  {
+   "id": "settle-to-pay",
+   "title": "A captain who flies to a world and lets go settles there long enough to pay",
+   "check": "node checks/settle.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 23:23",
+   "done_at": "2026-12-14 23:24"
+  },
+  {
+   "id": "new-match-calm",
+   "title": "The next match starts without the last one's red screen edge",
+   "check": "py checks/new-match-calm.py",
+   "state": "done",
+   "red_at": "2026-12-14 23:23",
+   "done_at": "2026-12-14 23:25"
+  },
+  {
+   "id": "clock-share",
+   "title": "Fewer than one match in five ends on the clock on any seed set (play test: 11 of 44 on seeds 1-24 and 200-219)",
+   "check": "node checks/pacing.mjs playtest",
+   "state": "done",
+   "red_at": "2026-12-14 23:32",
+   "done_at": "2026-12-14 23:45"
   }
  ]
 }

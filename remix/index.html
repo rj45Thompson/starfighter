@@ -29,6 +29,7 @@ button{font-family:inherit;color:var(--ink);cursor:pointer}
 .row{display:flex;gap:14px;justify-content:center}
 #end .box{display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:16px;padding:14px 18px;max-width:100%;box-sizing:border-box}
 #end b{font-size:32px}#end span{color:var(--ink);font-size:16px;max-width:620px}
+#next{font-style:normal;font-size:16px;font-weight:800;color:var(--gold)}#next:empty{display:none}
 #holds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 #holds figure{margin:0;width:66px;font-size:14px;color:var(--soft)}
 #holds img{width:42px;height:42px;border-radius:50%;border:3px solid #3a4272;padding:2px}
@@ -54,6 +55,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #colonies .t>span{display:block;color:var(--soft);font-weight:600}
 #colonies .t>span.bar{height:3px;margin-top:1px;border-radius:2px;background:linear-gradient(90deg,var(--ember) var(--f),#38447a var(--f))}
 #colonies i{font-style:normal}
+#colonies button{position:relative}#colonies .tap{position:absolute;left:3px;bottom:3px;padding:0 2px;border-radius:4px;background:#101733;font-style:normal;font-size:14px;line-height:15px;color:var(--gold)}
 #colonies .more{font-weight:500}
 #tag{position:fixed;left:8px;top:6px;color:var(--gold);font-weight:900;letter-spacing:.08em}
 #mute,#pause{position:fixed;right:8px;min-width:84px;height:40px;border-radius:10px;font-size:14px;font-weight:800;top:calc(min(120px, 24vh) + 14px)}
@@ -100,7 +102,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 <div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button></div></div></div>
-<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><button class="big">Play again</button></div></div>
+<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
 <div id="start"><div class="sky"></div><h1 class="title">Ember Reach</h1><p class="sub">Mine. Claim. Rule the seven worlds.</p><div id="help" class="how"></div><button id="play" class="big">Play</button></div>
 <script type="module">
 import * as S from './sim.js';
@@ -227,6 +229,7 @@ function drawWorld(p) {
   else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
   const mine = p.claim[me.id] || 0, lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
   if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
+  if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points)) ring(x, y, p.r + 3, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3); // stay to pay
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   g.fillText(p.name, x, y + p.r + 24);
   g.fillText(S.worldNote(p, me.id), x, y + p.r + 24 + Math.max(14, 15 / zoom));
@@ -260,7 +263,7 @@ function colonies() {
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
     const text = S.cardText(p), [now] = text.now.split(' (');
     const share = done ? 100 : Math.floor(100 * p.stock / S.cost(p));
-    html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${now} ${share}%`}</span><span class="bar" style="--f:${share}%"></span>${done ? '' : `<span class="more">tap: ${text.next.split(' (')[0]}</span>`}${built ? `<span class="more">${built.replaceAll(', ', ' \u00b7 ')}</span>` : ''}`);
+    html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${now} ${share}%`}</span><span class="bar" style="--f:${share}%"></span>${done ? '' : `<span class="more">next: ${text.next.split(' (')[0]}</span>`}${built ? `<span class="more">${built.replaceAll(', ', ' \u00b7 ')}</span>` : ''}${done ? '' : '<em class="tap">tap</em>'}`);
     cards[n].title = done ? 'All built' : `Now ${text.now}. Tap for ${text.next}`; // the long words, on hover and in the news after a tap
   });
 }
@@ -272,7 +275,7 @@ function research() {
   if (!rate && !me.tech.length) { lab.remove(); return; }
   if (box.firstChild !== lab) box.prepend(lab);
   const t = S.TECH[me.studying];
-  html(lab.lastChild, `${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}${me.tech.length ? `<i class="more"> &middot; ${me.tech.length} learned</i>` : ''}</span>`);
+  html(lab.lastChild, `${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}${me.tech.length ? `<i class="more"> &middot; ${me.tech.length} learned</i>` : ''}</span>${t ? '<em class="tap">tap</em>' : ''}`);
 }
 const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id)?.name || w.winnerName || 'A captain'; // they may have left
 const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
@@ -284,6 +287,7 @@ function match() {
   html($('clock'), time && `<span class="pill">${time}</span>`);
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
   if (w.winner || me.out) html($('holds'), w.worlds.map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
+  html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s` : '');
   if (me.out && !w.winner) {
     html($('end').querySelector('b'), 'You are out');
     html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
@@ -325,6 +329,7 @@ function hud() {
 // being hit shows at the screen's edge: blue while the shield takes it, red when the hull does; a low hull stays red
 let was = {hp: 0, shield: 0, at: -9, peak: 0, colour: ''};
 function danger(v) {
+  if (w.t < was.at) was = {hp: 0, shield: 0, at: -9, peak: 0, colour: ''}; // the clock went back: a new match
   const hull = me.hp < was.hp - .01, soak = me.shield < was.shield - .5, age = w.t - was.at;
   if (hull || soak && !(age < .5 && was.peak === 1)) Object.assign(was, {at: w.t, peak: hull ? 1 : .6, colour: hull ? '255,60,40' : '70,170,255'});
   was.hp = me.hp; was.shield = me.shield;
@@ -346,7 +351,7 @@ function stackTop() {
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
 const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop the green gems. A full bar is one upgrade point.</p></section>
-<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over, and payments add up. Tap its card to build.</p></section>
+<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Tap its card to build: labs research, shipyards guard.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
 <p class="foot">Lose every world, then your ship, and you're out. At 20 minutes most worlds wins.</p>
 <p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts. Keys 1-6 upgrade, B builds, T research, G guards, P pauses.'} MENU shows this again.</p>`;
