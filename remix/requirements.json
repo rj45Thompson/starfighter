@@ -667,7 +667,9 @@
    "id": "online-rematch-clock",
    "title": "The shared arena end screen counts down to the next match",
    "check": "py checks/online-rematch.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:18",
+   "done_at": "2026-12-14 22:24"
   }
  ]
 }

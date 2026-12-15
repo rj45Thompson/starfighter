@@ -29,6 +29,7 @@ button{font-family:inherit;color:var(--ink);cursor:pointer}
 .row{display:flex;gap:14px;justify-content:center}
 #end .box{display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:16px;padding:14px 18px;max-width:100%;box-sizing:border-box}
 #end b{font-size:32px}#end span{color:var(--ink);font-size:16px;max-width:620px}
+#next{font-style:normal;font-size:16px;font-weight:800;color:var(--gold)}#next:empty{display:none}
 #holds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 #holds figure{margin:0;width:66px;font-size:14px;color:var(--soft)}
 #holds img{width:42px;height:42px;border-radius:50%;border:3px solid #3a4272;padding:2px}
@@ -101,7 +102,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 <div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button></div></div></div>
-<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><button class="big">Play again</button></div></div>
+<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
 <div id="start"><div class="sky"></div><h1 class="title">Ember Reach</h1><p class="sub">Mine. Claim. Rule the seven worlds.</p><div id="help" class="how"></div><button id="play" class="big">Play</button></div>
 <script type="module">
 import * as S from './sim.js';
@@ -286,6 +287,7 @@ function match() {
   html($('clock'), time && `<span class="pill">${time}</span>`);
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
   if (w.winner || me.out) html($('holds'), w.worlds.map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
+  html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s` : '');
   if (me.out && !w.winner) {
     html($('end').querySelector('b'), 'You are out');
     html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);

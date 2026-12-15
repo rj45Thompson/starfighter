@@ -91,3 +91,4 @@
 - claim-lost-told: you are told how many gems you lost when someone else claims the world; red then green.
 - mark-three-often: mark 3 reached by about 4 in 10 captains and under 1 match in 5 ends on the clock; Kite and Maul points cost 6 gems (was 12), mark-3 points 44 (was 40), captains settle at 5 gems and finish unloading.
 - colony-explained: the how-to says labs research and shipyards guard, and cards carry a small tap mark; red then green, phone and desktop screenshots checked.
+- online-rematch-clock: the shared arena end screen counts down to the next match; red then green, server/test.mjs passes.

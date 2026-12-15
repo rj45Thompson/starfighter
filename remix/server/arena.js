@@ -55,7 +55,7 @@ export function createArena({bots = 3, seed = Date.now() % 100000} = {}) {
         step(w, inputs); events.push(...w.events);
         // orders act once; a held upgrade key stays in the input, and sim.js spends one point per press of it
         for (const p of players) { p.used = true; delete p.input.evolve; delete p.input.build; delete p.input.research; }
-        if (w.winner && (over += DT) > REMATCH) deal();
+        if (w.winner) { if ((over += DT) > REMATCH) deal(); else w.next = Math.ceil(REMATCH - over); } // the page counts it down
         if (++ticks % 3 === 0 && players.size) {
           const msg = JSON.stringify({w: {...w, events}}); events = [];
           for (const p of players) p.send(msg);
