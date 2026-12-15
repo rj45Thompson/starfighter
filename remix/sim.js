@@ -76,6 +76,7 @@ export const dist = (a, b) => Math.hypot(...delta(a.x, a.y, b.x, b.y));
 export const toughness = (o) => o.r * .45;
 function newRock(w, x, y) { return {x, y, r: 16 + rnd(w) * 34, vx: (rnd(w) - .5) * 30, vy: (rnd(w) - .5) * 30}; }
 export const CLAIM = 20, REACH = 16; // you unload by flying over the world, not by passing near it
+const EXTRA = ['Tolly', 'Brisk', 'Wend', 'Corra', 'Ibsen', 'Fallow', 'Marl', 'Oxley', 'Pitch', 'Rue', 'Skerry', 'Tamber'];
 const WORLDS = ['Harrow', 'Pellin', 'Sable', 'Ostra', 'Mirel', 'Quenby', 'Dunmere'];
 // worlds are dealt well apart and clear of the middle, where new captains start
 function dealWorlds(w) {
@@ -87,6 +88,8 @@ function dealWorlds(w) {
   }
   return out;
 }
+export const need = (w, s, p) => Math.ceil(price(p) * (s.bot && w.gentle ? GENTLE_CLAIM : 1)); // the solo captains are slower to pay for a world
+export const GENTLE_CLAIM = 1.6, GENTLE_HOLD = 2;
 export const price = (p) => CLAIM + 4 * Math.floor(p.pop) + (has(p, 'charter') ? 10 : 0);
 export const BUILDS = {
   foundry: {name: 'Foundry', cost: 30, about: 'more industry'},
@@ -95,6 +98,7 @@ export const BUILDS = {
   yard: {name: 'Shipyard', cost: 40, about: 'a guard ship'},
 };
 export const MAX_LEVEL = 3;
+const full = (p) => Object.keys(BUILDS).every((k) => (p.levels[k] || 0) >= MAX_LEVEL);
 export const maxPop = (p) => 3 + Math.floor((p.r - 34) / 5) + (has(p, 'terraces') ? 2 : 0);
 export const industry = (p) => .5 * p.pop * (1 + .35 * (p.levels.foundry || 0)) * (has(p, 'quickforge') ? 4 / 3 : 1);
 export const cost = (p, k = p.build) => BUILDS[k].cost * 3 * ((p.levels[k] || 0) + 1);
@@ -104,7 +108,34 @@ export function newWorld(seed = 1) {
   w.worlds = dealWorlds(w);
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); catchUp(w, s); claimHome(w, s); return s; }
+// every captain starts with a small home world: crystals are carried back to it, and a wreck costs the cargo, not the world
+export const GEM_STOCK = 6, HOME_POP = 2, JOIN_SAFE = 30;
+export const homeOf = (w, s) => w.worlds.find((p) => p.home === s.id && p.owner === s.id) || null;
+function claimHome(w, s) {
+  if (w.noHome) return; // old rules, for the checks that measure something else
+  if (!w.worlds.length) return;
+  // a small home world of its own, away from every other world and ship (the seven big worlds are still all there to be claimed)
+  let best = null, far = -1;
+  for (let k = 0; k < 60; k++) { const c = {x: rnd(w) * W, y: rnd(w) * H}, d = Math.min(...w.worlds.map((p) => dist(p, c)), ...w.ships.map((q) => dist(q, c) * .8)); if (d > far) { far = d; best = c; } }
+  const n = w.worlds.length, p = {id: 'w' + n, name: 'Camp ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
+  w.worlds.push(p); s.founded = true; s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
+}
+function beside(w, s, p) { // a spot just off the world, clear of rocks
+  const a0 = rnd(w) * 6.2832, at = (k) => [wrap(p.x + Math.cos(a0 + k * .5236) * (p.r + 46), W), wrap(p.y + Math.sin(a0 + k * .5236) * (p.r + 46), H)];
+  const gap = (x, y) => Math.min(1e9, ...w.rocks.map((o) => dist({x, y}, o) - o.r));
+  let k = 0, best = -1; for (let t = 0; t < 12; t++) { const g = gap(...at(t)); if (g > best) { best = g; k = t; } if (g > 70) { k = t; break; } }
+  [s.x, s.y] = at(k); s.vx = s.vy = 0;
+}
+// late arrivals are not fed to a fleet: they are issued a mark below the strongest ship in the match
+export const power = (s) => CLASSES[s.cls].tier * 10 + STATS.reduce((n, k) => n + s.stat[k], 0);
+function catchUp(w, s) {
+  if (w.t < 60) return;
+  const top = Math.max(1, ...w.ships.filter((q) => q !== s).map((q) => CLASSES[q.cls].tier));
+  const id = Object.keys(CLASSES).find((k) => CLASSES[k].tier === top - 1 && top > 1);
+  if (id) { s.cls = id; refill(s); }
+  s.safe = JOIN_SAFE;
+}
 // the first ship starts in the middle, moved aside (no dice) when a rock is on it or about to be
 function clearSpawn(w, s) {
   const gap = (x, y) => Math.min(1e9, ...w.rocks.map((o) => dist({x, y}, o) - o.r));
@@ -135,6 +166,7 @@ export function step(w, inputs = {}, dt = DT) {
     if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
     s.cool = Math.max(0, (s.cool || 0) - dt);
     if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);
+    s.beam = null; if (i.laser && s.energy > 6) beam(w, s, m, dt);
     const drag = !i.thrust && s.at && (s.bar || s.points) ? 4.5 : .5; // letting go over a world you can pay settles you there
     s.vx *= 1 - drag * dt; s.vy *= 1 - drag * dt; s.x = wrap(s.x + s.vx * dt, W); s.y = wrap(s.y + s.vy * dt, H);
     ram(w, s, m);
@@ -142,7 +174,7 @@ export function step(w, inputs = {}, dt = DT) {
   // shots fly and crack rocks: a big rock becomes two smaller ones, every break drops gems
   for (const b of w.shots) {
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
-    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); break; }
+    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by) by.safe = 0; break; }
     if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 9); if (d) { d.hp -= b.dmg; b.life = 0; } }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
@@ -166,6 +198,31 @@ export function step(w, inputs = {}, dt = DT) {
     if (clear) { w.rocks.push(o); w.refill = w.t + 1.2; }
   }
 }
+// the mining laser: a held beam that bites craters out of the first rock it meets; each bite pops a gem that flies to the ship
+export const LASER = {range: 250, drain: 30, bite: .34, least: 10};
+export const bitesFor = (o) => Math.max(3, Math.ceil((o.r0 ?? o.r) / 6));
+function beam(w, s, m, dt) {
+  const c = Math.cos(s.a), n = Math.sin(s.a); let hit = null, len = LASER.range;
+  for (const o of w.rocks) {
+    const [dx, dy] = delta(s.x, s.y, o.x, o.y), along = dx * c + dy * n, side = dy * c - dx * n;
+    if (along < 0 || Math.abs(side) >= o.r) continue;
+    const t = Math.max(0, along - Math.sqrt(o.r * o.r - side * side)); if (t < len) { len = t; hit = o; }
+  }
+  s.energy = Math.max(0, s.energy - LASER.drain * dt); s.beam = {len, hit: !!hit};
+  if (!hit) return;
+  hit.cut = (hit.cut || 0) + dt * CLASSES[s.cls].drill * (m.damage / 10); if (hit.cut < LASER.bite) return;
+  hit.cut -= LASER.bite; hit.r0 ??= hit.r; hit.holes ??= []; hit.bites = (hit.bites || 0) + 1;
+  const px = wrap(s.x + c * len, W), py = wrap(s.y + n * len, H), [ox, oy] = delta(hit.x, hit.y, px, py);
+  hit.holes.push({x: ox, y: oy, r: 5 + rnd(w) * 6, t: w.t}); if (hit.holes.length > 14) hit.holes.shift();
+  hit.r = Math.max(LASER.least, hit.r0 * (1 - .55 * hit.bites / bitesFor(hit)));
+  say(w, 'carve', {x: px, y: py}, s.id);
+  const [gx, gy] = delta(px, py, s.x, s.y), gd = Math.hypot(gx, gy) || 1;
+  if (hit.bites % 2 === 0) dropGem(w, px, py, gx / gd * 150, gy / gd * 150); // pops out and flies to the ship
+  if (hit.bites >= bitesFor(hit)) { // carved through: it crumbles, no halves
+    w.rocks.splice(w.rocks.indexOf(hit), 1); say(w, 'break', hit, s.id);
+    for (let k = 0; k < 1 + Math.floor(hit.r0 / 30); k++) dropGem(w, hit.x + (k - 1) * 8, hit.y, gx / gd * 90, gy / gd * 90);
+  }
+}
 // flying into a rock: it hurts (more when faster) and throws you off
 function ram(w, s, m) {
   for (const o of w.rocks) {
@@ -182,9 +239,9 @@ export const DOWN = 3;
 // a destroyed ship spills half of what it carried (bar plus unspent points) and some scrap, then returns small
 function wreck(w, s, dt) {
   if (!s.down) {
-    const n = Math.min(40, Math.ceil((s.bar + s.points * hold(s)) / 2) + 4 * CLASSES[s.cls].tier);
+    const n = Math.min(40, s.bar + 2 + Math.floor(s.points / 2) * hold(s));
     for (let k = 0; k < n; k++) dropGem(w, s.x, s.y, (rnd(w) - .5) * 160, (rnd(w) - .5) * 160);
-    say(w, 'wreck', s, s.id, CLASSES[s.cls].r); s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.wrecked = w.t; s.vx = s.vy = 0;
+    say(w, 'wreck', s, s.id, CLASSES[s.cls].r); s.bar = 0; s.points -= Math.floor(s.points / 2); s.deaths++; s.down = DOWN; s.wrecked = w.t; s.vx = s.vy = 0;
     const by = w.ships.find((q) => q.id === s.lastBy); if (by) by.kills++;
     return;
   }
@@ -192,7 +249,10 @@ function wreck(w, s, dt) {
   if (s.out) return;
   s.down -= dt;
   if (s.down > 0) return;
-  const tier = CLASSES[s.cls].tier; s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = tier > 1 ? Math.min(1, Math.floor(s.stat[k] / 2)) : s.stat[k]; refill(s); s.calm = 9; s.safe = 3; // a first-mark ship has nothing to lose but its points: its upgrades stay
+  const tier = CLASSES[s.cls].tier; s.down = 0; s.lastBy = null;
+  // a human keeps the ship and its upgrades (only the cargo is lost); computer captains still start over small, which keeps matches moving
+  if (s.bot) { s.cls = 'cinder'; for (const k of STATS) s.stat[k] = tier > 1 ? Math.min(1, Math.floor(s.stat[k] / 2)) : s.stat[k]; }
+  refill(s); s.calm = 9; s.safe = 3; // a first-mark ship has nothing to lose but its points: its upgrades stay
   place(w, s);
 }
 // what the wrecked captain is told
@@ -202,6 +262,7 @@ export function deathNote(w, s) {
 }
 // a spot away from everyone else (the best of a few throws)
 export function place(w, s) {
+  const home = homeOf(w, s); if (home) { beside(w, s, home); return; }
   let best = null, far = -1;
   for (let k = 0; k < 12; k++) {
     const p = {x: rnd(w) * W, y: rnd(w) * H}, d = Math.min(1e9, ...w.ships.filter((q) => q !== s).map((q) => dist(p, q)), ...w.rocks.map((o) => dist(p, o) * 4));
@@ -211,7 +272,7 @@ export function place(w, s) {
 }
 function fire(w, s, m) {
   say(w, 'shot', s, s.id);
-  s.cool = m.cooldown; s.energy -= m.cost; s.safe = 0; // shooting ends the launch grace
+  s.cool = m.cooldown; s.energy -= m.cost; // the launch grace ends when a shot lands on a ship (below), not when you mine
   const c = Math.cos(s.a), n = Math.sin(s.a);
   for (const [off, ang, share, v] of CLASSES[s.cls].guns)
     w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: s.vx + Math.cos(s.a + ang) * v, vy: s.vy + Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, ore: m.damage * share * CLASSES[s.cls].drill, by: s.id});
@@ -220,15 +281,16 @@ export const DWELL = 1; // passing over is not paying with points
 // a ship in reach of a world that is not its own unloads its bar there, gem by gem, until the claim is paid
 function stepWorlds(w, dt) {
   for (const s of w.ships) {
-    const p = s.hp > 0 && w.worlds.find((q) => q.owner !== s.id && dist(q, s) < q.r + REACH);
+    const p = s.hp > 0 && w.worlds.find((q) => (q.owner !== s.id || s.bar && !s.bot && !full(q)) && dist(q, s) < q.r + REACH);
     s.over = p && p.id === s.at ? s.over + dt : 0; s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
     if (!p || s.unload || s.over < DWELL) continue; // crossing a world costs nothing
+    if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = .1; p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
     if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
     if (!s.bar) continue;
-    s.bar--; s.unload = .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
+    s.bar--; s.unload = s.bot && w.gentle ? .2 : .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
     say(w, 'pay', p, s.id);
     if (p.owner && p.claim[s.id] === 1) say(w, 'threat', p, p.owner); // the owner hears that someone has started
-    if (p.claim[s.id] >= price(p)) {
+    if (p.claim[s.id] >= need(w, s, p)) {
       say(w, 'claim', p, s.id);
       for (const [id, n] of Object.entries(p.claim)) if (id !== s.id && n) w.events.push({k: 'lost', x: p.x, y: p.y, by: id, text: `${s.name || 'A captain'} claimed ${p.name}: the ${n} gems you paid are lost`});
       if (p.owner) w.events.push({k: 'lost', x: p.x, y: p.y, by: p.owner, text: `${s.name || 'A captain'} took ${p.name}`});
@@ -251,7 +313,7 @@ function fade(w, p) {
   }
 }
 // a world changes hands: half its people are left, the buildings stand
-function take(p, s) { p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; p.levels.yard = 0; s.founded = true; }
+function take(p, s) { p.home = null; p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; p.levels.yard = 0; s.founded = true; }
 function colony(w, p, dt) {
   p.tech = w.ships.find((s) => s.id === p.owner)?.tech || [];
   p.pop = Math.min(maxPop(p), p.pop + dt / 25);
@@ -301,7 +363,7 @@ export function wanted(w, me) {
 }
 // the line under a world: what it costs you before you have paid anything
 export function worldNote(p, me) {
-  if (p.owner === me) return '';
+  if (p.owner === me) return p.home === me ? 'your base: hover to unload' : '';
   const paid = p.claim[me] || 0;
   return paid ? `${paid}/${price(p)} gems paid` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}`;
 }
@@ -345,10 +407,11 @@ function stepDrones(w, dt) {
 export const MOST = 4, HOLD = 120, LAST = 60, LIMIT = 20 * 60;
 function stepMatch(w, dt) {
   const held = {};
-  for (const p of w.worlds) if (p.owner) held[p.owner] = (held[p.owner] || 0) + 1;
+  for (const p of w.worlds) if (p.owner && !p.home) held[p.owner] = (held[p.owner] || 0) + 1;
+  const any = {}; for (const p of w.worlds) if (p.owner) any[p.owner] = 1;
   const top = Object.keys(held).find((id) => held[id] >= MOST), before = [w.lead?.id, w.alone?.id];
-  w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : HOLD) - dt} : null;
-  const ids = Object.keys(held), rivals = w.ships.filter((s) => s.founded).length > 1;
+  w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : HOLD * (w.gentle && w.ships.find((s) => s.id === top)?.bot ? GENTLE_HOLD : 1)) - dt} : null;
+  const ids = Object.keys(any), rivals = w.ships.filter((s) => s.founded).length > 1;
   w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : LAST) - dt} : null;
   for (const c of [w.lead, w.alone]) if (c && !before.includes(c.id)) say(w, 'countdown', {x: 0, y: 0}, c.id);
   if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }
@@ -396,13 +459,13 @@ export function botInput(w, s) {
   // they pick a fight only up close, or with whoever is unloading at one of their worlds; hurt, they break off
   const mine = beat && w.worlds.find((p) => p.owner === s.id && p.build !== wish(p));
   if (mine) out.build = mine.id + ':' + wish(mine);
-  const foe = w.t > PEACE ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && !(w.t - (o.wrecked ?? -1e9) < MERCY && s.lastBy !== o.id) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
+  const foe = w.t > (w.gentle ? PEACE * 5 : PEACE) ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && (w.gentle && !o.bot ? s.lastBy === o.id || w.worlds.some((p) => p.owner === s.id && p.id === o.at) : power(o) >= .6 * power(s) || s.lastBy === o.id || w.worlds.some((p) => p.owner === s.id && p.id === o.at)) && !(w.t - (o.wrecked ?? -1e9) < MERCY && s.lastBy !== o.id) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
   const weak = (s.hp + s.shield) < .6 * (m.hullMax + m.shieldMax);
   const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
   let goal = null, keep = 0, shoot = false, run = false;
   const trained = CLASSES[s.cls].tier > 1 || settler(w, s); // some settle early, the rest arm first
   // they call on free worlds first, and go against a defended one only when whole and already refitted
-  const dest = trained && (s.bar >= 5 || s.at && s.bar) ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 60) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id) : null) : null;
+  const dest = trained && (s.bar >= 5 || s.at && s.bar) ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 60) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id && !p.home) : null) : null;
   if (foe && weak) { goal = foe; run = true; }
   // a captain starts a fight only in good shape and in its hunting spells (every other 20 s), or to defend its world; else it only shoots back
   else if (foe && (s.lastBy === foe.id && s.calm < 3 || (s.hp + s.shield) > .85 * (m.hullMax + m.shieldMax) && (foe.at && w.worlds.some((p) => p.owner === s.id && p.id === foe.at) || Math.floor(w.t / 20 + +s.id.slice(3)) % 2 === 0))) { goal = foe; keep = 190; shoot = true; }
@@ -439,9 +502,9 @@ export function botInput(w, s) {
 }
 
 // what the player holds (keys, thumb stick and fire button, mouse) turned into ship controls
-export function controls({keys = {}, stick = null, fire = false, mouse = null} = {}) {
+export function controls({keys = {}, stick = null, fire = false, laser = false, mouse = null} = {}) {
   const turn = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-  const out = {turn, thrust: keys.KeyW || keys.ArrowUp ? 1 : 0, fire: keys.Space || fire ? 1 : 0};
+  const out = {turn, thrust: keys.KeyW || keys.ArrowUp ? 1 : 0, fire: keys.Space || fire ? 1 : 0, laser: keys.KeyE || keys.ShiftLeft || keys.ShiftRight || laser ? 1 : 0};
   const push = stick ? Math.hypot(stick.x, stick.y) : 0;
   if (push > .15) { out.aim = Math.atan2(stick.y, stick.x); if (push > .6) out.thrust = 1; }
   if (mouse) {

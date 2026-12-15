@@ -4,6 +4,7 @@
 export const SOUNDS = {
   shot: {files: ['shotTick-1.ogg', 'shotTick-2.ogg'], gain: .12, jitter: .12},
   break: {files: ['wallBroken-1.ogg', 'wallBroken-2.ogg'], gain: .2, jitter: .1},
+  carve: {files: ['hitWall.ogg'], gain: .13, jitter: .2},
   gem: {files: ['itemBought.ogg'], gain: .15, jitter: .12},
   point: {files: ['menuPick.ogg'], gain: .2, jitter: .06},
   hurt: {files: ['hitShip.ogg', 'hitWall.ogg'], gain: .2, jitter: .1},

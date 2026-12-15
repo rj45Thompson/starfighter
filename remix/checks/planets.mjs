@@ -1,7 +1,7 @@
 // worlds lie in the arena; carrying gems to one claims it; a rival can take it with a bigger delivery
-import {newWorld, addShip, addBot, step, dist, CLAIM, REACH, DT} from '../sim.js';
+import {newWorld, addShip, addBot, step, dist, CLAIM, REACH, DT, GEM_STOCK} from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
-const w = newWorld(3), s = addShip(w, 'a'), t = addShip(w, 'b'); w.rocks = []; w.refill = 1e9;
+const w = Object.assign(newWorld(3), {noHome: true}), s = addShip(w, 'a'), t = addShip(w, 'b'); w.rocks = []; w.refill = 1e9;
 const P = w.worlds || [];
 ok(P.length >= 7 && new Set(P.map((p) => p.name)).size === P.length, `${P.length} named worlds`);
 ok(P.every((p) => dist(p, s) > 250 && P.every((q) => q === p || dist(p, q) > 400)), 'spread out, none under the start');
@@ -11,11 +11,11 @@ t.x = s.x = p.x + 700;
 visit(s, 8); ok(s.bar === 0 && p.claim.a === 8 && p.owner === null, `a visit unloads the bar into the claim (${p.claim.a}/${CLAIM})`);
 s.x += 700; s.bar = 5; run(1); ok(s.bar === 5 && p.claim.a === 8, 'away from the world the gems stay aboard');
 visit(s, 9); visit(s, 9);
-ok(p.owner === 'a' && s.bar === 26 - CLAIM, `at ${CLAIM} gems it is yours, the rest stays in the bar (${s.bar} left)`);
-visit(s, 7); ok(s.bar === 7, 'your own world takes nothing from you');
+ok(p.owner === 'a' && s.bar === 0 && p.stock >= (26 - CLAIM) * GEM_STOCK - 1, `at ${CLAIM} gems it is yours, the rest goes into its base (${s.bar} left, stock ${p.stock.toFixed(0)})`);
+const held0 = p.stock; visit(s, 7); ok(s.bar === 0 && p.stock >= held0 + 7 * GEM_STOCK - 1, 'your own world takes the cargo as stock');
 s.x += 700; visit(t, 9); visit(t, 9); ok(p.owner === 'a', 'a rival needs to deliver as much again'); visit(t, 9);
 ok(p.owner === 'b', 'and then it changes hands');
-const m = newWorld(9); for (let i = 0; i < 4; i++) addBot(m);
+const m = Object.assign(newWorld(9), {noHome: true}); for (let i = 0; i < 4; i++) addBot(m);
 for (let i = 0; i < 240 / DT; i++) step(m, {});
 const held = m.worlds.filter((q) => q.owner);
 ok(held.length >= 2 && new Set(held.map((q) => q.owner)).size >= 2, `in four minutes the captains claim worlds too (${held.length} held by ${new Set(held.map((q) => q.owner)).size})`);

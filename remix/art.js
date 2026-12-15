@@ -84,7 +84,7 @@ export function drawDrone(ctx, drone, t = 0, opts = {}) {
 
 // which rock, where in its tumble, and which way up: from its size and drift, which never change
 export function rockLook(o, t) {
-  const h = hash(o.r, o.vx || 0, o.vy || 0), way = h & 8 ? -1 : 1, rate = 3 + (h >>> 4) % 5; // frames a second
+  const h = hash(o.r0 ?? o.r, o.vx || 0, o.vy || 0), way = h & 8 ? -1 : 1, rate = 3 + (h >>> 4) % 5; // frames a second
   const frame = (((h >>> 8) % ROCK_FRAMES + Math.floor(t * rate) * way) % ROCK_FRAMES + ROCK_FRAMES) % ROCK_FRAMES;
   return {kind: h % ROCK_KINDS, frame, turn: (h >>> 16) % 628 / 100 + t * way * .05};
 }

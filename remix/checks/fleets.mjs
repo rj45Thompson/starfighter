@@ -1,7 +1,7 @@
 // worlds build ships that guard them or follow you; losing all worlds matters
 import {newWorld, addShip, step, hurt, dist, stats, BUILDS, DT} from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
-const own = () => { const w = newWorld(3), a = addShip(w, 'a'); w.rocks = []; w.refill = 1e9; const p = w.worlds[0]; p.owner = 'a'; p.pop = 3; a.founded = true; a.x = p.x; a.y = p.y + p.r + 60; return {w, a, p}; };
+const own = () => { const w = Object.assign(newWorld(3), {noHome: true}), a = addShip(w, 'a'); w.rocks = []; w.refill = 1e9; const p = w.worlds[0]; p.owner = 'a'; p.pop = 3; a.founded = true; a.x = p.x; a.y = p.y + p.r + 60; return {w, a, p}; };
 const run = (w, sec, i = {}) => { for (let t = 0; t < sec / DT; t++) step(w, i); };
 const yard = (w, p, n = 1) => { p.build = 'yard'; for (let t = 0; t < 900 / DT && (p.levels.yard || 0) < n; t++) step(w, {}); };
 ok(BUILDS.yard && BUILDS.yard.name === 'Shipyard', 'a world can build a Shipyard');

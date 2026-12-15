@@ -11,7 +11,7 @@ export function clean(m) {
   if (!m || typeof m !== 'object') return out;
   if (Number.isFinite(m.turn)) out.turn = Math.max(-1, Math.min(1, m.turn));
   if (Number.isFinite(m.aim)) out.aim = m.aim;
-  for (const k of ['thrust', 'fire', 'rally']) out[k] = m[k] ? 1 : 0;
+  for (const k of ['thrust', 'fire', 'laser', 'rally']) out[k] = m[k] ? 1 : 0;
   for (const k of ORDERS) if (typeof m[k] === 'string' && m[k].length < 20) out[k] = m[k];
   return out;
 }
@@ -42,7 +42,7 @@ export function createArena({bots = 3, seed = Date.now() % 100000} = {}) {
         leave() {
           if (!players.delete(p)) return;
           w.ships = w.ships.filter((s) => s.id !== p.id);
-          for (const q of w.worlds) { if (q.owner === p.id) { q.owner = null; q.pop = 0; q.levels = {}; q.stock = 0; } delete q.claim[p.id]; }
+          for (const q of w.worlds) { if (q.owner === p.id) { q.owner = q.home = null; q.pop = 0; q.levels = {}; q.stock = 0; } delete q.claim[p.id]; }
         },
       };
     },

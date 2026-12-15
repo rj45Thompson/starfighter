@@ -39,8 +39,10 @@ button{font-family:inherit;color:var(--ink);cursor:pointer}
 #knob{width:46px;height:46px;background:radial-gradient(circle at 35% 30%,#dfe6ff,#7e93e0)}
 #fire{position:fixed;right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;border:3px solid #ffb06a;background:radial-gradient(circle at 50% 35%,rgba(255,150,70,.75),rgba(150,45,15,.7));color:#fff;font:900 18px system-ui,sans-serif;letter-spacing:.1em;text-shadow:0 1px 3px #000;box-shadow:0 0 18px rgba(255,120,50,.45);touch-action:none}
 #fire.on{background:radial-gradient(circle at 50% 35%,#ffd08a,#ef6a26)}
+#laser{position:fixed;right:26px;bottom:138px;width:58px;height:58px;border-radius:50%;border:3px solid #7fe7ff;background:radial-gradient(circle at 50% 35%,rgba(90,220,255,.7),rgba(20,80,120,.75));color:#fff;font:900 11px system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 1px 3px #000;padding:0;box-shadow:0 3px 10px rgba(0,0,0,.55)}
+#laser.on{background:radial-gradient(circle at 50% 35%,#d8fbff,#2bb6d6)}
 #fire.dry{opacity:.4}#energy.dry{border-color:#ff6a4a}
-body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
+body:not(.touch) #fire,body:not(.touch) #laser,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
 #clock,#alert{position:fixed;left:0;right:0;text-align:center;pointer-events:none;z-index:2}
 #clock{top:4px;font-weight:800}#alert{top:36px;font-weight:800;color:#ffb199}
 .pill{display:inline-block;border-radius:999px;padding:3px 12px;margin-bottom:3px}
@@ -98,13 +100,13 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
  .how{gap:6px}.how>section{padding:4px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
-@media (max-width:500px){#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:144px}#colonies{top:196px}
+@media (max-width:500px){#laser{right:144px;bottom:44px}#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:144px}#colonies{top:196px}
  #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">EMBER REACH</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
-<div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button>
+<div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
@@ -117,8 +119,9 @@ art.load().catch(console.error); // sprites; until they are there (or if they ne
 const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
-let w = newWorld(seed), me = addShip(w, 'me');
-for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 4); i++) addBot(w);
+let w = newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
+let me = addShip(w, 'me');
+for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
 window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
@@ -148,10 +151,11 @@ function draw() {
   art.drawBackdrop(g, cam, vw, vh);
   for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(...S.starAt(s, cam, vw, vh), 1.5, 1.5); }
   for (const p of w.worlds) drawWorld(p);
-  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && !art.drawRock(g, o, w.t, {x, y})) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
+  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && art.drawRock(g, o, w.t, {x, y})) drawCraters(o, x, y); else if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
   for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 30) && !art.drawDrone(g, d, w.t, {x, y, colour: colour(d.by)})) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
+  drawBeams();
   for (const s of w.ships) drawShip(s);
   drawBursts();
   radar();
@@ -242,6 +246,39 @@ function drawWorld(p) {
   g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line);
   (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom};
 }
+// the mining laser: a hot beam with a bright core, a glow and sparks where it cuts; craters on the rock are drawn with the rock
+function drawBeams() {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const s of w.ships) {
+    if (!s.beam || s.hp <= 0) continue;
+    const [x, y] = at(s), c = Math.cos(s.a), n = Math.sin(s.a), r = S.CLASSES[s.cls].r, L = s.beam.len, f = .85 + .15 * Math.sin(w.t * 45);
+    if (!seen(x, y, L + 40)) continue;
+    const x0 = x + c * r * .9, y0 = y + n * r * .9, x1 = x + c * L, y1 = y + n * L;
+    for (const [wd, col] of [[15 * f, 'rgba(255,110,40,.16)'], [7 * f, 'rgba(255,170,80,.38)'], [2.6, 'rgba(255,246,214,.95)']]) { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+    if (!s.beam.hit) continue;
+    const gl = g.createRadialGradient(x1, y1, 0, x1, y1, 26 * f); gl.addColorStop(0, 'rgba(255,240,200,.95)'); gl.addColorStop(.35, 'rgba(255,140,50,.5)'); gl.addColorStop(1, 'rgba(255,90,20,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x1, y1, 26 * f, 0, 7); g.fill();
+    g.strokeStyle = '#ffd9a0'; g.lineWidth = 1.6;
+    for (let i = 0; i < 9; i++) { // sparks fly back off the rock, a new set every 30th of a second
+      const k = Math.sin((i + 1) * 91.7 + Math.floor(w.t * 30) * 12.9898) * 43758.5453, u = k - Math.floor(k), a = s.a + Math.PI + (u - .5) * 2.2, d = 5 + (u * 7 % 1) * 20;
+      g.beginPath(); g.moveTo(x1 + Math.cos(a) * d * .4, y1 + Math.sin(a) * d * .4); g.lineTo(x1 + Math.cos(a) * d, y1 + Math.sin(a) * d); g.stroke();
+    }
+  }
+  g.restore();
+}
+// craters stay where they were cut: stored on the rock as offsets, turned with it as it tumbles
+function drawCraters(o, x, y) {
+  if (!o.holes) return;
+  const turn = art.rockLook(o, w.t).turn;
+  g.save(); g.translate(x, y);
+  for (const h of o.holes) {
+    const a = turn - art.rockLook(o, h.t).turn, ca = Math.cos(a), sa = Math.sin(a), px = h.x * ca - h.y * sa, py = h.x * sa + h.y * ca, hot = Math.max(0, 1 - (w.t - h.t) / 1.8);
+    g.fillStyle = 'rgba(10,7,9,.88)'; g.beginPath(); g.ellipse(px, py, h.r, h.r * .8, a, 0, 7); g.fill();
+    g.strokeStyle = `rgba(255,${120 + 80 * hot | 0},50,${.25 + .6 * hot})`; g.lineWidth = 1.6 + hot; g.beginPath(); g.ellipse(px, py, h.r, h.r * .8, a, 0, 7); g.stroke();
+    if (hot > .05) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,120,30,${.35 * hot})`; g.beginPath(); g.arc(px, py, h.r * 1.6, 0, 7); g.fill(); g.restore(); }
+  }
+  g.restore();
+}
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
   if (!seen(x, y, 60) || s.hp <= 0) return;
@@ -294,7 +331,7 @@ function match() {
   const time = w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
   html($('clock'), time && `<span class="pill">${time}</span>`);
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
-  if (w.winner || me.out) html($('holds'), w.worlds.map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
+  if (w.winner || me.out) html($('holds'), w.worlds.slice(0, 7).map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
   html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s` : '');
   if (me.out && !w.winner) {
     html($('end').querySelector('b'), 'You are out');
@@ -310,7 +347,7 @@ function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. ${S.CLASSES[me.cls].tier > 1 ? 'Each upgrade you had two of keeps one level.' : 'Your upgrades stay.'}</small></span>` : w.t < 6 && !me.bot ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts.'} Shoot rocks, scoop the gems.</span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Your ship and upgrades stay.</small></span>` : w.t < 6 && !me.bot ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots, LASER digs.' : 'Mouse aims, click fires, W thrusts.'} Shoot rocks, scoop the gems.</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
@@ -358,12 +395,12 @@ function stackTop() {
 // the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
-const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop gems. A full bar: one upgrade point.</p></section>
+const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop gems. Fly them home: hover over your home world. A full bar is an upgrade point.</p></section>
 <section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Labs research, shipyards guard.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
-<p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with no world; captains hunt you.</p>
-<p class="foot">Cinder 1: your ship, its mark. A wreck spills cargo; a Cinder keeps upgrades, bigger ships half. No world and no ship: you're out.</p>
-<p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts.'} MENU shows this again.</p>`;
+<p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with a home world; rivals want it.</p>
+<p class="foot">Cinder 1: your ship, its mark. A wreck spills cargo, keeps upgrades and home. No world and no ship: you're out.</p>
+<p class="keys">${on ? 'Left thumb flies, FIRE shoots, LASER digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'} MENU shows this again.</p>`;
 function useTouch(on) {
   if (on === touch) return;
   touch = on; document.body.classList.toggle('touch', on);
@@ -381,7 +418,7 @@ for (const e of document.querySelectorAll('.sky')) e.innerHTML = SKY;
 document.documentElement.style.setProperty('--gem', `url("${art.url('gem')}")`);
 for (const e of document.querySelectorAll('.gem')) e.style.backgroundImage = 'var(--gem)';
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
-let stick = null, fireId = null, mouse = null;
+let stick = null, fireId = null, laserId = null, mouse = null;
 const home = () => [90, innerHeight - 90];
 function placeStick(bx, by, dx = 0, dy = 0) { Object.assign($('stick').style, {left: bx + 'px', top: by + 'px'}); Object.assign($('knob').style, {left: bx + dx * 46 + 'px', top: by + dy * 46 + 'px'}); }
 placeStick(...home()); addEventListener('resize', () => stick || placeStick(...home()));
@@ -401,16 +438,18 @@ const lift = (e) => {
   if (e.pointerType === 'mouse') point(e);
   if (stick && e.pointerId === stick.id) { stick = null; placeStick(...home()); }
   if (e.pointerId === fireId) { fireId = null; $('fire').classList.remove('on'); }
+  if (e.pointerId === laserId) { laserId = null; $('laser').classList.remove('on'); }
 };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 $('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); fireId = e.pointerId; $('fire').classList.add('on'); });
+$('laser').addEventListener('pointerdown', (e) => { e.preventDefault(); laserId = e.pointerId; $('laser').classList.add('on'); });
 addEventListener('keydown', (e) => { if (mouse && /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) mouse.stale = true; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
   const m = mouse ? {dx: mouse.stale ? 0 : mouse.x - innerWidth / 2, dy: mouse.stale ? 0 : mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
-  return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
@@ -419,7 +458,7 @@ addEventListener('click', (e) => e.target.closest?.('button')?.blur());
 const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
 mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
 // your own doings are always heard; the rest fade with distance, and other captains' progress is silent
-const MINE_ONLY = ['gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat'];
+const MINE_ONLY = ['carve', 'gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat'];
 const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown'];
 let news = {text: '', until: 0};
 function sounds() {
@@ -489,7 +528,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Joining the arena...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots. Gems pay for worlds.</span>'); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Joining the arena...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.</span>'); return; }
   requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
