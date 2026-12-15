@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Ember Reach</title><link rel="icon" href="data:,">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Broke Astro Miner Simulator</title><link rel="icon" href="data:,">
 <style>
 :root{--ink:#f4f6ff;--soft:#c4cdf5;--gold:#ffd166;--ember:#ff8a3c;--line:#4c5ca8;--panel:linear-gradient(180deg,#1f2a58,#101733)}
 html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;font:600 14px/1.3 system-ui,"Segoe UI",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -39,8 +39,10 @@ button{font-family:inherit;color:var(--ink);cursor:pointer}
 #knob{width:46px;height:46px;background:radial-gradient(circle at 35% 30%,#dfe6ff,#7e93e0)}
 #fire{position:fixed;right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;border:3px solid #ffb06a;background:radial-gradient(circle at 50% 35%,rgba(255,150,70,.75),rgba(150,45,15,.7));color:#fff;font:900 18px system-ui,sans-serif;letter-spacing:.1em;text-shadow:0 1px 3px #000;box-shadow:0 0 18px rgba(255,120,50,.45);touch-action:none}
 #fire.on{background:radial-gradient(circle at 50% 35%,#ffd08a,#ef6a26)}
+#laser{position:fixed;right:146px;bottom:80px;width:58px;height:58px;border-radius:50%;border:3px solid #7fe7ff;background:radial-gradient(circle at 50% 35%,rgba(90,220,255,.7),rgba(20,80,120,.75));color:#fff;font:900 11px system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 1px 3px #000;padding:0;box-shadow:0 3px 10px rgba(0,0,0,.55)}
+#laser.on{background:radial-gradient(circle at 50% 35%,#d8fbff,#2bb6d6)}
 #fire.dry{opacity:.4}#energy.dry{border-color:#ff6a4a}
-body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
+body:not(.touch) #fire,body:not(.touch) #laser,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
 #clock,#alert{position:fixed;left:0;right:0;text-align:center;pointer-events:none;z-index:2}
 #clock{top:4px;font-weight:800}#alert{top:36px;font-weight:800;color:#ffb199}
 .pill{display:inline-block;border-radius:999px;padding:3px 12px;margin-bottom:3px}
@@ -48,8 +50,8 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #note{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none}
 #note .pill{border-radius:16px;padding:10px 20px;font-size:20px;font-weight:900;color:#ffb199;border-color:#c4563c}
 #note small{display:block;font-size:14px;font-weight:600;color:var(--ink)}
-#start .big{min-width:260px}.credit{margin:0;font-size:14px;opacity:.6}.credit a{color:inherit}#go{display:flex;flex-direction:column;align-items:center;gap:8px}
-body.wait #hud{visibility:hidden}#note #solo{pointer-events:auto;margin-top:8px;min-height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:900;background:var(--panel);border:1px solid var(--line)}
+#start .big{min-width:260px}.credit{margin:0;font-size:14px;padding:1px 10px;border-radius:8px;background:rgba(8,10,28,.8);color:#c9cfe8}.credit a{color:inherit}#go{display:flex;flex-direction:column;align-items:center;gap:8px}
+body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;margin:8px 4px 0;min-height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:900;background:var(--panel);border:1px solid var(--line)}
 #colonies{position:fixed;left:8px;top:28px;width:214px;display:grid;grid-template-columns:100%;gap:3px}
 #colonies button{display:flex;align-items:center;gap:6px;text-align:left;padding:3px 7px 3px 4px;border-radius:10px;font-size:14px;font-weight:800;line-height:16px;min-height:40px;box-sizing:border-box;min-width:0}
 #colonies button img{width:30px;height:30px;flex:none}
@@ -90,7 +92,7 @@ body.wait #hud{visibility:hidden}#note #solo{pointer-events:auto;margin-top:8px;
 @media (min-height:900px) and (min-width:1500px){body,#colonies button,#stats button,#stats button small,.meter b,#tier button,#tier small,#mute,#pause{font-size:16px}#tag,#alert,#clock{font-size:18px}#hud{width:600px}#colonies{width:260px}.meter{height:22px}.meter b{line-height:22px}#bar{height:20px}#bar b{line-height:20px}#barrow{height:26px}#pause{top:calc(min(120px, 24vh) + 62px)}}
 /* a phone on its side */
 @media (max-height:380px){.sub{display:none}#go{flex-direction:row;gap:12px}#start .big{min-width:200px;min-height:44px}}
-@media (max-height:340px){#start .how .foot,#start .how .keys{font-size:11px;line-height:1.25;margin:0}#start .how>section p{font-size:12px}}
+@media (max-height:340px){.credit{padding:0 8px}#start .how .foot,#start .how .keys{font-size:11px;line-height:1.25;margin:0}#start .how>section p{font-size:12px;line-height:1.2}#start .how>section{padding-top:5px;padding-bottom:5px}#start{gap:4px}.credit{font-size:12px}}
 @media (max-height:460px){#tag{display:none}#colonies{top:6px;width:178px;gap:2px}#colonies button.wide{padding-top:3px;padding-bottom:3px}#colonies .more,#colonies i{display:none!important}
  #colonies{top:4px}#colonies button{padding:0 4px 0 3px;gap:4px;line-height:15px}#colonies button img{width:26px;height:26px}
  #colonies:has(button:nth-child(5)){grid-template-columns:140px 140px;width:283px}#colonies:has(button:nth-child(5)) button.wide{grid-column:1/-1}
@@ -98,17 +100,17 @@ body.wait #hud{visibility:hidden}#note #solo{pointer-events:auto;margin-top:8px;
  .how{gap:6px}.how>section{padding:4px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
-@media (max-width:500px){#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:144px}#colonies{top:196px}
+@media (max-width:500px){#laser{right:144px;bottom:44px}#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:144px}#colonies{top:196px}
  #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
 </style></head>
-<body><canvas id="c"></canvas><div id="hit"></div><div id="tag">EMBER REACH</div>
+<body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
-<div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button>
+<div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
-<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button></div></div></div>
+<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
-<div id="start"><div class="sky"></div><h1 class="title">Ember Reach</h1><p class="sub">Mine. Claim. Rule the seven worlds.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="/CREDITS" target="_blank" rel="noopener">credits</a></p></div>
+<div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="/CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
@@ -117,12 +119,72 @@ art.load().catch(console.error); // sprites; until they are there (or if they ne
 const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
-let w = newWorld(seed), me = addShip(w, 'me');
-for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 4); i++) addBot(w);
-window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, S, inputs: null};
+let w = newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
+let me = addShip(w, 'me');
+for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
+window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
-const stars = S.stars(260);
+const stars = S.stars(260), dust = S.stars(46).map((d, i) => ({...d, z: 1.12 + (i % 4) * .14}));
+// the camera and the look: it follows with a little delay and looks where the ship is heading, pulls back a touch with speed, kicks on hits and mining,
+// flies in from the home world at the start and punches in when cargo comes home; engine flames, a soft bloom and foreground dust ride on top
+const fx = {
+  bloom: true, trails: [], off: {x: 0, y: 0}, shake: 0, punch: 0, speedK: 0, look: {x: 0, y: 0}, camT: null, intro: null, slow: 0, ms: 0, t0: 0, now: 0,
+  tick() { const t = performance.now() / 1000, dt = Math.min(.06, t - (fx.t0 || t)); fx.t0 = t; fx.now += dt; return dt; },
+  kick(n) { fx.shake = Math.min(18, fx.shake + n); },
+  start() { fx.intro = fx.now; },
+  zoomK() {
+    const sp = Math.min(1, Math.hypot(me.vx, me.vy) / 420), dt = fx.dt || .016;
+    fx.speedK += (sp - fx.speedK) * (1 - Math.exp(-dt * 1.6)); fx.punch *= Math.exp(-dt * 5);
+    const e = fx.intro === null ? 1 : Math.min(1, (fx.now - fx.intro) / 2.4), ease = 1 - Math.pow(1 - e, 3);
+    return (1 - .04 * fx.speedK) * (1 + .3 * (1 - ease)) * (1 + fx.punch);
+  },
+  focus(dt) {
+    fx.dt = dt; const s = me, e = fx.intro === null ? 1 : Math.min(1, (fx.now - fx.intro) / 2.4), ease = 1 - Math.pow(1 - e, 3);
+    let tx = s.x + Math.max(-110, Math.min(110, s.vx * .3)), ty = s.y + Math.max(-110, Math.min(110, s.vy * .3));
+    if (e < 1) { const h = S.homeOf(w, me); if (h) { const [dx, dy] = delta(h.x, h.y, s.x, s.y); tx = h.x + dx * ease; ty = h.y + dy * ease; fx.camT = {x: tx, y: ty}; } }
+    if (!fx.camT || Math.hypot(...delta(fx.camT.x, fx.camT.y, s.x, s.y)) > 500) fx.camT = {x: tx, y: ty};
+    const k = 1 - Math.exp(-dt * 7), [dx, dy] = delta(fx.camT.x, fx.camT.y, tx, ty); fx.camT.x = S.wrap(fx.camT.x + dx * k, W); fx.camT.y = S.wrap(fx.camT.y + dy * k, H);
+    fx.shake *= Math.exp(-dt * 7); const a = fx.now * 61, sh = fx.shake < .15 ? 0 : fx.shake; fx.off.x = Math.sin(a) * sh; fx.off.y = Math.cos(a * 1.31) * sh * .8;
+    return fx.camT;
+  },
+  // the engine flame: a particle every frame while thrusting, hot at the nozzle, gone in half a second
+  flame(s) {
+    if (!s.thr || s.hp <= 0 || fx.trails.length > 260) return;
+    const c = Math.cos(s.a), n = Math.sin(s.a), r = S.CLASSES[s.cls].r;
+    fx.trails.push({x: S.wrap(s.x - c * r * .9, W), y: S.wrap(s.y - n * r * .9, H), vx: s.vx * .5 - c * 50, vy: s.vy * .5 - n * 50, t: w.t, col: colour(s.id)});
+  },
+  // too slow a frame for a while (a weak phone): the bloom goes first
+  frame(ms) { fx.ms += (ms - fx.ms) * .1; fx.slow = fx.ms > 26 ? fx.slow + 1 : Math.max(0, fx.slow - 1); if (fx.slow > 90 && fx.bloom) { fx.bloom = false; fx.trails.length = Math.min(fx.trails.length, 80); } },
+};
+const INTRO = q.get('intro') === '1' || (q.get('intro') !== '0' && !navigator.webdriver); // an automated browser skips the fly-in unless asked
+const small = document.createElement('canvas'), small2 = document.createElement('canvas');
+// a soft glow: the picture squeezed to an eighth, squared (so only the bright parts stay), and laid back over itself, lightened
+function bloom() {
+  if (!fx.bloom) return;
+  const sw = Math.max(16, innerWidth >> 3), sh = Math.max(16, innerHeight >> 3);
+  if (small.width !== sw) { small.width = small2.width = sw; small.height = small2.height = sh; }
+  const a = small.getContext('2d'), b = small2.getContext('2d');
+  a.globalCompositeOperation = 'copy'; a.drawImage(c, 0, 0, sw, sh); b.globalCompositeOperation = 'copy'; b.drawImage(small, 0, 0);
+  a.globalCompositeOperation = 'multiply'; a.drawImage(small2, 0, 0); a.drawImage(small2, 0, 0);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, c.width, c.height); g.restore();
+}
+function drawFlames() {
+  fx.trails = fx.trails.filter((p) => w.t - p.t < .5 && w.t >= p.t);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const p of fx.trails) {
+    const [x, y] = at(p), k = (w.t - p.t) / .5; if (!seen(x, y, 12)) continue;
+    const px = x + p.vx * (w.t - p.t), py = y + p.vy * (w.t - p.t), r = 5.5 * (1 - k) + 1;
+    g.fillStyle = `rgba(255,${210 - 120 * k | 0},${120 - 100 * k | 0},${.55 * (1 - k)})`; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+    g.fillStyle = `rgba(150,200,255,${.28 * (1 - k)})`; g.beginPath(); g.arc(px, py, r * 1.9, 0, 7); g.fill();
+  }
+  g.restore();
+}
+function drawDust() {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(190,205,255,.22)';
+  for (const d of dust) { const [x, y] = S.starAt(d, cam, vw, vh); g.beginPath(); g.ellipse(x, y, 1.4 + d.z, 1.4 + d.z, 0, 0, 7); g.fill(); }
+  g.restore();
+}
 const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; e.lastElementChild.textContent = text; };
 
 let cam = null, vw = 0, vh = 0, zoom = 1;
@@ -140,23 +202,30 @@ function rockShape(o) {
   return p;
 }
 function draw() {
-  const dpr = Math.min(2, devicePixelRatio || 1);
+  const t00 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1);
   // never so wide a view that fresh rocks would appear on it
-  zoom = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
+  zoom = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
+  const dt = fx.tick(); zoom *= fx.zoomK(); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, fx.focus(dt));
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
-  g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
+  g.setTransform(dpr * zoom, 0, 0, dpr * zoom, fx.off.x * dpr, fx.off.y * dpr); g.fillStyle = '#05060f'; g.fillRect(-40, -40, vw + 80, vh + 80);
   art.drawBackdrop(g, cam, vw, vh);
   for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(...S.starAt(s, cam, vw, vh), 1.5, 1.5); }
   for (const p of w.worlds) drawWorld(p);
-  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && !art.drawRock(g, o, w.t, {x, y})) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
-  for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
+  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && art.drawRock(g, o, w.t, {x, y})) drawCraters(o, x, y); else if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
+  for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 14)) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(80,255,140,${.16 + .06 * Math.sin(w.t * 6 + x)})`; g.beginPath(); g.ellipse(x, y, 11, 11, 0, 0, 7); g.fill(); g.restore(); } if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
   for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 30) && !art.drawDrone(g, d, w.t, {x, y, colour: colour(d.by)})) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
+  drawBeams();
+  for (const s of w.ships) fx.flame(s);
+  drawFlames();
   for (const s of w.ships) drawShip(s);
+  drawDust();
   drawBursts();
+  bloom();
   radar();
   arrows();
   hud();
+  fx.frame(performance.now() - t00);
 }
 const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
 function colour(id) {
@@ -230,6 +299,11 @@ function drawWorld(p) {
   fill.addColorStop(0, lit); fill.addColorStop(1, dark); g.fillStyle = fill; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.09)'; for (let i = -1; i < 2; i++) g.fillRect(x - p.r, y + i * p.r * .42 - 3, p.r * 2, 5 + i * 2); g.restore();
   }
+  { // night side and a thin atmosphere: lit from the upper left
+    g.save(); g.beginPath(); g.arc(x, y, p.r, 0, 7); g.clip();
+    const sh = g.createRadialGradient(x - p.r * .45, y - p.r * .45, p.r * .25, x, y, p.r * 1.12); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(.55, 'rgba(2,3,14,.16)'); sh.addColorStop(1, 'rgba(2,3,14,.62)'); g.fillStyle = sh; g.fillRect(x - p.r, y - p.r, p.r * 2, p.r * 2); g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter'; const rim = g.createRadialGradient(x, y, p.r * .92, x, y, p.r * 1.2); rim.addColorStop(0, 'rgba(120,170,255,0)'); rim.addColorStop(.3, 'rgba(120,170,255,.3)'); rim.addColorStop(1, 'rgba(120,170,255,0)'); g.fillStyle = rim; g.beginPath(); g.arc(x, y, p.r * 1.2, 0, 7); g.fill(); g.restore();
+  }
   if (p.owner) ring(x, y, p.r + 7, 0, 7, colour(p.owner), 3);
   else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
   const mine = p.claim[me.id] || 0, lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
@@ -242,6 +316,39 @@ function drawWorld(p) {
   g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line);
   (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom};
 }
+// the mining laser: a hot beam with a bright core, a glow and sparks where it cuts; craters on the rock are drawn with the rock
+function drawBeams() {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const s of w.ships) {
+    if (!s.beam || s.hp <= 0) continue;
+    const [x, y] = at(s), c = Math.cos(s.a), n = Math.sin(s.a), r = S.CLASSES[s.cls].r, L = s.beam.len, f = .85 + .15 * Math.sin(w.t * 45);
+    if (!seen(x, y, L + 40)) continue;
+    const x0 = x + c * r * .9, y0 = y + n * r * .9, x1 = x + c * L, y1 = y + n * L;
+    for (const [wd, col] of [[15 * f, 'rgba(255,110,40,.16)'], [7 * f, 'rgba(255,170,80,.38)'], [2.6, 'rgba(255,246,214,.95)']]) { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+    if (!s.beam.hit) continue;
+    const gl = g.createRadialGradient(x1, y1, 0, x1, y1, 26 * f); gl.addColorStop(0, 'rgba(255,240,200,.95)'); gl.addColorStop(.35, 'rgba(255,140,50,.5)'); gl.addColorStop(1, 'rgba(255,90,20,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x1, y1, 26 * f, 0, 7); g.fill();
+    g.strokeStyle = '#ffd9a0'; g.lineWidth = 1.6;
+    for (let i = 0; i < 9; i++) { // sparks fly back off the rock, a new set every 30th of a second
+      const k = Math.sin((i + 1) * 91.7 + Math.floor(w.t * 30) * 12.9898) * 43758.5453, u = k - Math.floor(k), a = s.a + Math.PI + (u - .5) * 2.2, d = 5 + (u * 7 % 1) * 20;
+      g.beginPath(); g.moveTo(x1 + Math.cos(a) * d * .4, y1 + Math.sin(a) * d * .4); g.lineTo(x1 + Math.cos(a) * d, y1 + Math.sin(a) * d); g.stroke();
+    }
+  }
+  g.restore();
+}
+// craters stay where they were cut: stored on the rock as offsets, turned with it as it tumbles
+function drawCraters(o, x, y) {
+  if (!o.holes) return;
+  const turn = art.rockLook(o, w.t).turn;
+  g.save(); g.translate(x, y);
+  for (const h of o.holes) {
+    const a = turn - art.rockLook(o, h.t).turn, ca = Math.cos(a), sa = Math.sin(a), px = h.x * ca - h.y * sa, py = h.x * sa + h.y * ca, hot = Math.max(0, 1 - (w.t - h.t) / 1.8);
+    g.fillStyle = 'rgba(10,7,9,.88)'; g.beginPath(); g.ellipse(px, py, h.r, h.r * .8, a, 0, 7); g.fill();
+    g.strokeStyle = `rgba(255,${120 + 80 * hot | 0},50,${.25 + .6 * hot})`; g.lineWidth = 1.6 + hot; g.beginPath(); g.ellipse(px, py, h.r, h.r * .8, a, 0, 7); g.stroke();
+    if (hot > .05) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,120,30,${.35 * hot})`; g.beginPath(); g.arc(px, py, h.r * 1.6, 0, 7); g.fill(); g.restore(); }
+  }
+  g.restore();
+}
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
   if (!seen(x, y, 60) || s.hp <= 0) return;
@@ -249,7 +356,7 @@ function drawShip(s) {
   if (s !== me) { g.font = font(10); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, x, y - m.radius * 1.7 - 10); g.fillStyle = '#d9673f'; g.fillRect(x - 14, y - m.radius * 1.7 - 7, 28 * s.hp / m.hullMax, 3); }
   if (s.safe > 0 || s.shield < m.shieldMax && s.calm < .4) { g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.35)' : 'rgba(90,180,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, m.radius * 1.75 + 4, 0, 7); g.stroke(); }
 }
-const UPGRADE = {shield: 'soaks more', energy: 'more shots', speed: 'thrust', turn: 'steering', damage: 'hits harder', fire: 'shoots faster'};
+const UPGRADE = {shield: 'soaks more', energy: 'more shots', speed: 'zoom', turn: 'less crashing', damage: 'hits harder', fire: 'shoots faster'};
 let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
 function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
@@ -294,15 +401,15 @@ function match() {
   const time = w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
   html($('clock'), time && `<span class="pill">${time}</span>`);
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
-  if (w.winner || me.out) html($('holds'), w.worlds.map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
-  html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s` : '');
+  if (w.winner || me.out) html($('holds'), w.worlds.slice(0, 7).map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
+  html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s. Rent resets.` : '');
   if (me.out && !w.winner) {
-    html($('end').querySelector('b'), 'You are out');
-    html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
+    html($('end').querySelector('b'), 'You are out. The landlord wins.');
+    html($('end').querySelector('span'), `You lost your last world, then your ship. ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
   if (w.winner) {
-    html($('end').querySelector('b'), w.winner === me.id ? 'The Reach is yours' : `${who(w.winner)} takes the Reach`);
-    html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
+    html($('end').querySelector('b'), w.winner === me.id ? 'You own everything now. You are still broke.' : `${who(w.winner)} wins. You may keep the rock.`);
+    html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes. Rude.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks, wins.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
 }
 let match0 = null; // a new match starts with no old message
@@ -310,7 +417,7 @@ function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. ${S.CLASSES[me.cls].tier > 1 ? 'Each upgrade you had two of keeps one level.' : 'Your upgrades stay.'}</small></span>` : w.t < 6 && !me.bot ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts.'} Shoot rocks, scoop the gems.</span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !me.bot ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots, LASER digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
@@ -325,7 +432,7 @@ function hud() {
   html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
   $('bar').firstElementChild.style.width = 100 * me.bar / S.hold(me) + '%';
   $('bar').querySelector('b span').textContent = `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : '');
-  html($('prompt'), me.hp <= 0 ? '' : can.length ? '<span>Pick a new ship: upgrades start over</span>' : me.points && !S.maxed(me) ? `<span>Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}</span>` : '');
+  html($('prompt'), me.hp <= 0 ? '' : can.length ? '<span>Pick a new ship (upgrades start over, like everything else)</span>' : me.points && !S.maxed(me) ? `<span>Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}</span>` : '');
   for (const b of $('stats').children) {
     const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>${me.points ? `<small>${UPGRADE[k]}</small>` : ''}`);
     b.classList.toggle('can', me.points > 0 && l < S.cap(me));
@@ -358,12 +465,12 @@ function stackTop() {
 // the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
-const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop gems. A full bar: one upgrade point.</p></section>
+const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Blast sad little rocks, scoop gems, hover over home to cash in. Full bar: one upgrade.</p></section>
 <section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Labs research, shipyards guard.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
-<p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with no world; captains hunt you.</p>
-<p class="foot">Cinder 1: your ship, its mark. A wreck spills cargo; a Cinder keeps upgrades, bigger ships half. No world and no ship: you're out.</p>
-<p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts.'} MENU shows this again.</p>`;
+<p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with a home world; rivals want it.</p>
+<p class="foot">Rustbucket 1: your ship, its mark. A wreck spills cargo, keeps upgrades and home. No world, no ship: out.</p>
+<p class="keys">${on ? 'Left thumb flies, FIRE shoots, LASER digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'} MENU shows this again.</p>`;
 function useTouch(on) {
   if (on === touch) return;
   touch = on; document.body.classList.toggle('touch', on);
@@ -381,7 +488,7 @@ for (const e of document.querySelectorAll('.sky')) e.innerHTML = SKY;
 document.documentElement.style.setProperty('--gem', `url("${art.url('gem')}")`);
 for (const e of document.querySelectorAll('.gem')) e.style.backgroundImage = 'var(--gem)';
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
-let stick = null, fireId = null, mouse = null;
+let stick = null, fireId = null, laserId = null, mouse = null;
 const home = () => [90, innerHeight - 90];
 function placeStick(bx, by, dx = 0, dy = 0) { Object.assign($('stick').style, {left: bx + 'px', top: by + 'px'}); Object.assign($('knob').style, {left: bx + dx * 46 + 'px', top: by + dy * 46 + 'px'}); }
 placeStick(...home()); addEventListener('resize', () => stick || placeStick(...home()));
@@ -401,30 +508,34 @@ const lift = (e) => {
   if (e.pointerType === 'mouse') point(e);
   if (stick && e.pointerId === stick.id) { stick = null; placeStick(...home()); }
   if (e.pointerId === fireId) { fireId = null; $('fire').classList.remove('on'); }
+  if (e.pointerId === laserId) { laserId = null; $('laser').classList.remove('on'); }
 };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 $('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); fireId = e.pointerId; $('fire').classList.add('on'); });
+$('laser').addEventListener('pointerdown', (e) => { e.preventDefault(); laserId = e.pointerId; $('laser').classList.add('on'); });
 addEventListener('keydown', (e) => { if (mouse && /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) mouse.stale = true; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
   const m = mouse ? {dx: mouse.stale ? 0 : mouse.x - innerWidth / 2, dy: mouse.stale ? 0 : mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
-  return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
-addEventListener('pointerdown', () => audio.wake()); addEventListener('keydown', () => audio.wake());
+for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
 // a button that was used must not keep the keyboard: Space is for firing
 addEventListener('click', (e) => e.target.closest?.('button')?.blur());
 const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
 mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
 // your own doings are always heard; the rest fade with distance, and other captains' progress is silent
-const MINE_ONLY = ['gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat'];
+const MINE_ONLY = ['carve', 'gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat'];
 const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown'];
 let news = {text: '', until: 0};
 function sounds() {
   for (const e of w.events) {
     const own = e.by === me.id;
+    if (own) fx.kick({hurt: 8, wreck: 14, break: 2.4, carve: 1.2, shot: .5, pop: 2}[e.k] || 0);
+    if (own && e.k === 'pay' && w.worlds.some((p) => p.owner === me.id && Math.hypot(...delta(p.x, p.y, me.x, me.y)) < p.r + REACH_DRAW + 2)) fx.punch = Math.min(.06, fx.punch + .02); // cargo comes home
     if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
     if (MINE_ONLY.includes(e.k) && !own) continue;
     if (e.k === 'lost') news = {text: e.text, until: w.t + 5};
@@ -439,16 +550,16 @@ function pause(on) {
   paused = on; $('menu').style.display = on ? 'flex' : 'none';
   if (!on) return;
   for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false;
-  $('menu').querySelector('h2').textContent = net ? 'Arena still running' : 'Paused';
-  $('restart').style.display = net ? 'none' : '';
+  $('menu').querySelector('h2').textContent = net ? 'The arena will not wait for you' : 'Paused. Rent still due.';
+  $('restart').style.display = net ? 'none' : ''; $('leave').style.display = net ? '' : 'none';
 }
 addEventListener('keydown', (e) => { if (started && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(!paused); });
-$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', () => again());
+$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', () => again()); $('leave').addEventListener('click', () => { location.search = ''; });
 let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
 $('start').style.display = started ? 'none' : '';
-function begin() { if (started) return; started = true; mouse = null; audio.wake(); $('start').style.display = 'none'; }
+function begin() { if (started) return; started = true; mouse = null; audio.wake(); if (INTRO) fx.start(); $('start').style.display = 'none'; }
 $('play').addEventListener('click', begin);
 // PLAY ONLINE: the same page in the shared arena
 if (!q.has('online')) { const b = $('play').cloneNode(); b.id = 'online'; b.textContent = 'PLAY ONLINE'; b.addEventListener('click', () => { location.search = '?online=1'; }); $('play').after(b); }
@@ -462,14 +573,14 @@ const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const arenaUrl = () => ((LOCAL ? q.get('server') : ARENA) || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`) + '/play' + (q.has('room') ? '?room=' + encodeURIComponent(q.get('room').toUpperCase()) : '');
 let net = null;
 if (q.has('online')) document.body.classList.add('wait');
-$('note').addEventListener('click', (e) => { if (e.target.id === 'solo') location.search = ''; });
+$('note').addEventListener('click', (e) => { if (e.target.id === 'solo') location.search = ''; if (e.target.id === 'retry') location.reload(); });
 if (q.has('online')) {
   const ws = new WebSocket(arenaUrl()); let id = null;
   net = {ws, joined: false};
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.id) id = m.id;
-    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) net.hint = performance.now() + 7000; net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
   ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
   setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
@@ -489,7 +600,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer.</small><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Joining the arena...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots. Gems pay for worlds.</span>'); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.</span>'); return; }
   requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();

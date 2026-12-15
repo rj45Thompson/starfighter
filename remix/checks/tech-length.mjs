@@ -2,7 +2,7 @@
 import {newWorld, addShip, step, TECH, BUILDS, MAX_LEVEL, DT} from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 function run(lab) {
-  const w = newWorld(3), a = addShip(w, 'a'); w.rocks = []; w.refill = 1e9; const p = w.worlds[0]; p.owner = 'a'; p.pop = 1; p.levels.lab = lab;
+  const w = Object.assign(newWorld(3), {noHome: true}), a = addShip(w, 'a'); w.rocks = []; w.refill = 1e9; const p = w.worlds[0]; p.owner = 'a'; p.pop = 1; p.levels.lab = lab;
   let tree = null, built = null;
   while (w.t < 60 * 60 && (!tree || !built)) {
     if (!lab) { p.levels.lab = 0; if (p.build === 'lab') p.build = Object.keys(BUILDS).find((k) => k !== 'lab' && !(p.levels[k] >= MAX_LEVEL)) || 'foundry'; }

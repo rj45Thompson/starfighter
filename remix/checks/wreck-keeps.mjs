@@ -1,4 +1,4 @@
-// a wreck does not wipe the whole build (one level of each raised upgrade survives), and the game says who did it
+// a wreck does not touch the build (ship mark and every upgrade survive; only cargo is lost), and the game says who did it
 import {newWorld, addShip, step, hurt, deathNote, STATS, DT} from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 const die = (by, setup) => {
@@ -8,8 +8,8 @@ const die = (by, setup) => {
 };
 {
   const {s, note} = die('t', (s) => { s.cls = 'heron'; Object.assign(s.stat, {shield: 4, energy: 3, speed: 2, turn: 1, damage: 0, fire: 4}); });
-  ok(s.cls === 'cinder' && s.hp > 0, 'you are back as the smallest ship');
-  ok(STATS.map((k) => s.stat[k]).join() === '1,1,1,0,0,1', `one level of each upgrade that had two survives: ${STATS.map((k) => k + ' ' + s.stat[k]).join(', ')}`);
+  ok(s.cls === 'heron' && s.hp > 0, 'you are back in the same ship');
+  ok(STATS.map((k) => s.stat[k]).join() === '4,3,2,1,0,4', `every upgrade survives: ${STATS.map((k) => k + ' ' + s.stat[k]).join(', ')}`);
   ok(/BOT Test/.test(note), `the captain who did it is named: ${note}`);
 }
 ok(/rock/i.test(die(null).note), `a rock is owned up to: ${die(null).note}`);

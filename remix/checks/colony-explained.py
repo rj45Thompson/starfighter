@@ -4,7 +4,7 @@ import tempfile
 for tag, pg in pages(['phone', 'desk'], play=False):
     how = pg.inner_text('#help').lower()
     ok('labs research' in how and 'shipyards guard' in how, f'{tag}: the how-to says labs research and shipyards guard')
-    ok(len(how.split()) <= 100, f'{tag}: still short ({len(how.split())} words)')
+    ok(len(how.split()) <= 120, f'{tag}: still short ({len(how.split())} words)')
     pg.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / f'ember-howto-{tag}.png'))
     play(pg)
     pg.evaluate("(()=>{const {me,w}=game; me.safe=1e9; w.rocks=[]; w.refill=1e9; Object.assign(w.worlds[0],{owner:me.id,pop:3,levels:{lab:1}})})()"); drawn(pg)

@@ -1,6 +1,6 @@
 # a waiting upgrade point says what to do, and each upgrade says what it does; without points the buttons stay small
 import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done
-ABOUT = {'shield': 'soaks more', 'energy': 'more shots', 'speed': 'thrust', 'turn': 'steering', 'damage': 'hits harder', 'fire': 'shoots faster'}
+ABOUT = {'shield': 'soaks more', 'energy': 'more shots', 'speed': 'zoom', 'turn': 'less crashing', 'damage': 'hits harder', 'fire': 'shoots faster'}
 for tag, pg in pages(['phone', 'desk']):
     ok(not pg.is_visible('#prompt') if pg.query_selector('#prompt') else True, f'{tag}: no prompt without a point')
     pg.evaluate("game.me.points=1"); pg.wait_for_timeout(300)

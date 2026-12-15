@@ -1,9 +1,10 @@
-// Ember Reach sounds: recorded clips in sound/ (CC0, credits in CREDITS), none generated. Each event has one or more clips; one is
+// Broke Astro Miner Simulator sounds: recorded clips in sound/ (CC0, credits in CREDITS), none generated. Each event has one or more clips; one is
 // picked at random (never the same twice in a row) and played at a slightly random pitch so nothing repeats identically.
 // gain: loudness before the master level; jitter: how far the pitch may move, as a fraction (0.1 = 10 %).
 export const SOUNDS = {
   shot: {files: ['shotTick-1.ogg', 'shotTick-2.ogg'], gain: .12, jitter: .12},
   break: {files: ['wallBroken-1.ogg', 'wallBroken-2.ogg'], gain: .2, jitter: .1},
+  carve: {files: ['hitWall.ogg'], gain: .13, jitter: .2},
   gem: {files: ['itemBought.ogg'], gain: .15, jitter: .12},
   point: {files: ['menuPick.ogg'], gain: .2, jitter: .06},
   hurt: {files: ['hitShip.ogg', 'hitWall.ogg'], gain: .2, jitter: .1},

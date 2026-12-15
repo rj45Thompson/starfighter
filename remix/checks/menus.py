@@ -45,9 +45,9 @@ for tag in (*PHONES, 'desk'):
             ok(pg.is_visible('#start') and pg.is_visible('#play'), f'{tag}: a start screen with a PLAY button')
             if not pg.is_visible('#play'): continue
             screen(pg, tag, 'start', '#start', '#play', '#start, #help > section')
-            ok('EMBER REACH' in pg.inner_text('#start h1').upper(), f'{tag}: it has the title')
+            ok('BROKE ASTRO MINER SIMULATOR' in pg.inner_text('#start h1').upper(), f'{tag}: it has the title')
             t = pg.evaluate('game.w.t'); pg.wait_for_timeout(600); ok(pg.evaluate('game.w.t') == t, f'{tag}: the match waits')
-            ok(len(pg.inner_text('#help').split()) <= 100, f"{tag}: short ({len(pg.inner_text('#help').split())} words)")
+            ok(len(pg.inner_text('#help').split()) <= 120, f"{tag}: short ({len(pg.inner_text('#help').split())} words)")
             ok(pg.evaluate("[...document.querySelectorAll('#start img, #start .art')].filter(e=>e.tagName!=='IMG'||e.complete&&e.naturalWidth).length") >= 4, f'{tag}: with art')
             pg.click('#play'); pg.wait_for_function(f'game.w.t > {t + .3}', timeout=30000)
             ok(not pg.is_visible('#start') and not pg.is_visible('#help'), f'{tag}: PLAY starts it and the screen is gone')

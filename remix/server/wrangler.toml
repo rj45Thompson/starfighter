@@ -1,4 +1,4 @@
-# Ember Reach shared arena: one Durable Object per arena runs ../sim.js.
+# Broke Astro Miner Simulator shared arena: one Durable Object per arena runs ../sim.js.
 name = "ember-reach-arena"
 main = "worker.js"
 compatibility_date = "2025-09-01"

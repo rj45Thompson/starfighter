@@ -9,12 +9,12 @@ const join = () => new Promise((res, rej) => {
   ws.onerror = () => rej(new Error('no socket'));
 });
 const page = await fetch(`http://${base}/`).then((r) => r.text());
-ok(/<title>Ember Reach<\/title>/.test(page), 'the server hands out the game page');
+ok(/<title>Broke Astro Miner Simulator<\/title>/.test(page), 'the server hands out the game page');
 ok((await fetch(`http://${base}/server.mjs`)).status === 404 && (await fetch(`http://${base}/..%2fLOOP.md`)).status === 404, 'and nothing else');
 const a = await join(), b = await join(); await wait(200);
 const ship = (c, id) => c.w.ships.find((s) => s.id === id);
 ok(a.id !== b.id && ship(a, b.id) && ship(b, a.id), `two people are in one arena (${a.id}, ${b.id})`);
-ok(a.w.ships.filter((s) => s.bot).length === 2 && a.w.worlds.length === 7, 'with computer captains and the worlds');
+ok(a.w.ships.filter((s) => s.bot).length === 2 && a.w.worlds.length === 7 + a.w.ships.length, 'with computer captains and the worlds');
 const x0 = ship(b, a.id).x, y0 = ship(b, a.id).y;
 a.send({turn: 0, thrust: 1}); await wait(700);
 ok(Math.hypot(ship(b, a.id).x - x0, ship(b, a.id).y - y0) > 20, 'what one steers, the other sees move');

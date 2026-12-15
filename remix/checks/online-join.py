@@ -7,11 +7,11 @@ FAKE = "window.WebSocket = class { constructor(){ this.readyState = 0; setTimeou
 for tag, pg in pages(['phone'], play=False):
     pg.add_init_script(FAKE.replace('LOSE', '1500'))
     pg.goto(f'http://127.0.0.1:{port}/?online=1'); pg.wait_for_timeout(500)
-    ok('Joining' in pg.inner_text('#note'), f'{tag}: while connecting it says so: {pg.inner_text("#note")!r}')
+    ok('Finding' in pg.inner_text('#note'), f'{tag}: while connecting it says so: {pg.inner_text("#note")!r}')
     ok(not pg.is_visible('#hud'), f'{tag}: no empty gauges while it connects')
     pg.wait_for_timeout(1500)
     ok(pg.is_visible('#note button'), f'{tag}: a dead connection offers a button: {pg.inner_text("#note")!r}')
-    pg.click('#note button'); pg.wait_for_timeout(800)
+    pg.click('#note #solo'); pg.wait_for_timeout(800)
     ok('online' not in pg.url and pg.query_selector('#play') is not None, f'{tag}: it leads to the solo start screen: {pg.url}')
 for tag, pg in pages(['phone'], play=False):
     pg.goto(f'http://127.0.0.1:{port}/?online=1'); pg.wait_for_function("window.game && game.me && game.me.id==='p1'", timeout=20000); pg.wait_for_timeout(500)
