@@ -523,7 +523,9 @@
    "id": "phone-portrait",
    "title": "A phone held upright keeps the bottom panel off the stick and FIRE, with whole words",
    "check": "py checks/phone-portrait.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 18:46",
+   "done_at": "2026-12-14 18:47"
   },
   {
    "id": "hurt-shows",

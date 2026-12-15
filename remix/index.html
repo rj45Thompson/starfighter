@@ -13,7 +13,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #colonies{position:fixed;left:8px;top:26px;width:165px;display:flex;flex-direction:column;gap:3px}
 #colonies button{position:relative;text-align:left;padding:3px 6px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;line-height:1.35}
 #colonies button span{display:block;color:#8f9ac4;font-weight:600}#colonies button i{font-style:normal}
-@media (max-height:460px){#colonies{gap:1px}#colonies button{font-size:10px;line-height:13px;height:22px;padding:3px 6px;white-space:nowrap;width:max-content}#colonies button span{display:inline;margin-left:5px}#colonies button span.more,#colonies button i{display:none}}
+@media (max-height:460px),(max-width:500px){#colonies{gap:1px}#colonies button{font-size:10px;line-height:13px;height:22px;padding:3px 6px;white-space:nowrap;width:max-content}#colonies button span{display:inline;margin-left:5px}#colonies button span.more,#colonies button i{display:none}}
 #clock{position:fixed;left:0;right:0;top:8px;text-align:center;font:800 13px system-ui,sans-serif;pointer-events:none;text-shadow:0 2px 6px #000}
 #end{display:none;position:fixed;inset:0;background:rgba(4,5,12,.82);flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;text-align:center}
 #end b{font-size:30px;color:#ffd166}#end button{padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
@@ -45,7 +45,9 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #stats button small{display:block;font:600 10px system-ui,sans-serif;text-transform:none;color:#ffe29a;line-height:1.15}
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
 /* phones: no word under 10 px, and buttons a finger can hit */
-@media (max-height:460px){#mute,#pause{font-size:10px;min-width:68px;height:40px}#pause{top:calc(min(120px, 24vh) + 58px)}#stats button{min-height:40px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:10px}#tier button{min-height:40px}}
+@media (max-height:460px),(max-width:500px){#mute,#pause{font-size:10px;min-width:68px;height:40px}#pause{top:calc(min(120px, 24vh) + 58px)}#stats button{min-height:40px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:10px}#tier button{min-height:40px}}
+/* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
+@media (max-width:500px){#hud{width:calc(100vw - 16px);bottom:158px}#tag{font-size:11px}#clock{top:24px;right:92px}#alert{top:92px;right:80px}#mute{top:94px}#pause{top:138px}#colonies{top:188px}#help{left:8px;transform:none;top:90px;width:calc(100vw - 108px);font-size:11px;line-height:1.3}#stats button{padding-left:0;padding-right:0}}
 </style></head>
 <body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><div id="menu"><h2>Paused</h2><p></p><div><button id="resume">Resume</button><button id="restart">Restart</button></div></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="prompt"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
@@ -81,7 +83,7 @@ function rockShape(o) {
 }
 function draw() {
   const dpr = Math.min(2, devicePixelRatio || 1);
-  zoom = Math.max(.6, Math.min(1.1, innerHeight / 620)); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
+  zoom = Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
   art.drawBackdrop(g, cam, vw, vh);
@@ -226,7 +228,7 @@ function hud() {
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].join('<br>'));
   $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
   // the how-to gives way at once to what the player must read or press there
-  $('help').style.visibility = !me.out && me.hp <= 0 || innerHeight < 460 && $('tier').childElementCount ? 'hidden' : '';
+  $('help').style.visibility = !me.out && me.hp <= 0 || innerHeight < 460 && $('tier').childElementCount && !narrow() ? 'hidden' : '';
   html($('note'), me.out ? '' : me.hp <= 0 ? `${S.deathNote(w, me)} &middot; new hull in ${Math.ceil(me.down)}<small>each upgrade you had two of keeps one level</small>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call, `${me.rally ? 'Guard ships: with you' : 'Guard ships: at home'} (${fleet})`); } else call.remove();
@@ -245,17 +247,18 @@ function hud() {
     b.classList.toggle('can', me.points > 0 && l < S.cap(me));
   }
   // on a phone the upgrade buttons take room only while there is something to pick
-  $('stats').style.display = innerHeight < 460 && !me.points ? 'none' : '';
+  $('stats').style.display = (innerHeight < 460 || narrow()) && !me.points ? 'none' : '';
   stackTop();
 }
 // the right-hand edge of the widest card: on a phone the cards are wider than their column
 const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b.getBoundingClientRect().right));
+const narrow = () => innerWidth <= 500; // a phone held upright
 // the top of the screen is shared: warnings keep between the cards and the radar, and what is under them moves down
 function stackTop() {
-  const a = $('alert'), cards = cardsRight(), radar = Math.min(120, vh * .24) * zoom + 16;
+  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.min(120, vh * .24) * zoom + 16;
   a.style.left = cards ? cards + 6 + 'px' : ''; a.style.right = cards ? radar + 'px' : '';
   const under = a.textContent ? a.getBoundingClientRect().bottom + 4 : 0;
-  $('help').style.top = under > 30 ? under + 'px' : ''; $('tier').style.top = under > 56 ? under + 'px' : '';
+  $('help').style.top = under > (narrow() ? 90 : 30) ? under + 'px' : ''; $('tier').style.top = under > 56 ? under + 'px' : '';
 }
 
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
