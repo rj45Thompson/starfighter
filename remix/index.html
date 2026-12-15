@@ -222,12 +222,13 @@ function match() {
     html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks.'}[w.why]} ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
   }
 }
+const READ = 25; // seconds the how-to stays after the first input: it is some ninety words
 let match0 = null; // a new match starts with no old message
 function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].join('<br>'));
-  $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
+  $('help').style.opacity = used && w.t - used > READ ? 0 : 1;
   // the how-to gives way at once to what the player must read or press there
   $('help').style.visibility = !me.out && me.hp <= 0 || innerHeight < 460 && $('tier').childElementCount && !narrow() ? 'hidden' : '';
   html($('note'), me.out ? '' : me.hp <= 0 ? `${S.deathNote(w, me)} &middot; new hull in ${Math.ceil(me.down)}<small>each upgrade you had two of keeps one level</small>` : '');
@@ -275,7 +276,7 @@ function stackTop() {
 
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 document.body.classList.toggle('touch', touch);
-$('help').innerHTML = '<b>Shoot rocks, scoop the green gems.</b> A full bar turns into an upgrade point. Gems not spent on upgrades pay for a world you stay over, and payments add up (left too long, they fade).<br><b>Win:</b> hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world. Lose every world, then your ship, and you\'re out. At 20 minutes most worlds wins.<br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade, P pauses.');
+$('help').innerHTML = '<b>Shoot rocks, scoop the green gems.</b> A full bar turns into an upgrade point. Gems not spent on upgrades pay for a world you stay over, and payments add up (left too long, they fade).<br><b>Win:</b> hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world. Lose every world, then your ship, and you\'re out. At 20 minutes most worlds wins.<br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade, P pauses.') + ' MENU shows this again.';
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
 let stick = null, fireId = null, mouse = null, used = 0;
 const home = () => [90, innerHeight - 90];

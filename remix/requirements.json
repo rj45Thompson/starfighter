@@ -547,7 +547,9 @@
    "id": "howto-time",
    "title": "The how-to stays long enough to be read",
    "check": "py checks/howto-time.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 18:50",
+   "done_at": "2026-12-14 18:50"
   },
   {
    "id": "big-screen",

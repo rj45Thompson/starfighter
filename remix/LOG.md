@@ -72,3 +72,4 @@
 - phone-portrait: at 390x844 the panel sits above the stick and FIRE with whole words, the view is wider, and clock, warnings, radar and buttons sit in rows. red then green, screenshots checked.
 - hurt-shows: a shield hit flashes blue, a hull hit flashes red and stronger, and a hull under a third keeps a soft red edge. red then green at both sizes, screenshot checked.
 - first-world-pointer: an arrow and radar ring lead to the nearest free world (or the one you have paid into) until you hold one. Also fixes an arrow flying off screen for a world exactly level with the ship. red then green.
+- howto-time: 25 s after the first input instead of 12 (it is some ninety words), and it says MENU shows it again. red then green.
