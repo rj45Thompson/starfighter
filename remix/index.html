@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Ember Reach</title><link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;font:600 13px system-ui,sans-serif;color:#dfe6ff;user-select:none}
+canvas{display:block}
+#stick,#knob{position:fixed;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+#stick{width:110px;height:110px;border:2px solid rgba(160,180,255,.45);background:rgba(60,80,160,.15)}
+#knob{width:46px;height:46px;background:rgba(160,190,255,.55)}
+#fire{position:fixed;right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;border:2px solid #ff9d5c;background:rgba(200,80,30,.35);color:#ffd9bd;font:800 16px system-ui,sans-serif;touch-action:none}
+#fire.on{background:rgba(255,130,60,.75)}
+body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
+#help{position:fixed;left:50%;top:30px;transform:translateX(-50%);z-index:1;width:min(460px,56vw);text-align:center;font-size:12px;line-height:1.45;background:rgba(12,16,36,.85);border:1px solid #333c66;border-radius:8px;padding:6px 10px;pointer-events:none;transition:opacity 1s}
+#colonies{position:fixed;left:8px;top:26px;width:165px;display:flex;flex-direction:column;gap:3px}
+#colonies button{position:relative;text-align:left;padding:3px 6px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;line-height:1.35}
+#colonies button span{display:block;color:#8f9ac4;font-weight:600}#colonies button i{font-style:normal}
+@media (max-height:460px){#colonies{gap:1px}#colonies button{font-size:10px;line-height:13px;height:22px;padding:3px 6px;white-space:nowrap;width:max-content}#colonies button span{display:inline;margin-left:5px}#colonies button span.more,#colonies button i{display:none}}
+#clock{position:fixed;left:0;right:0;top:8px;text-align:center;font:800 13px system-ui,sans-serif;pointer-events:none;text-shadow:0 2px 6px #000}
+#end{display:none;position:fixed;inset:0;background:rgba(4,5,12,.82);flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;text-align:center}
+#end b{font-size:30px;color:#ffd166}#end button{padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
+#mute{position:fixed;right:8px;top:calc(min(120px, 24vh) + 14px);padding:3px 7px;background:rgba(20,26,51,.9);color:#8f9ac4;border:1px solid #333c66;border-radius:6px;font:700 9px system-ui,sans-serif}
+#alert{position:fixed;left:0;right:0;top:26px;text-align:center;font:800 13px system-ui,sans-serif;color:#ff8f70;pointer-events:none;text-shadow:0 2px 6px #000;z-index:2;line-height:1.3}
+@media (max-height:460px){#help{width:66vw!important;font-size:11px!important;line-height:1.3!important}}
+#pause{position:fixed;right:8px;top:calc(min(120px, 24vh) + 40px);padding:5px 9px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif}
+#menu{display:none;position:fixed;inset:0;z-index:6;background:rgba(4,5,12,.9);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px}
+#menu h2{margin:0 0 6px;color:#ffd166}#menu p{max-width:520px;margin:0 0 12px;line-height:1.45}
+#menu button{margin:0 6px;padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
+#tag{position:fixed;left:8px;top:6px;color:#ffd166;font-weight:800}
+#hud{position:fixed;left:0;right:0;margin:0 auto;bottom:8px;width:min(340px,44vw);text-align:center;pointer-events:none}
+.meter{position:relative;height:14px;margin-top:3px;background:#141a33;border:1px solid #333c66;border-radius:7px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0}
+.meter b{position:relative;display:block;font-size:10px;line-height:14px;text-shadow:0 1px 2px #000}
+#bar i{background:#2a9d4a}
+#hull i{background:#b5432f}#shield i{background:#2f7fb5}#energy i{background:#a8861c}
+#vitals{display:flex;gap:4px}#vitals .meter{flex:1;height:11px}#vitals .meter b{line-height:11px;font-size:9px}
+#stats{display:flex;gap:3px;pointer-events:auto}
+#stats button{flex:1;min-width:0;padding:3px 0 4px;background:#141a33;color:#8f9ac4;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;text-transform:uppercase}
+#stats button u{display:block;text-decoration:none;letter-spacing:1px;color:#59e6ff}
+#stats button.can{border-color:#ffd166;color:#ffd166}
+#tier{pointer-events:auto;display:flex;gap:6px;justify-content:center;margin-bottom:4px}
+#tier button{padding:5px 10px;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:8px;font:700 11px system-ui,sans-serif}
+#note{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 20px system-ui,sans-serif;color:#ff9d7a;pointer-events:none;text-shadow:0 2px 6px #000}
+@media (max-height:460px){#tier{position:fixed;left:0;right:0;top:56px}#tier button{max-width:190px}}
+#note small{display:block;font-size:12px;color:#dfe6ff}
+#prompt{font-size:12px;font-weight:800;color:#ffd166;text-shadow:0 1px 3px #000;margin-bottom:2px}#prompt:empty{display:none}
+#stats button small{display:block;font:600 10px system-ui,sans-serif;text-transform:none;color:#ffe29a;line-height:1.15}
+#ship{margin-top:2px;font-size:11px;color:#8f9ac4}
+/* phones: no word under 10 px, and buttons a finger can hit */
+@media (max-height:460px){#mute,#pause{font-size:10px;min-width:68px;height:40px}#pause{top:calc(min(120px, 24vh) + 58px)}#stats button{min-height:40px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:10px}#tier button{min-height:40px}}
+</style></head>
+<body><canvas id="c"></canvas><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
+<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><div id="menu"><h2>Paused</h2><p></p><div><button id="resume">Resume</button><button id="restart">Restart</button></div></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="prompt"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
+<script type="module">
+import * as S from './sim.js';
+import {player} from './sound.js';
+import * as art from './art.js';
+art.load().catch(console.error); // sprites; until they are there (or if they never come) the plain shapes are drawn
+const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
+const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
+const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
+let w = newWorld(seed), me = addShip(w, 'me');
+for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 4); i++) addBot(w);
+window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, S, inputs: null};
+addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
+addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
+const stars = S.stars(260);
+const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; e.lastElementChild.textContent = text; };
+
+let cam = null, vw = 0, vh = 0, zoom = 1;
+// screen place of a world point, taking the short way round the wrapping arena
+const at = (o) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); return [vw / 2 + dx, vh / 2 + dy]; };
+const seen = (x, y, r) => x > -r && y > -r && x < vw + r && y < vh + r;
+function poly(x, y, pts, fill, a = 0, stroke) {
+  g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath();
+  g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.5; g.stroke(); } g.restore();
+}
+const rockShapes = new WeakMap();
+function rockShape(o) {
+  let p = rockShapes.get(o);
+  if (!p) { const k = Math.floor(o.r * 1000); p = Array.from({length: 9}, (_, i) => { const a = i / 9 * 6.283, m = .82 + ((k * (i + 3)) % 37) / 100; return [Math.cos(a) * o.r * m, Math.sin(a) * o.r * m]; }); rockShapes.set(o, p); }
+  return p;
+}
+function draw() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  zoom = Math.max(.6, Math.min(1.1, innerHeight / 620)); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
+  if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
+  g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
+  art.drawBackdrop(g, cam, vw, vh);
+  for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(...S.starAt(s, cam, vw, vh), 1.5, 1.5); }
+  for (const p of w.worlds) drawWorld(p);
+  for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && !art.drawRock(g, o, w.t, {x, y})) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
+  for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
+  for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
+  for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 30) && !art.drawDrone(g, d, w.t, {x, y, colour: colour(d.by)})) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
+  for (const s of w.ships) drawShip(s);
+  drawBursts();
+  radar();
+  arrows();
+  hud();
+}
+const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
+function colour(id) {
+  if (id === me.id) return '#2bb6d6';
+  const i = Math.max(0, w.ships.filter((s) => s.id !== me.id).findIndex((s) => s.id === id));
+  return HUES[i] || `hsl(${(i * 47 + 15) % 360} 70% 74%)`;
+}
+// what was destroyed goes off where it was: a flash, a ring and sparks, gone in under a second
+let bursts = [];
+const BURST = .7;
+function drawBursts() {
+  bursts = bursts.filter((b) => w.t >= b.t && w.t - b.t < BURST);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const b of bursts) {
+    const [x, y] = at(b), k = (w.t - b.t) / BURST;
+    if (!seen(x, y, b.r * 5)) continue;
+    g.globalAlpha = 1 - k;
+    g.fillStyle = '#ff8a3c'; g.beginPath(); g.arc(x, y, b.r * (1.5 - k), 0, 7); g.fill();
+    ring(x, y, b.r * (.6 + 2.6 * k), 0, 7, '#ffd9a0', 3 * (1 - k) + .5);
+    g.fillStyle = '#ffe29a';
+    for (let i = 0; i < 9; i++) { const a = i * .698 + b.x, far = b.r * (1 + 3 * k) * (.7 + (i * 4 % 9) / 20); g.beginPath(); g.arc(x + Math.cos(a) * far, y + Math.sin(a) * far, 1.8, 0, 7); g.fill(); }
+  }
+  g.restore();
+}
+// the whole arena, top right, centred on you
+function radar() {
+  const R = Math.min(120, vh * .24), k = R / W, ox = vw - R - 8, oy = 8;
+  g.fillStyle = 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
+  const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
+  for (const o of w.rocks) dot(o, 2, '#7d6a57');
+  for (const p of w.worlds) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, 4, 0, 7, p.owner ? colour(p.owner) : '#c8d2ff', 1.5); }
+  for (const {p, by} of S.wanted(w, me.id)) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, (7 + 1.5 * Math.sin(w.t * 6)) / zoom, 0, 7, colour(by), 2.5 / zoom); }
+  for (const d of w.drones) dot(d, 2, colour(d.by));
+  for (const s of w.ships) if (s.hp > 0) dot(s, s === me ? 5 : 4, colour(s.id));
+}
+// an arrow at the screen's edge toward each wanted world that is out of sight, clear of the cards, radar and buttons
+function arrows() {
+  const cards = $('colonies').getBoundingClientRect(), cx = vw / 2, cy = vh / 2;
+  const left = Math.max(30, cards.height ? cards.right + 24 : 0) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
+  // south: just above the bottom panel, and never closer than 110 px under the ship
+  const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, $('hud').getBoundingClientRect().top - 22)) / zoom;
+  for (const {p, by} of S.wanted(w, me.id)) {
+    const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
+    const dx = x - cx, dy = y - cy, k = Math.min(1, ((dx > 0 ? right : left) - cx) / (dx || 1e-9), ((dy > 0 ? bottom : top) - cy) / (dy || 1e-9));
+    const ax = cx + dx * k, ay = cy + dy * k;
+    poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]], colour(by), Math.atan2(dy, dx), '#fff');
+    g.font = `800 ${11 / zoom}px system-ui`; g.textAlign = 'center'; g.fillStyle = colour(by); g.fillText(p.name, ax, ay + 14 + 9 / zoom);
+  }
+}
+const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
+// words drawn in the arena shrink with the view; never below 10 px on the screen
+const font = (px, weight = 700) => `${weight} ${Math.max(px, 10 / zoom)}px system-ui`;
+function ring(x, y, r, from, to, colour, width) { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); }
+function drawWorld(p) {
+  const [x, y] = at(p); if (!seen(x, y, p.r + 60)) return;
+  if (!art.drawWorld(g, p, w.t, {x, y})) {
+  const [lit, dark] = LAND[+p.id.slice(1) % LAND.length], fill = g.createRadialGradient(x - p.r * .4, y - p.r * .4, p.r * .1, x, y, p.r);
+  fill.addColorStop(0, lit); fill.addColorStop(1, dark); g.fillStyle = fill; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
+  g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.09)'; for (let i = -1; i < 2; i++) g.fillRect(x - p.r, y + i * p.r * .42 - 3, p.r * 2, 5 + i * 2); g.restore();
+  }
+  if (p.owner) ring(x, y, p.r + 7, 0, 7, colour(p.owner), 3);
+  else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
+  const mine = p.claim[me.id] || 0, lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
+  if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
+  g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
+  g.fillText(p.name, x, y + p.r + 24);
+  g.fillText(S.worldNote(p, me.id), x, y + p.r + 24 + Math.max(14, 11 / zoom));
+}
+function drawShip(s) {
+  const [x, y] = at(s), m = S.stats(s);
+  if (!seen(x, y, 60) || s.hp <= 0) return;
+  if (!art.drawShip(g, s, w.t, {x, y, colour: colour(s.id)})) poly(x, y, S.CLASSES[s.cls].shape, colour(s.id), s.a, '#dff9ff');
+  if (s !== me) { g.font = font(10); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, x, y - m.radius * 1.7 - 10); g.fillStyle = '#d9673f'; g.fillRect(x - 14, y - m.radius * 1.7 - 7, 28 * s.hp / m.hullMax, 3); }
+  if (s.safe > 0 || s.shield < m.shieldMax && s.calm < .4) { g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.35)' : 'rgba(90,180,255,.8)'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, m.radius * 1.75 + 4, 0, 7); g.stroke(); }
+}
+const UPGRADE = {shield: 'soaks more', energy: 'more shots', speed: 'thrust', turn: 'steering', damage: 'hits harder', fire: 'shoots faster'};
+let tap = {};  // one-shot orders from buttons, taken by the next step
+for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
+function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
+// your worlds: tap one (or press B for the first) to change what it builds
+const nextBuild = S.nextBuild;
+addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
+let cards = [];
+const call = document.createElement('button'); call.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.rally = 1; });
+function colonies() {
+  const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
+  if (box.dataset.for !== mine.map((p) => p.id).join()) {
+    box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
+    cards = mine.map(({id}) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
+  }
+  mine.forEach((p, n) => {
+    const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
+    const text = S.cardText(p), [now, ...about] = text.now.split(' (');
+    html(cards[n], `${p.name} &middot; ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${Math.floor(100 * p.stock / S.cost(p))}% ${now}<i> (${about.join(' (')}</i>`}</span>${done ? '' : `<span class="more">tap: ${text.next}</span>`}${built ? `<span class="more">${built}</span>` : ''}`);
+  });
+}
+const nextTech = () => { const o = S.open(me); return o[(o.indexOf(me.studying) + 1) % o.length]; };
+addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.repeat) tap.research = nextTech(); });
+const lab = document.createElement('button'); lab.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.research = nextTech(); });
+function research() {
+  const box = $('colonies'), rate = S.science(w, me);
+  if (!rate && !me.tech.length) { lab.remove(); return; }
+  if (box.firstChild !== lab) box.prepend(lab);
+  const t = S.TECH[me.studying];
+  html(lab, `&#9878; ${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}</span>${me.tech.length ? `<span>${me.tech.length} learned</span>` : ''}`);
+}
+const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id)?.name || w.winnerName || 'A captain'; // they may have left
+const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
+$('end').querySelector('button').addEventListener('click', () => location.reload());
+function match() {
+  const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
+  const end = S.LIMIT - w.t;
+  html($('clock'), w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '');
+  $('end').style.display = w.winner || me.out ? 'flex' : 'none';
+  if (me.out && !w.winner) {
+    html($('end').querySelector('b'), 'You are out');
+    html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
+  }
+  if (w.winner) {
+    html($('end').querySelector('b'), w.winner === me.id ? 'The Reach is yours' : `${who(w.winner)} takes the Reach`);
+    html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks.'}[w.why]} ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
+  }
+}
+let match0 = null; // a new match starts with no old message
+function hud() {
+  if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
+  colonies(); research(); match();
+  html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].join('<br>'));
+  $('help').style.opacity = used && w.t - used > 12 ? 0 : 1;
+  // the how-to gives way at once to what the player must read or press there
+  $('help').style.visibility = !me.out && me.hp <= 0 || innerHeight < 460 && $('tier').childElementCount ? 'hidden' : '';
+  html($('note'), me.out ? '' : me.hp <= 0 ? `${S.deathNote(w, me)} &middot; new hull in ${Math.ceil(me.down)}<small>each upgrade you had two of keeps one level</small>` : '');
+  const fleet = w.drones.filter((d) => d.by === me.id).length;
+  if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call, `${me.rally ? 'Guard ships: with you' : 'Guard ships: at home'} (${fleet})`); } else call.remove();
+  const v = S.stats(me);
+  meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}`);
+  const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next : [];
+  if ($('tier').dataset.for !== can.join()) {
+    $('tier').dataset.for = can.join(); $('tier').textContent = '';
+    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.textContent = `${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}Refit: ${k.name}, ${k.about} (upgrades start over)`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
+  }
+  html($('ship'), `${kind.name} &middot; mark ${kind.tier}`);
+  meter('bar', me.bar / S.hold(me), `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
+  html($('prompt'), me.points && !S.maxed(me) && me.hp > 0 ? `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}` : '');
+  for (const b of $('stats').children) {
+    const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>${me.points ? `<small>${UPGRADE[k]}</small>` : ''}`);
+    b.classList.toggle('can', me.points > 0 && l < S.cap(me));
+  }
+  // on a phone the upgrade buttons take room only while there is something to pick
+  $('stats').style.display = innerHeight < 460 && !me.points ? 'none' : '';
+}
+
+const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+document.body.classList.toggle('touch', touch);
+$('help').innerHTML = '<b>Shoot rocks, scoop the green gems.</b> A full bar turns into an upgrade point. Gems not spent on upgrades pay for a world you stay over, and payments add up (left too long, they fade).<br><b>Win:</b> hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world. Lose every world, then your ship, and you\'re out. At 20 minutes most worlds wins.<br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade, P pauses.');
+// the thumb stick appears where the thumb lands on the left side; it rests low on the left
+let stick = null, fireId = null, mouse = null, used = 0;
+const home = () => [90, innerHeight - 90];
+function placeStick(bx, by, dx = 0, dy = 0) { Object.assign($('stick').style, {left: bx + 'px', top: by + 'px'}); Object.assign($('knob').style, {left: bx + dx * 46 + 'px', top: by + dy * 46 + 'px'}); }
+placeStick(...home()); addEventListener('resize', () => stick || placeStick(...home()));
+// after a turn key the resting mouse stops aiming until it is moved or clicked again
+const point = (e) => mouse = {stale: !!mouse?.stale && !e.buttons && e.clientX === mouse.x && e.clientY === mouse.y, x: e.clientX, y: e.clientY, left: !!(e.buttons & 1) && (e.target === c || !!mouse?.left), right: !!(e.buttons & 2)};
+c.addEventListener('pointerdown', (e) => {
+  used = used || w.t + .001;
+  if (e.pointerType === 'mouse') { point(e); return; }
+  if (!stick && e.clientX < innerWidth / 2) { stick = {id: e.pointerId, bx: e.clientX, by: e.clientY, x: 0, y: 0}; placeStick(e.clientX, e.clientY); }
+});
+addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') { point(e); return; }
+  if (!stick || e.pointerId !== stick.id) return;
+  let x = (e.clientX - stick.bx) / 50, y = (e.clientY - stick.by) / 50; const d = Math.hypot(x, y); if (d > 1) { x /= d; y /= d; }
+  stick.x = x; stick.y = y; placeStick(stick.bx, stick.by, x, y);
+});
+const lift = (e) => {
+  if (e.pointerType === 'mouse') point(e);
+  if (stick && e.pointerId === stick.id) { stick = null; placeStick(...home()); }
+  if (e.pointerId === fireId) { fireId = null; $('fire').classList.remove('on'); }
+};
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+$('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); used = used || w.t + .001; fireId = e.pointerId; $('fire').classList.add('on'); });
+addEventListener('keydown', (e) => { used = used || w.t + .001; if (mouse && /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) mouse.stale = true; });
+addEventListener('contextmenu', (e) => e.preventDefault());
+function control() {
+  const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
+  const next = S.CLASSES[me.cls].next;
+  const m = mouse && !touch ? {dx: mouse.stale ? 0 : mouse.x - innerWidth / 2, dy: mouse.stale ? 0 : mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
+  return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+}
+const audio = player(); audio.muted = localStorage.emberMute === '1';
+addEventListener('pointerdown', () => audio.wake()); addEventListener('keydown', () => audio.wake());
+// a button that was used must not keep the keyboard: Space is for firing
+addEventListener('click', (e) => e.target.closest?.('button')?.blur());
+const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
+mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
+// your own doings are always heard; the rest fade with distance, and other captains' progress is silent
+const MINE_ONLY = ['gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat'];
+const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown'];
+let news = {text: '', until: 0};
+function sounds() {
+  for (const e of w.events) {
+    const own = e.by === me.id;
+    if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
+    if (MINE_ONLY.includes(e.k) && !own) continue;
+    if (e.k === 'lost') news = {text: e.text, until: w.t + 5};
+    if (e.k === 'countdown' && own) continue; // your own countdown is on the clock
+    const k = own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
+    audio.play(k, own || EVERYWHERE.includes(e.k) ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600));
+  }
+}
+// the menu freezes a solo match; a shared arena cannot stop for one player
+let paused = false;
+function pause(on) {
+  paused = on; $('menu').style.display = on ? 'flex' : 'none';
+  if (!on) return;
+  for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false;
+  $('menu').querySelector('h2').textContent = net ? 'The shared arena keeps running' : 'Paused';
+  $('menu').querySelector('p').innerHTML = $('help').innerHTML; $('restart').style.display = net ? 'none' : '';
+}
+addEventListener('keydown', (e) => { if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(!paused); });
+$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', () => location.reload());
+let last = performance.now(), acc = 0;
+// ?online=1: the server steps the world; this page sends its controls and draws what comes back
+let net = null;
+if (q.has('online')) {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`); let id = null;
+  net = {ws, joined: false};
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.id) id = m.id;
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; net.joined = true; net.ahead = 0; sounds(); } }
+  };
+  ws.onclose = () => { net.lost = true; };
+  setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
+}
+// the server sends the world 20 times a second; between messages everything is carried on the way it was going
+let spin = {};
+function turning(a, b) {
+  const dt = b.t - (a.t - (net.ahead || 0)); if (dt < .001 || a.seed !== b.seed) { spin = {}; return; } // times and angles without what we added
+  const before = new Map(a.ships.map((s) => [s.id, s.a - (s.lag || 0) - (s.hp > 0 ? (spin[s.id] || 0) * (net.ahead || 0) : 0)]));
+  spin = Object.fromEntries(b.ships.filter((s) => before.has(s.id)).map((s) => [s.id, (S.wrap(s.a - before.get(s.id) + Math.PI, 2 * Math.PI) - Math.PI) / dt]));
+  const shown = new Map(a.ships.map((s) => [s.id, s.a]));
+  for (const s of b.ships) { const off = S.wrap((shown.get(s.id) ?? s.a) - s.a + Math.PI, 2 * Math.PI) - Math.PI; if (Math.abs(off) < .7) { s.a += off; s.lag = off; } } // a late message is eased in, not snapped
+}
+function coast(dt) {
+  dt = Math.max(0, Math.min(dt, .15 - net.ahead)); net.ahead += dt; w.t += dt; // a silent line: hold after 150 ms
+  for (const list of [w.ships, w.rocks, w.gems, w.shots, w.drones]) for (const o of list) { if (o.hp <= 0 && list === w.ships) continue; o.x = S.wrap(o.x + (o.vx || 0) * dt, W); o.y = S.wrap(o.y + (o.vy || 0) * dt, H); }
+  for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
+}
+function frame(now) {
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost) $('note').textContent = 'Connection to the shared arena lost. Reload to try again.'; return; }
+  requestAnimationFrame(frame); acc = paused ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
+  while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
+  draw();
+}
+requestAnimationFrame(frame);
+</script></body></html>

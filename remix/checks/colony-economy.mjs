@@ -1,0 +1,23 @@
+// a claimed world grows people and makes industry over time; you choose what it builds
+import {newWorld, addShip, step, price, BUILDS, maxPop, industry, DT, stats} from '../sim.js';
+let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
+const own = (seed = 3) => { const w = newWorld(seed), a = addShip(w, 'a'); w.rocks = []; w.refill = 1e9; const p = w.worlds?.[0]; if (p) { p.owner = 'a'; p.pop = 1; } return {w, a, p}; };
+const run = (w, sec, i = {}) => { for (let t = 0; t < sec / DT; t++) step(w, i); };
+let {w, a, p} = own();
+ok(Object.keys(BUILDS || {}).length >= 3 && Object.values(BUILDS).every((b) => b.name && b.about), 'projects to choose from: ' + Object.values(BUILDS).map((b) => b.name).join(', '));
+run(w, 30); const at30 = p.pop;
+ok(at30 > 1.5, `people grow (${at30.toFixed(1)} after 30 s)`);
+run(w, 600); ok(p.pop === maxPop(p), `up to what the world holds (${p.pop}/${maxPop(p)})`);
+const idle = w.worlds[1]; ok(idle.pop === 0, 'an unclaimed world has nobody');
+({w, a, p} = own()); step(w, {a: {build: p.id + ':lab'}}); ok(p.build === 'lab', 'the owner picks the project');
+const b = addShip(w, 'b'); step(w, {b: {build: p.id + ':battery'}}); ok(p.build === 'lab', 'nobody else can');
+p.pop = 3; const s0 = p.stock; run(w, 5);
+ok(p.stock - s0 > 5, `industry piles up (${(p.stock - s0).toFixed(1)} in 5 s at three people)`);
+for (let t = 0; t < 200 / DT && !p.levels.lab; t++) step(w, {});
+ok(p.levels.lab === 1, 'and finishes the project');
+({w, a, p} = own()); p.pop = 3; const slow = industry(p); p.levels.foundry = 2; ok(industry(p) > slow, `a foundry raises industry (${slow.toFixed(2)} to ${industry(p).toFixed(2)})`);
+ok(price(p) > 20, `a peopled world is dearer to take (${price(p)})`);
+({w, a, p} = own()); const foe = addShip(w, 'b'); p.levels.battery = 1; a.x = p.x + 900; foe.x = p.x + 180; foe.y = p.y; foe.safe = 0; run(w, 3);
+ok(foe.shield < stats(foe).shieldMax, 'a battery fires on strangers');
+({w, a, p} = own()); p.levels.battery = 1; a.x = p.x + 180; a.y = p.y; a.safe = 0; run(w, 3); ok(a.shield === stats(a).shieldMax, 'and never on its owner');
+process.exit(bad ? 1 : 0);

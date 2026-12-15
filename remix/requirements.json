@@ -1,0 +1,507 @@
+{
+ "_about": "Ember Reach (working name): an original mix of an asteroid-mining arena and a colony strategy game. Ported piece by piece like u2ue: each requirement is measured by a check that must fail first.",
+ "items": [
+  {
+   "id": "mine-split",
+   "title": "A shot rock splits into smaller rocks and drops gems",
+   "check": "node checks/mine-split.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:14",
+   "done_at": "2026-12-14 15:14"
+  },
+  {
+   "id": "gem-collect",
+   "title": "Flying near a gem pulls it in and fills the cargo bar",
+   "check": "node checks/gem-collect.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:16",
+   "done_at": "2026-12-14 15:16"
+  },
+  {
+   "id": "stat-points",
+   "title": "A full bar gives one point; points raise shield, energy, speed, turn, damage, fire rate, each capped",
+   "check": "node checks/stat-points.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:16",
+   "done_at": "2026-12-14 15:17"
+  },
+  {
+   "id": "tiers",
+   "title": "A maxed ship can change to a bigger ship class with its own look, hull and shot pattern (original designs)",
+   "check": "node checks/tiers.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:17",
+   "done_at": "2026-12-14 15:17"
+  },
+  {
+   "id": "energy-shield",
+   "title": "Shots cost energy that refills; a shield absorbs hits before the hull and refills after a delay",
+   "check": "node checks/energy-shield.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:18",
+   "done_at": "2026-12-14 15:18"
+  },
+  {
+   "id": "death-spill",
+   "title": "A destroyed ship drops part of its gems; you return as the smallest ship",
+   "check": "node checks/death-spill.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:18",
+   "done_at": "2026-12-14 15:18"
+  },
+  {
+   "id": "rivals",
+   "title": "Computer captains mine, grow and fight by the same rules as the player; marked BOT",
+   "check": "node checks/rivals.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:22",
+   "done_at": "2026-12-14 15:22"
+  },
+  {
+   "id": "arena-touch",
+   "title": "Phone: a steering stick and a fire button; PC: keys and mouse; both playable in one minute",
+   "check": "node checks/arena-touch.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:23",
+   "done_at": "2026-12-14 15:23"
+  },
+  {
+   "id": "planets",
+   "title": "Worlds in the arena can be claimed by carrying gems to them (the Master of Orion side starts here)",
+   "check": "node checks/planets.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:24",
+   "done_at": "2026-12-14 15:24"
+  },
+  {
+   "id": "colony-economy",
+   "title": "A claimed world grows people and makes industry over time; you choose what it builds",
+   "check": "node checks/colony-economy.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:28",
+   "done_at": "2026-12-14 15:28"
+  },
+  {
+   "id": "research",
+   "title": "Research points unlock a small tree of original technologies that change your ship and worlds",
+   "check": "node checks/research.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:29",
+   "done_at": "2026-12-14 15:29"
+  },
+  {
+   "id": "fleets",
+   "title": "Worlds build ships that guard them or follow you; losing all worlds matters",
+   "check": "node checks/fleets.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:35",
+   "done_at": "2026-12-14 15:35"
+  },
+  {
+   "id": "win",
+   "title": "A match can be won: hold most worlds for two minutes, or be the last captain with a world",
+   "check": "node checks/win.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:36",
+   "done_at": "2026-12-14 15:36"
+  },
+  {
+   "id": "own-look",
+   "title": "Own name, ships, art, sounds and text: nothing copied from another game",
+   "check": "node checks/own-look.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:37",
+   "done_at": "2026-12-14 15:37"
+  },
+  {
+   "id": "online",
+   "title": "Several people share one arena through the server, with the same rules as solo",
+   "check": "node checks/online.mjs",
+   "state": "done",
+   "kind": "req",
+   "red_at": "2026-12-14 15:38",
+   "done_at": "2026-12-14 15:38"
+  },
+  {
+   "id": "rock-armor",
+   "title": "Heavier guns mine faster: rocks have toughness, so each refit mines at least as fast as the maxed ship before it",
+   "check": "node checks/rock-armor.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:39",
+   "done_at": "2026-12-14 15:40"
+  },
+  {
+   "id": "pace",
+   "title": "A maxed third ship takes a real match: not under 10 minutes of nonstop mining",
+   "check": "node checks/pace.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:45",
+   "done_at": "2026-12-14 15:46"
+  },
+  {
+   "id": "star-edge",
+   "title": "The starfield does not jump when the ship crosses the arena edge",
+   "check": "node checks/star-edge.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:50",
+   "done_at": "2026-12-14 15:50"
+  },
+  {
+   "id": "hull-repair",
+   "title": "Hull mends slowly after a long calm spell",
+   "check": "node checks/hull-repair.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:50",
+   "done_at": "2026-12-14 15:50"
+  },
+  {
+   "id": "bolt-speed",
+   "title": "Bolts carry the ship's speed, so a fast ship never outruns its own fire",
+   "check": "node checks/bolt-speed.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:50",
+   "done_at": "2026-12-14 15:50"
+  },
+  {
+   "id": "phone-hud",
+   "title": "On a phone the HUD leaves room below the ship and shows no key labels on touch",
+   "check": "py checks/phone-hud.py",
+   "state": "done",
+   "red_at": "2026-12-14 15:51",
+   "done_at": "2026-12-14 15:52"
+  },
+  {
+   "id": "spawn-offscreen",
+   "title": "Fresh rocks never appear on screen",
+   "check": "node checks/spawn-offscreen.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:51",
+   "done_at": "2026-12-14 15:51"
+  },
+  {
+   "id": "orders-wired",
+   "title": "Choosing builds and research works in the real page (cards and B, T)",
+   "check": "py checks/orders-wired.py",
+   "state": "done",
+   "red_at": "2026-12-14 15:34",
+   "done_at": "2026-12-14 15:34"
+  },
+  {
+   "id": "build-cycle",
+   "title": "Tapping a world card visits every project that is still unfinished",
+   "check": "node checks/build-cycle.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:51",
+   "done_at": "2026-12-14 15:51"
+  },
+  {
+   "id": "tech-length",
+   "title": "Research and buildings last: one world with no Lab needs 15 minutes for the whole tree",
+   "check": "node checks/tech-length.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:51",
+   "done_at": "2026-12-14 15:52"
+  },
+  {
+   "id": "lost-world",
+   "title": "You are told when a world is being claimed from you, and who took it",
+   "check": "node checks/lost-world.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:52",
+   "done_at": "2026-12-14 15:52"
+  },
+  {
+   "id": "claim-clear",
+   "title": "Each world shows its price before you pay; the how-to says payments add up",
+   "check": "node checks/claim-clear.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:52",
+   "done_at": "2026-12-14 15:52"
+  },
+  {
+   "id": "build-info",
+   "title": "A world card says what each project does and what it costs",
+   "check": "node checks/build-info.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 15:52",
+   "done_at": "2026-12-14 15:52"
+  },
+  {
+   "id": "colony-column",
+   "title": "On a phone the world cards never cover the thumb stick",
+   "check": "py checks/colony-column.py",
+   "state": "done",
+   "red_at": "2026-12-14 15:52",
+   "done_at": "2026-12-14 15:53"
+  },
+  {
+   "id": "online-host",
+   "title": "Put the shared arena on a public address",
+   "check": "",
+   "state": "blocked",
+   "why": "Public hosting is a deploy: needs RJ's OK and a host that runs Node (server.mjs binds 127.0.0.1 unless HOST is set)"
+  },
+  {
+   "id": "knockout-end",
+   "title": "Being knocked out ends on a card with Play again",
+   "check": "py checks/knockout-end.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:00",
+   "done_at": "2026-12-14 16:01"
+  },
+  {
+   "id": "how-to-win",
+   "title": "The how-to says how to win, how you are out, and what pays for a world",
+   "check": "py checks/how-to-win.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:00",
+   "done_at": "2026-12-14 16:01"
+  },
+  {
+   "id": "pause-menu",
+   "title": "P, Escape or a button pause a solo match, with Resume, Restart and the how-to",
+   "check": "py checks/pause-menu.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:01",
+   "done_at": "2026-12-14 16:02"
+  },
+  {
+   "id": "winner-left",
+   "title": "A winner who left the arena is still named and nothing throws",
+   "check": "py checks/winner-left.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:01",
+   "done_at": "2026-12-14 16:02"
+  },
+  {
+   "id": "turn-release",
+   "title": "Letting go of a turn key does not snap back to the resting mouse",
+   "check": "py checks/turn-release.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:01",
+   "done_at": "2026-12-14 16:02"
+  },
+  {
+   "id": "unique-colours",
+   "title": "Every captain has its own colour, also in the shared arena",
+   "check": "py checks/unique-colours.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:01",
+   "done_at": "2026-12-14 16:02"
+  },
+  {
+   "id": "art-wired",
+   "title": "Ships, rocks, gems, bolts, worlds and sky are drawn with the CC0 sprites, with room for the longer hulls, plain shapes as fallback, served online",
+   "check": "py checks/art-wired.py && node checks/art-served.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 16:16",
+   "done_at": "2026-12-14 16:18"
+  },
+  {
+   "id": "sky-seam",
+   "title": "The backdrop has no line where its tiles meet",
+   "check": "py checks/sky-seam.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:23",
+   "done_at": "2026-12-14 16:24"
+  },
+  {
+   "id": "gem-flicker",
+   "title": "Every gem spins smoothly: its look does not jump from frame to frame",
+   "check": "node checks/gem-flicker.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 16:24",
+   "done_at": "2026-12-14 16:25"
+  },
+  {
+   "id": "hull-hit",
+   "title": "A bolt that strikes the visible nose or tail of a hull hits it",
+   "check": "node checks/hull-hit.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 16:25",
+   "done_at": "2026-12-14 16:25"
+  },
+  {
+   "id": "wreck-burst",
+   "title": "A destroyed ship or guard ship bursts instead of vanishing",
+   "check": "py checks/wreck-burst.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:30",
+   "done_at": "2026-12-14 16:31"
+  },
+  {
+   "id": "howto-clear",
+   "title": "On a phone the how-to never covers the refit buttons or the Ship destroyed line",
+   "check": "py checks/howto-clear.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:47",
+   "done_at": "2026-12-14 16:48"
+  },
+  {
+   "id": "card-text",
+   "title": "World and research cards show their whole text on a phone, with no ellipsis",
+   "check": "py checks/card-text.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:47",
+   "done_at": "2026-12-14 16:48"
+  },
+  {
+   "id": "cargo-rollover",
+   "title": "Gems you carry stay spendable on a world, even after they became an upgrade point",
+   "check": "node checks/cargo-rollover.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 16:49",
+   "done_at": "2026-12-14 16:49"
+  },
+  {
+   "id": "world-finder",
+   "title": "A claimed or contested world can be found: screen-edge arrow and a marked radar dot",
+   "check": "py checks/world-finder.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:49",
+   "done_at": "2026-12-14 16:49"
+  },
+  {
+   "id": "heavy-line-dominates",
+   "title": "Both refit lines can win a duel against their same-tier sibling",
+   "check": "node checks/heavy-line.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 16:50",
+   "done_at": "2026-12-14 16:53"
+  },
+  {
+   "id": "silent-events",
+   "title": "Paying a world, attacks on your worlds and rival countdowns are heard; a rival's success sounds different",
+   "check": "py checks/silent-events.py",
+   "state": "done",
+   "red_at": "2026-12-14 16:57",
+   "done_at": "2026-12-14 16:57"
+  },
+  {
+   "id": "stale-claim",
+   "title": "An abandoned claim stops warning and fades away",
+   "check": "node checks/stale-claim.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 17:01",
+   "done_at": "2026-12-14 17:01"
+  },
+  {
+   "id": "phone-readable",
+   "title": "Phone labels are at least 10 px and small buttons have a finger-sized hit area",
+   "check": "py checks/phone-readable.py",
+   "state": "done",
+   "red_at": "2026-12-14 17:04",
+   "done_at": "2026-12-14 17:05"
+  },
+  {
+   "id": "space-repauses",
+   "title": "After the MENU button, Space fires and does not reopen the menu",
+   "check": "py checks/space-repauses.py",
+   "state": "done",
+   "red_at": "2026-12-14 17:06",
+   "done_at": "2026-12-14 17:06"
+  },
+  {
+   "id": "mark-three",
+   "title": "A normal match reaches the third ship tier",
+   "check": "node checks/mark-three.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 18:16",
+   "done_at": "2026-12-14 18:24"
+  },
+  {
+   "id": "upgrade-explained",
+   "title": "A first upgrade point says what to do and what each upgrade does",
+   "check": "py checks/upgrade-explained.py",
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:46"
+  },
+  {
+   "id": "refit-handling",
+   "title": "A refit does not feel like a downgrade: turn and thrust, and the button says points reset",
+   "check": "node checks/refit-handling.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:46"
+  },
+  {
+   "id": "zero-levels",
+   "title": "World cards never list a building at level 0",
+   "check": "py checks/zero-levels.py",
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:45"
+  },
+  {
+   "id": "flyover-keeps-points",
+   "title": "Passing over a world does not turn unspent upgrade points into payment",
+   "check": "node checks/flyover.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 17:38",
+   "done_at": "2026-12-14 17:38"
+  },
+  {
+   "id": "online-cards-current",
+   "title": "In the shared arena, world cards and messages act on the current world, not an old snapshot",
+   "check": "py checks/online-cards.py",
+   "state": "done",
+   "red_at": "2026-12-14 17:39",
+   "done_at": "2026-12-14 17:39"
+  },
+  {
+   "id": "online-one-press",
+   "title": "One press of an upgrade key spends one point online, as in solo",
+   "check": "node checks/online-press.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 17:39",
+   "done_at": "2026-12-14 17:40"
+  },
+  {
+   "id": "wreck-keeps-something",
+   "title": "Being destroyed does not wipe the whole ship, and the game says who did it",
+   "check": "node checks/wreck-keeps.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 17:40",
+   "done_at": "2026-12-14 17:45"
+  },
+  {
+   "id": "online-smooth",
+   "title": "The shared arena draws motion at screen rate, not in 20 Hz steps",
+   "check": "py checks/online-smooth.py",
+   "state": "done",
+   "red_at": "2026-12-14 17:51",
+   "done_at": "2026-12-14 17:52"
+  },
+  {
+   "id": "phone-room-below",
+   "title": "On a phone the bottom HUD and edge arrows leave the area below the ship clear",
+   "check": "py checks/phone-room.py",
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:48"
+  },
+  {
+   "id": "match-always-ends",
+   "title": "Every match reaches a result within 20 minutes",
+   "check": "node checks/match-ends.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 17:41",
+   "done_at": "2026-12-14 17:57"
+  }
+ ]
+}

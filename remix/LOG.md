@@ -1,0 +1,69 @@
+# Log
+- mine-split: shots split rocks and drop gems. checks/mine-split.mjs red then green.
+- gem-collect: gems are pulled in within 90 and fill a 10-slot cargo bar; unclaimed gems fade; the arena refills with rocks. red then green, seen at 844x390 and 1280x640.
+- stat-points: a full bar is one point; keys 1-6 or buttons raise shield, energy, speed, turn, damage, fire rate (cap 2 on the first ship). red then green, screenshot checked.
+- tiers: a maxed ship refits (keys 8/9 or the card) to Kite or Maul, then Heron or Bastion; own outline, hull and guns, stats restart with a higher cap. red then green, screenshot checked.
+- energy-shield: volleys cost energy that refills; shield takes hits first and returns after 3 s calm; rocks and enemy bolts hurt; hull bars on screen. red then green, screenshot checked.
+- death-spill: a wreck spills half of what it carried plus hull scrap, counts the kill, and you return in 3 s as a Cinder away from others. red then green, screenshot checked. (tick 5 passed: fresh reviewer started.)
+- review (tick 5): fresh reviewer played it; 7 items added (rock-armor, pace, star-edge, hull-repair, bolt-speed, phone-hud, spawn-offscreen).
+- rivals: four BOT captains mine, spend, refit, fight and flee through the same controls; peaceful first 30 s; names and a radar on screen. red then green, screenshot checked.
+- arena-touch: phone thumb stick and FIRE; PC mouse aim, click fires, right button or W thrusts, keys too; one-line how-to. red then green, driven with real touch and mouse events at both sizes.
+- planets: seven named worlds; flying over one unloads your bar toward a 20-gem claim; a rival takes it by delivering as much again; bots settle too. Bots now dodge rocks and pick fights less; rivals check now counts worlds as growth. red then green, screenshot checked.
+- colony-economy: claimed worlds grow people and industry and build Foundry, Battery or Lab (tap the world card, or B); a peopled world costs more gems to take. red then green, screenshot checked.
+- research: people and labs research a seven-technology tree (tap the research card, or T) that changes ship and worlds and survives wrecks. red then green, screenshot checked. (tick 10: second fresh reviewer started.)
+- review (tick 10): world cards, B and T did nothing in the real page (my wiring bug); fixed as orders-wired with a browser check. 6 more items added (build-cycle, tech-length, lost-world, claim-clear, build-info, colony-column).
+- fleets: a Shipyard launches up to three guard ships per world; G or the card calls them to follow; taken worlds take their ships; lose every world and then your ship and you are out. red then green, screenshot checked.
+- win: hold 4 of 7 worlds for 2 minutes, or be the only captain with a world for 60 s; clock on screen, end card with Play again; four bots alone finish in about 9 minutes. red then green, screenshots checked.
+- own-look: Ember Reach name, own ships, worlds and rocks drawn by code, ten synthesised sounds with a mute button; no asset files, no other game named. red then green, screenshot checked.
+- online: server.mjs runs the same sim.js for several players (local by default); ?online=1 joins; red then green, two real pages checked. Public hosting is blocked for RJ (online-host).
+- rock-armor: rocks have toughness; each refit now mines at least as fast as the maxed ship before it and Damage matters on rocks. Bots no longer fly into defended worlds. red then green, all checks pass.
+- pace: bigger ships carry bigger holds (10/22/34), so a maxed third ship takes 10-12 minutes of pure mining, first refit about 1 minute; bot matches end in 4-18 minutes (win check window widened to 25). red then green.
+- star-edge: the starfield no longer jumps at the arena edge, and is scattered instead of lined up. red then green.
+- hull-repair: the hull mends 2 a second after 10 s without a hit. red then green.
+- bolt-speed: bolts carry the ship's own speed; bots lead their shots accordingly. red then green.
+- arena-touch check: its own thumb script never pushed far enough to thrust after a gem; fixed in the check.
+- spawn-offscreen: fresh rocks only appear beyond any player's screen. red then green.
+- build-cycle: tapping a world card skips finished projects and reaches all the others. red then green.
+- phone-hud: on a phone the refit card sits up top, clear of the ship, without key labels. red then green.
+- tech-length: research half as fast and buildings three times dearer, so one world needs well over 15 minutes and Labs matter. red then green.
+- lost-world: a warning names who is claiming your world and how far; a capture is announced with its own sound. red then green.
+- claim-clear: every world not yours shows its price; the how-to says payments add up. red then green.
+- build-info: world cards say what each project does and costs, and what a tap switches to. red then green.
+- colony-column: on a phone each world card is one line, so the column stays above the thumb stick. red then green.
+- queue empty after 29 items (1 blocked); third fresh reviewer started to refill it.
+- review 3: 6 items added (knockout-end, how-to-win, pause-menu, winner-left, turn-release, unique-colours).
+- knockout-end: a knockout ends on a card with Play again, refit buttons gone. red then green.
+- how-to-win: the how-to states both win rules, the knockout rule and which gems pay for worlds. red then green.
+- pause-menu: P, Escape or MENU pause a solo match, with Resume, Restart and the how-to. red then green.
+- winner-left: a winner who left the arena is still named and nothing throws. red then green.
+- turn-release: letting go of a turn key no longer snaps back to the resting mouse. red then green.
+- unique-colours: every captain has its own colour, also in the shared arena. red then green.
+- art-wired: ships, rocks, gems, bolts, worlds and sky are the CC0 sprites, with room for the longer hulls; plain shapes if they fail to load; the server hands them out. own-look no longer claims there are no picture files. red then green, seen at 844x390 and 1280x640.
+- review 4 (art): 4 items added (sky-seam, gem-flicker, hull-hit, wreck-burst).
+- sky-seam: the backdrop is one repeating fill, so no line shows where its tiles meet. red then green, screenshot checked.
+- gem-flicker: some gems flipped their spin phase frame by frame; the phase now comes from whole 60ths of a second. red then green.
+- hull-hit: bolts now strike anywhere along the visible hull, no wider than before. red then green. rivals check counts refits over 12 matches instead of one seed (10 of 12; 8 before this change).
+- wreck-burst: a destroyed ship or guard ship goes off in a flash, ring and sparks; guard ships also pop audibly. red then green, screenshots checked.
+- howto-clear: the how-to hides at once while the ship is down, or on a phone while the refit card is up. red then green, screenshot checked.
+- card-text: phone cards fit their words (no ellipsis); cost and effect of a project are said when you tap. red then green, screenshot checked.
+- cargo-rollover: over a world, an unspent point turns back into gems once the bar is empty, so a full claim fits one visit; spent points stay spent. how-to says so. red then green.
+- world-finder: a world being claimed from you, and the nearest world of a rival counting down, get an edge arrow with its name and a pulsing radar ring. red then green, screenshot checked.
+- heavy-line-dominates: Kite and Heron no longer lose every scripted duel (wins 40-52 percent over 60 each, new and maxed); drill tuned so mining pace holds. red then green, all checks.
+- world-finder fix: the pulsing radar ring is now sized in screen pixels; on a phone it shrank to 3 px at the bottom of its pulse.
+- silent-events: new tones for paying a world, a claim on yours and a rival countdown; a rival's claim and win have their own sounds. red then green (tones counted in the page, not judged by ear).
+- stale-claim: a claim not added to stops warning after 45 s and drains a gem a second after 90 s; a claimant who left or is out takes it along. how-to says so. red then green, all checks.
+- phone-readable: arena labels never below 10 px, SOUND, MENU, upgrade and refit buttons 40 px; world cards 22 px (nine must fit above the stick). red then green, screenshot checked.
+- space-repauses: a clicked button gives the keyboard back, so Space fires and no longer reopens the menu. red then green. (tick 10: fresh reviewer started.)
+- flyover-keeps-points: a point turns back into gems only after a second over the world, so flying across costs nothing. how-to says stay over. red then green.
+- online-cards-current: a card looks its world up at the tap, so it keeps cycling projects online, and a new match drops the old message. red then green.
+- online-one-press: the server keeps a held key held, so one press spends one point, and a quick tap survives bunched messages. red then green.
+- wreck-keeps-something: each upgrade you had two of survives a wreck as one level, and the death line names the captain or the rocks. You still come back as a Cinder. red then green.
+- zero-levels: a building lost back to level 0 is no longer listed on the world card. red then green.
+- upgrade-explained: with a point to spend, a prompt and a two-word description on each button; without one, the buttons stay as they were. red then green, screenshot checked.
+- refit-handling: a new mark turns and thrusts within a tenth of the maxed one before it (the first ship is unchanged), and the button says upgrades start over. red then green, duels still even.
+- phone-room-below: the upgrade buttons take room on a phone only while there is a point to spend, and south arrows sit low, 110 px or more under the ship. red then green, screenshot checked; two checks adjusted to the new layout.
+- online-smooth: between the server's 20 pictures a second the page carries everything on and eases late turns in; largest turn a frame 0.08 rad. red then green.
+- match-always-ends: at 20 minutes the most worlds win (then wrecks, then gems); the clock warns for the last five, how-to and end card say so. red then green, 24 bot matches all decided, screenshot checked.
+- match-always-ends fix: tech-length looped forever once a match could end at 20 minutes; long measurements now ignore the clock, and the bot-match check still demands a real win.
+- mark-three: second-mark points cost 12 gems (was 22) and third-mark 40 (was 34), so a third ship appears in 7 of 20 bot matches (about 1 in 20 before); a lone miner still needs over 10 minutes to max it. red then green, side checks pass.
+- phone-room-below check: waits for the upgrade button to appear; it failed once on a loaded machine. Full run: 58 of 60 passed there, the other two (this one and wreck-burst) pass alone. The queue is empty again apart from online-host.

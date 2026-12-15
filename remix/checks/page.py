@@ -1,0 +1,25 @@
+# shared by the page checks: serve remix/ on a free local port and open the game at the two play sizes
+import sys, threading, functools, http.server, socketserver, pathlib
+from playwright.sync_api import sync_playwright
+sys.stdout.reconfigure(encoding='utf-8')  # card text carries symbols
+ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
+class H(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript'}
+    def log_message(self, *a): pass
+SIZES = {'phone': dict(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True), 'desk': dict(viewport={'width': 1280, 'height': 640})}
+bad = 0
+def ok(c, m):
+    global bad; bad += not c; print(('ok   ' if c else 'FAIL ') + m)
+def done(): sys.exit(1 if bad else 0)
+def pages(tags, query='seed=11&bots=0'):
+    srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(H, directory=ROOT)); srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    with sync_playwright() as p:
+        b = p.chromium.launch(channel='chrome')
+        for tag in tags:
+            pg = b.new_page(**SIZES[tag]); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+            pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html?{query}'); pg.wait_for_timeout(500)
+            yield tag, pg
+            ok(not errs, f'{tag}: no page errors {errs[:2]}'); pg.close()
+        b.close()
+    srv.shutdown()
