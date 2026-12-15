@@ -123,9 +123,9 @@ function claimHome(w, s) {
 }
 const wrapd = (d, n) => ((d + n * 1.5) % n) - n / 2;
 function beside(w, s, p) { // a spot just off the world, clear of rocks
-  const a0 = -(.2 + rnd(w) * .6) * Math.PI, turn = (k) => (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5236, at = (k) => [wrap(p.x + Math.cos(a0 + turn(k)) * (p.r + 46), W), wrap(p.y + Math.sin(a0 + turn(k)) * (p.r + 46), H)]; // up from the world: its label is below
+  const you = !String(s.id).startsWith('bot'), r0 = rnd(w), a0 = you ? -(.2 + r0 * .6) * Math.PI : r0 * 6.2832, turn = (k) => you ? (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5236 : k * .5236, at = (k) => [wrap(p.x + Math.cos(a0 + turn(k)) * (p.r + 46), W), wrap(p.y + Math.sin(a0 + turn(k)) * (p.r + 46), H)]; // up from the world: its label is below
   const gap = (x, y) => Math.min(1e9, ...w.rocks.map((o) => dist({x, y}, o) - o.r));
-  let k = 0, best = -1; for (let t = 0; t < 12; t++) { const [qx, qy] = at(t), g = gap(qx, qy) - (Math.abs(wrapd(qx - p.x, W)) < 75 && wrapd(qy - p.y, H) > p.r * .5 && wrapd(qy - p.y, H) < p.r + 50 ? 500 : 0); if (g > best) { best = g; k = t; } if (g > 70) { k = t; break; } }
+  let k = 0, best = -1; for (let t = 0; t < 12; t++) { const [qx, qy] = at(t), g = gap(qx, qy) - (you && Math.abs(wrapd(qx - p.x, W)) < 75 && wrapd(qy - p.y, H) > p.r * .5 && wrapd(qy - p.y, H) < p.r + 50 ? 500 : 0); if (g > best) { best = g; k = t; } if (g > 70) { k = t; break; } }
   [s.x, s.y] = at(k); s.vx = s.vy = 0;
 }
 // late arrivals are not fed to a fleet: they are issued a mark below the strongest ship in the match
