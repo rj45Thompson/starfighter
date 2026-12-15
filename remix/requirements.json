@@ -809,8 +809,10 @@
   {
    "id": "sound-unlock-touch",
    "title": "Sound unlocks on touch release too (WebKit grants audio activation on pointerup/touchend, not touch pointerdown)",
-   "check": "node checks/sound-unlock-touch.mjs",
-   "state": "open"
+   "check": "python checks/sound-unlock-touch.py",
+   "state": "done",
+   "red_at": "2026-12-15 09:48",
+   "done_at": "2026-12-15 09:48"
   },
   {
    "id": "credit-over-art",
