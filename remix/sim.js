@@ -176,7 +176,7 @@ export function step(w, inputs = {}, dt = DT) {
   // shots fly and crack rocks: a big rock becomes two smaller ones, every break drops gems
   for (const b of w.shots) {
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
-    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by) by.safe = 0; break; }
+    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by && !b.auto) by.safe = 0; break; }
     if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 9); if (d) { d.hp -= b.dmg; b.life = 0; } }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
@@ -333,7 +333,7 @@ function colony(w, p, dt) {
   const foe = w.ships.find((s) => s.id !== p.owner && s.hp > 0 && !(s.safe > 0) && dist(p, s) < 260);
   if (!foe) return;
   const [dx, dy] = delta(p.x, p.y, foe.x, foe.y), d = Math.hypot(dx, dy) || 1;
-  w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: 4 + 2 * guns, by: p.owner});
+  w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: 4 + 2 * guns, by: p.owner, auto: 1}); // auto: not the captain's own shot, it does not end their protection
   p.cool = 1.4 - .25 * guns;
 }
 // the order a tap on a world sends: the next project after the current one that is not finished
@@ -404,7 +404,7 @@ function stepDrones(w, dt) {
     const foe = w.ships.find((s) => s.id !== d.by && s.hp > 0 && !(s.safe > 0) && dist(d, s) < 230) || w.drones.find((q) => q.by !== d.by && q.hp > 0 && dist(d, q) < 230);
     if (!foe) return;
     const [ex, ey] = delta(d.x, d.y, foe.x, foe.y), e = Math.hypot(ex, ey) || 1;
-    w.shots.push({x: d.x, y: d.y, vx: ex / e * 440, vy: ey / e * 440, life: .7, dmg: 4, by: d.by});
+    w.shots.push({x: d.x, y: d.y, vx: ex / e * 440, vy: ey / e * 440, life: .7, dmg: 4, by: d.by, auto: 1});
     d.cool = .9;
   });
 }

@@ -126,3 +126,4 @@
 - label-clear-laser (stranger review, laser screenshot): a world's name and price were printed under the LASER button (the label rule predates it); labels now step up over FIRE or LASER, 7 positions at 844x390 and 412x800; red then green.
 - sad-rocks (RJ: funnier graphics; stranger review: nothing on screen is funny, only the text): about a third of the rocks have a sad little face that watches your ship and goes horrified once you laser it; canvas drawing only, no new assets or downloads; red then green, looked at it at 844x390.
 - spawn-above follow-up: the new start side applied to computer captains too and pushed clock-share to 9 of 44; it is now the player's ship only, clock-share green again.
+- guard-keeps-grace (late-game review): a shot from your Cranky gun or a guard ship that hit a camper counted as your shot and ended your respawn or join protection at once; only your own shots do now; red then green.
