@@ -773,6 +773,14 @@
    "state": "done",
    "red_at": "2026-12-15 04:51",
    "done_at": "2026-12-15 04:52"
+  },
+  {
+   "id": "sound-recorded",
+   "title": "Every sound is a CC0 recording (no oscillators), credited, light, off until the first tap, music follows the toggle",
+   "check": "node checks/sound-recorded.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 05:20",
+   "done_at": "2026-12-15 05:35"
   }
  ]
 }
