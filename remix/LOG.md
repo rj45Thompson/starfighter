@@ -79,3 +79,8 @@
 - arrow-label-clear: an arrow that would sit under the bottom panel, the cards or the refit buttons steps aside, still pointing the true way. red then green in eight directions, screenshot checked.
 - energy-dry: FIRE dims and the energy bar is marked LOW until a volley can be paid for. red then green at both sizes.
 - space-repauses check: held Space for 120 ms, which failed once in a parallel run; it now holds until a bolt appears, old bolts cleared first. Still fails without the blur.
+- menu-start: a title screen with three short steps, sprite art and a big PLAY replaces the how-to box over the arena; the match waits for it, Play again and Restart skip it. red then green at 740x360, 844x390, 932x430 and desktop, screenshots checked.
+- menu-hud: bars, upgrade, refit (with ship portraits) and wreck note are solid panels with 14 px words and 40 px buttons, none over the ship. red then green.
+- menu-cards: world and research cards have portraits and progress bars, two columns on a phone when there are many, clear of thumb and ship. red then green.
+- menu-overlays: pause and end screens in the same style; the end shows the seven worlds and who holds them. red then green.
+- older checks moved to the new screens: how-to on the start screen (howto-time, howto-clear, how-to-win, top-messages, touch-laptop), uppercase title (winner-left), and online-smooth now measures turn per 60th of a second (it failed on a dropped frame under load; still fails without the smoothing).

@@ -1,62 +1,107 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Ember Reach</title><link rel="icon" href="data:,">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;font:600 13px system-ui,sans-serif;color:#dfe6ff;user-select:none}
+:root{--ink:#f4f6ff;--soft:#c4cdf5;--gold:#ffd166;--ember:#ff8a3c;--line:#4c5ca8;--panel:linear-gradient(180deg,#1f2a58,#101733)}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;font:600 14px/1.3 system-ui,"Segoe UI",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block}
 #hit{position:fixed;inset:0;pointer-events:none;opacity:0}
+/* one kind of panel and one kind of button for every screen */
+.pill,.box,.how>section,#colonies button,#stats button,.meter,#barrow,#ship,#mute,#pause,#prompt>span{background:var(--panel);border:1px solid var(--line);box-shadow:0 3px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.09)}
+button{font-family:inherit;color:var(--ink);cursor:pointer}
+.big{min-height:48px;padding:10px 34px;font-size:18px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#1c0d02;background:linear-gradient(180deg,#ffd27a,#ff8a3c 55%,#e85f27);border:1px solid #ffe3a8;border-radius:12px;box-shadow:0 0 0 3px rgba(255,138,60,.25),0 6px 18px rgba(0,0,0,.6)}
+.quiet{color:var(--ink);background:var(--panel);border-color:var(--line);box-shadow:0 6px 18px rgba(0,0,0,.6)}
+.title{margin:0;font-weight:900;letter-spacing:.12em;text-transform:uppercase;line-height:1.05;color:var(--gold);text-shadow:0 2px 0 #7a3410,0 0 22px rgba(255,138,60,.55)}
+/* full screens: start, pause, end */
+#start,#menu,#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;text-align:center;padding:8px;box-sizing:border-box;overflow:hidden auto;touch-action:pan-y;background:radial-gradient(ellipse at 50% 120%,#5a2410 0,#1a1030 45%,#070a18 80%)}
+#menu{display:none;z-index:6}#end{display:none;z-index:7}#start{z-index:8}
+#start>*,#menu>*,#end>*{position:relative;z-index:1}
+.sky{position:absolute!important;inset:0;z-index:0!important;pointer-events:none;overflow:hidden}
+.sky .art{position:absolute}
+.sub{margin:0;font-size:16px;color:var(--soft);letter-spacing:.04em}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(920px,100%);text-align:left}
+.how>section{border-radius:12px;padding:8px 10px}
+.how header{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:18px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.how header img,.how header .art{width:34px;height:34px;object-fit:contain}
+.how p{margin:0;color:var(--ink)}
+.how .foot,.how .keys{grid-column:1/-1;text-align:center;color:var(--soft)}
+.how .keys{color:var(--gold)}
+#menu .box{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:16px;padding:10px 12px;width:min(944px,100%);box-sizing:border-box}
+.row{display:flex;gap:14px;justify-content:center}
+#end .box{display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:16px;padding:14px 18px;max-width:100%;box-sizing:border-box}
+#end b{font-size:32px}#end span{color:var(--ink);font-size:16px;max-width:620px}
+#holds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#holds figure{margin:0;width:66px;font-size:14px;color:var(--soft)}
+#holds img{width:42px;height:42px;border-radius:50%;border:3px solid #3a4272;padding:2px}
+/* the arena: thumbs, warnings, cards, panel */
 #stick,#knob{position:fixed;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
-#stick{width:110px;height:110px;border:2px solid rgba(160,180,255,.45);background:rgba(60,80,160,.15)}
-#knob{width:46px;height:46px;background:rgba(160,190,255,.55)}
-#fire{position:fixed;right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;border:2px solid #ff9d5c;background:rgba(200,80,30,.35);color:#ffd9bd;font:800 16px system-ui,sans-serif;touch-action:none}
-#fire.on{background:rgba(255,130,60,.75)}
+#stick{width:110px;height:110px;border:2px solid rgba(170,190,255,.6);background:rgba(50,70,150,.22)}
+#knob{width:46px;height:46px;background:radial-gradient(circle at 35% 30%,#dfe6ff,#7e93e0)}
+#fire{position:fixed;right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;border:3px solid #ffb06a;background:radial-gradient(circle at 50% 35%,rgba(255,150,70,.75),rgba(150,45,15,.7));color:#fff;font:900 18px system-ui,sans-serif;letter-spacing:.1em;text-shadow:0 1px 3px #000;box-shadow:0 0 18px rgba(255,120,50,.45);touch-action:none}
+#fire.on{background:radial-gradient(circle at 50% 35%,#ffd08a,#ef6a26)}
 #fire.dry{opacity:.4}#energy.dry{border-color:#ff6a4a}
 body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
-#help{position:fixed;left:50%;top:30px;transform:translateX(-50%);z-index:1;width:min(460px,56vw);text-align:center;font-size:12px;line-height:1.45;background:rgba(12,16,36,.85);border:1px solid #333c66;border-radius:8px;padding:6px 10px;pointer-events:none;transition:opacity 1s}
-#colonies{position:fixed;left:8px;top:26px;width:165px;display:flex;flex-direction:column;gap:3px}
-#colonies button{position:relative;text-align:left;padding:3px 6px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;line-height:1.35}
-#colonies button span{display:block;color:#8f9ac4;font-weight:600}#colonies button i{font-style:normal}
-@media (max-height:460px),(max-width:500px){#colonies{gap:1px}#colonies button{font-size:10px;line-height:13px;height:22px;padding:3px 6px;white-space:nowrap;width:max-content}#colonies button span{display:inline;margin-left:5px}#colonies button span.more,#colonies button i{display:none}}
-#clock{position:fixed;left:0;right:0;top:8px;text-align:center;font:800 13px system-ui,sans-serif;pointer-events:none;text-shadow:0 2px 6px #000}
-#end{display:none;position:fixed;inset:0;background:rgba(4,5,12,.82);flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:5;text-align:center}
-#end b{font-size:30px;color:#ffd166}#end button{padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
-#mute{position:fixed;right:8px;top:calc(min(120px, 24vh) + 14px);padding:3px 7px;background:rgba(20,26,51,.9);color:#8f9ac4;border:1px solid #333c66;border-radius:6px;font:700 9px system-ui,sans-serif}
-#alert{position:fixed;left:0;right:0;top:26px;text-align:center;font:800 13px system-ui,sans-serif;color:#ff8f70;pointer-events:none;text-shadow:0 2px 6px #000;z-index:2;line-height:1.3}
-@media (max-height:460px){#help{width:66vw!important;font-size:11px!important;line-height:1.3!important}}
-#pause{position:fixed;right:8px;top:calc(min(120px, 24vh) + 40px);padding:5px 9px;background:rgba(20,26,51,.9);color:#dfe6ff;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif}
-#menu{display:none;position:fixed;inset:0;z-index:6;background:rgba(4,5,12,.9);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:12px}
-#menu h2{margin:0 0 6px;color:#ffd166}#menu p{max-width:520px;margin:0 0 12px;line-height:1.45}
-#menu button{margin:0 6px;padding:10px 22px;font:800 15px system-ui,sans-serif;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:10px}
-#tag{position:fixed;left:8px;top:6px;color:#ffd166;font-weight:800}
-#hud{position:fixed;left:0;right:0;margin:0 auto;bottom:8px;width:min(340px,44vw);text-align:center;pointer-events:none}
-.meter{position:relative;height:14px;margin-top:3px;background:#141a33;border:1px solid #333c66;border-radius:7px;overflow:hidden}
-.meter i{position:absolute;inset:0 auto 0 0}
-.meter b{position:relative;display:block;font-size:10px;line-height:14px;text-shadow:0 1px 2px #000}
-#bar i{background:#2a9d4a}
-#hull i{background:#b5432f}#shield i{background:#2f7fb5}#energy i{background:#a8861c}
-#vitals{display:flex;gap:4px}#vitals .meter{flex:1;height:11px}#vitals .meter b{line-height:11px;font-size:9px}
-#stats{display:flex;gap:3px;pointer-events:auto}
-#stats button{flex:1;min-width:0;padding:3px 0 4px;background:#141a33;color:#8f9ac4;border:1px solid #333c66;border-radius:6px;font:700 10px system-ui,sans-serif;text-transform:uppercase}
-#stats button u{display:block;text-decoration:none;letter-spacing:1px;color:#59e6ff}
-#stats button.can{border-color:#ffd166;color:#ffd166}
-#tier{pointer-events:auto;display:flex;gap:6px;justify-content:center;margin-bottom:4px}
-#tier button{padding:5px 10px;background:#2b2408;color:#ffe29a;border:1px solid #ffd166;border-radius:8px;font:700 11px system-ui,sans-serif}
-#note{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 20px system-ui,sans-serif;color:#ff9d7a;pointer-events:none;text-shadow:0 2px 6px #000}
-@media (max-height:460px){#tier{position:fixed;left:0;right:0;top:56px}#tier button{max-width:190px}}
-#note small{display:block;font-size:12px;color:#dfe6ff}
-#prompt{font-size:12px;font-weight:800;color:#ffd166;text-shadow:0 1px 3px #000;margin-bottom:2px}#prompt:empty{display:none}
-#stats button small{display:block;font:600 10px system-ui,sans-serif;text-transform:none;color:#ffe29a;line-height:1.15}
-#ship{margin-top:2px;font-size:11px;color:#8f9ac4}
-/* computers: no word under 11 px, and larger again on a big monitor */
-@media (min-height:461px) and (max-height:899px){#colonies:has(button:nth-child(6)) .more{display:none}} /* a long column drops its detail lines; a tap still says them */
-@media (min-height:461px) and (min-width:501px){#mute,#pause,#colonies button,#stats button,#stats button small{font-size:11px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:11px}.meter b{font-size:11px}#ship{font-size:12px}#colonies{width:195px}}
-@media (min-height:900px) and (min-width:1500px){#tag,#alert,#clock{font-size:16px}#help{font-size:15px;width:580px}#hud{width:540px}#colonies{width:230px}#mute,#pause{padding:5px 10px}#mute,#pause,#colonies button,#stats button,#stats button small,#tier button{font-size:13px}.meter,#vitals .meter{height:18px}.meter b,#vitals .meter b{font-size:13px;line-height:18px}#ship,#prompt{font-size:14px}#pause{top:calc(min(120px, 24vh) + 46px)}}
-/* phones: no word under 10 px, and buttons a finger can hit */
-@media (max-height:460px),(max-width:500px){#mute,#pause{font-size:10px;min-width:68px;height:40px}#pause{top:calc(min(120px, 24vh) + 58px)}#stats button{min-height:40px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:10px}#tier button{min-height:40px}}
+#clock,#alert{position:fixed;left:0;right:0;text-align:center;pointer-events:none;z-index:2}
+#clock{top:4px;font-weight:800}#alert{top:36px;font-weight:800;color:#ffb199}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;margin-bottom:3px}
+#alert .pill{border-color:#c4563c}
+#note{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none}
+#note .pill{border-radius:16px;padding:10px 20px;font-size:20px;font-weight:900;color:#ffb199;border-color:#c4563c}
+#note small{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+#colonies{position:fixed;left:8px;top:28px;width:214px;display:grid;grid-template-columns:100%;gap:3px}
+#colonies button{display:flex;align-items:center;gap:6px;text-align:left;padding:3px 7px 3px 4px;border-radius:10px;font-size:14px;font-weight:800;line-height:16px;min-height:40px;box-sizing:border-box;min-width:0}
+#colonies button img{width:30px;height:30px;flex:none}
+#colonies .t{min-width:0}
+#colonies .t>span{display:block;color:var(--soft);font-weight:600}
+#colonies .t>span.bar{height:3px;margin-top:1px;border-radius:2px;background:linear-gradient(90deg,var(--ember) var(--f),#38447a var(--f))}
+#colonies i{font-style:normal}
+#colonies .more{font-weight:500}
+#tag{position:fixed;left:8px;top:6px;color:var(--gold);font-weight:900;letter-spacing:.08em}
+#mute,#pause{position:fixed;right:8px;min-width:84px;height:40px;border-radius:10px;font-size:14px;font-weight:800;top:calc(min(120px, 24vh) + 14px)}
+#pause{top:calc(min(120px, 24vh) + 60px)}
+#hud{position:fixed;left:0;right:0;margin:0 auto;bottom:6px;width:min(460px,calc(100vw - 300px));text-align:center;pointer-events:none}
+#tier,#stats{display:flex;gap:4px;justify-content:center;pointer-events:auto;margin-bottom:4px}
+#tier:empty{display:none}
+#tier button{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:6px;padding:3px 6px;text-align:left;border:1px solid var(--gold);border-radius:10px;background:linear-gradient(180deg,#4a3208,#241a06);color:#fff2c4;font-size:14px;font-weight:800;line-height:17px}
+#tier img{width:36px;height:36px;object-fit:contain;flex:none}
+#tier small{display:block;font-size:14px;font-weight:600;color:#ffe29a}
+#prompt{margin-bottom:4px;font-weight:800;color:var(--gold)}#prompt:empty{display:none}
+#prompt>span{display:inline-block;border-radius:999px;padding:1px 12px}
+#stats button{flex:1;min-width:0;min-height:44px;padding:3px 0 4px;border-radius:10px;font-size:14px;font-weight:800;text-transform:capitalize;line-height:16px;color:var(--soft)}
+#stats button u{display:block;text-decoration:none;letter-spacing:2px;color:#59e6ff}
+#stats button.can{border:2px solid var(--gold);color:var(--ink)}
+#stats button small{display:block;font-size:14px;font-weight:600;text-transform:none;color:var(--gold);line-height:15px}
+#vitals{display:flex;gap:4px;margin-bottom:3px}#vitals .meter{flex:1}
+.meter{position:relative;height:20px;border-radius:7px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.meter b{position:relative;display:block;font-size:14px;font-weight:800;line-height:20px;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 3px #000}
+#hull i{background:linear-gradient(#d8553a,#8f2a1c)}#shield i{background:linear-gradient(#3b9bd8,#1c5683)}#energy i{background:linear-gradient(#c79c22,#7c5c0c)}#bar i{background:linear-gradient(#35b95c,#1a6b33)}
+#barrow{display:flex;align-items:center;gap:6px;height:22px;border-radius:9px;padding:0 2px 0 6px}
+#ship{display:flex;align-items:center;gap:5px;background:none;border:0;box-shadow:none;white-space:nowrap;font-weight:800}
+#ship img{width:22px;height:20px;object-fit:contain}
+#bar{flex:1;height:18px;box-shadow:none}#bar b{line-height:18px}
+#bar b .gem{display:inline-block;width:16px;height:16px;margin-right:4px;vertical-align:-3px;background-size:1200% 100%}
+/* computers: the cards carry their detail lines; a big monitor gets larger words */
+@media (min-height:461px) and (max-height:899px){#colonies:has(button:nth-child(6)) .more{display:none!important}}
+@media (min-height:560px) and (min-width:900px){#start,#menu{gap:14px}#start .title{font-size:58px}#menu .title{font-size:34px}.sub{font-size:19px}.how{width:min(1020px,100%);gap:12px}#menu .box{width:min(1060px,100%);gap:14px}.how>section{padding:14px 16px}.how header{font-size:22px}.how header img,.how header .art{width:44px;height:44px}.how p{font-size:17px}#play{min-width:240px;min-height:58px;font-size:24px}#end b{font-size:44px}#holds figure{width:84px}#holds img{width:58px;height:58px}#end span{font-size:18px}}
+@media (min-height:900px) and (min-width:1500px){body,#colonies button,#stats button,#stats button small,.meter b,#tier button,#tier small,#mute,#pause{font-size:16px}#tag,#alert,#clock{font-size:18px}#hud{width:600px}#colonies{width:260px}.meter{height:22px}.meter b{line-height:22px}#bar{height:20px}#bar b{line-height:20px}#barrow{height:26px}#pause{top:calc(min(120px, 24vh) + 62px)}}
+/* a phone on its side */
+@media (max-height:460px){#tag{display:none}#colonies{top:6px;width:178px;gap:2px}#colonies button.wide{padding-top:3px;padding-bottom:3px}#colonies .more,#colonies i{display:none!important}
+ #colonies{top:4px}#colonies button{padding:0 4px 0 3px;gap:4px;line-height:15px}#colonies button img{width:26px;height:26px}
+ #colonies:has(button:nth-child(5)){grid-template-columns:140px 140px;width:283px}#colonies:has(button:nth-child(5)) button.wide{grid-column:1/-1}
+ #start,#menu,#end{gap:6px;padding:6px}#start .title{font-size:30px}.sub{font-size:14px}#menu .title{font-size:24px}
+ .how{gap:6px}.how>section{padding:6px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
+ #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
-@media (max-width:500px){#hud{width:calc(100vw - 16px);bottom:158px}#tag{font-size:11px}#clock{top:24px;right:92px}#alert{top:92px;right:80px}#mute{top:94px}#pause{top:138px}#colonies{top:188px}#help{left:8px;transform:none;top:90px;width:calc(100vw - 108px);font-size:11px;line-height:1.3}#stats button{padding-left:0;padding-right:0}}
+@media (max-width:500px){#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:144px}#colonies{top:196px}
+ .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
 </style></head>
-<body><canvas id="c"></canvas><div id="hit"></div><div id="tag">EMBER REACH &middot; EARLY BUILD</div>
-<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><div id="menu"><h2>Paused</h2><p></p><div><button id="resume">Resume</button><button id="restart">Restart</button></div></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="end"><b></b><span></span><button>Play again</button></div><div id="help"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><div id="hud"><div id="tier"></div><div id="prompt"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div class="meter" id="bar"><i></i><b></b></div><div id="ship"></div></div>
+<body><canvas id="c"></canvas><div id="hit"></div><div id="tag">EMBER REACH</div>
+<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
+<div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button>
+<div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
+<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button></div></div></div>
+<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><button class="big">Play again</button></div></div>
+<div id="start"><div class="sky"></div><h1 class="title">Ember Reach</h1><p class="sub">Mine. Claim. Rule the seven worlds.</p><div id="help" class="how"></div><button id="play" class="big">Play</button></div>
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
@@ -151,7 +196,7 @@ function arrows() {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
     let ax = cx + dx * k, ay = cy + dy * k;
-    g.font = `800 ${11 / zoom}px system-ui`; g.textAlign = 'center';
+    g.font = `800 ${14 / zoom}px system-ui`; g.textAlign = 'center';
     [ax, ay] = aside(ax * zoom, ay * zoom, Math.max(14, g.measureText(p.name).width * zoom / 2)).map((v) => v / zoom);
     poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]], colour(by), Math.atan2(dy, dx), '#fff');
     g.fillStyle = colour(by); g.fillText(p.name, ax, ay + 14 + 9 / zoom);
@@ -161,14 +206,15 @@ function arrows() {
 function aside(x, y, half) {
   const under = (r) => r.width && x + half > r.left && x - half < r.right && y + 14 * zoom + 12 > r.top && y - 12 < r.bottom;
   for (const b of $('colonies').children) { const r = b.getBoundingClientRect(); if (under(r)) x = r.right + half + 4; }
-  for (const b of $('tier').children) { const r = b.getBoundingClientRect(); if (r.top < innerHeight / 3 && under(r)) y = r.bottom + 16; }
+  const f = $('fire').getBoundingClientRect();
+  if (under(f)) y = f.top - 14 * zoom - 14;
   const r = $('hud').getBoundingClientRect();
   if (under(r)) x = x < innerWidth / 2 ? r.left - half - 4 : r.right + half + 4;
   return [x, y];
 }
 const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
 // words drawn in the arena shrink with the view; never below 10 px on the screen
-const font = (px, weight = 700) => `${weight} ${Math.max(px, 10 / zoom)}px system-ui`;
+const font = (px, weight = 800) => `${weight} ${Math.max(px, (coarse ? 14 : 12) / zoom)}px system-ui`;
 function ring(x, y, r, from, to, colour, width) { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); }
 function drawWorld(p) {
   const [x, y] = at(p); if (!seen(x, y, p.r + 60)) return;
@@ -183,7 +229,7 @@ function drawWorld(p) {
   if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   g.fillText(p.name, x, y + p.r + 24);
-  g.fillText(S.worldNote(p, me.id), x, y + p.r + 24 + Math.max(14, 11 / zoom));
+  g.fillText(S.worldNote(p, me.id), x, y + p.r + 24 + Math.max(14, 15 / zoom));
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
@@ -200,38 +246,44 @@ function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
 const nextBuild = S.nextBuild;
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
 let cards = [];
-const call = document.createElement('button'); call.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.rally = 1; });
+// a card is a picture that stays and words that change
+function card(name) { const b = document.createElement('button'); b.innerHTML = `<img alt="" src="${art.url(name)}"><div class="t"></div>`; return b; }
+const call = card('drone'); call.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.rally = 1; });
 function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
     box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
-    cards = mine.map(({id}) => { const b = document.createElement('button'); b.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
+    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); b.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
     if (call.isConnected) box.appendChild(call); // the guard ship button stays last
   }
   mine.forEach((p, n) => {
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
-    const text = S.cardText(p), [now, ...about] = text.now.split(' (');
-    html(cards[n], `${p.name} &middot; ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${Math.floor(100 * p.stock / S.cost(p))}% ${now}<i> (${about.join(' (')}</i>`}</span>${done ? '' : `<span class="more">tap: ${text.next}</span>`}${built ? `<span class="more">${built}</span>` : ''}`);
+    const text = S.cardText(p), [now] = text.now.split(' (');
+    const share = done ? 100 : Math.floor(100 * p.stock / S.cost(p));
+    html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${now} ${share}%`}</span><span class="bar" style="--f:${share}%"></span>${done ? '' : `<span class="more">tap: ${text.next.split(' (')[0]}</span>`}${built ? `<span class="more">${built.replaceAll(', ', ' \u00b7 ')}</span>` : ''}`);
+    cards[n].title = done ? 'All built' : `Now ${text.now}. Tap for ${text.next}`; // the long words, on hover and in the news after a tap
   });
 }
 const nextTech = () => { const o = S.open(me); return o[(o.indexOf(me.studying) + 1) % o.length]; };
 addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.repeat) tap.research = nextTech(); });
-const lab = document.createElement('button'); lab.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.research = nextTech(); });
+const lab = card('station'); lab.className = 'wide'; lab.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.research = nextTech(); });
 function research() {
   const box = $('colonies'), rate = S.science(w, me);
   if (!rate && !me.tech.length) { lab.remove(); return; }
   if (box.firstChild !== lab) box.prepend(lab);
   const t = S.TECH[me.studying];
-  html(lab, `&#9878; ${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}</span>${me.tech.length ? `<span>${me.tech.length} learned</span>` : ''}`);
+  html(lab.lastChild, `${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}${me.tech.length ? `<i class="more"> &middot; ${me.tech.length} learned</i>` : ''}</span>`);
 }
 const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id)?.name || w.winnerName || 'A captain'; // they may have left
 const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
-$('end').querySelector('button').addEventListener('click', () => location.reload());
+$('end').querySelector('button').addEventListener('click', () => again());
 function match() {
   const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
   const end = S.LIMIT - w.t;
-  html($('clock'), w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '');
+  const time = w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
+  html($('clock'), time && `<span class="pill">${time}</span>`);
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
+  if (w.winner || me.out) html($('holds'), w.worlds.map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
   if (me.out && !w.winner) {
     html($('end').querySelector('b'), 'You are out');
     html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
@@ -241,29 +293,27 @@ function match() {
     html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks.'}[w.why]} ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
   }
 }
-const READ = 25; // seconds the how-to stays after the first input: it is some ninety words
 let match0 = null; // a new match starts with no old message
 function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
-  html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].join('<br>'));
-  $('help').style.opacity = used && w.t - used > READ ? 0 : 1;
-  // the how-to gives way at once to what the player must read or press there
-  $('help').style.visibility = !me.out && me.hp <= 0 || innerHeight < 460 && $('tier').childElementCount && !narrow() ? 'hidden' : '';
-  html($('note'), me.out ? '' : me.hp <= 0 ? `${S.deathNote(w, me)} &middot; new hull in ${Math.ceil(me.down)}<small>each upgrade you had two of keeps one level</small>` : '');
+  html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Each upgrade you had two of keeps one level.</small></span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
-  if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call, `${me.rally ? 'Guard ships: with you' : 'Guard ships: at home'} (${fleet})`); } else call.remove();
+  if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}${me.hp > 0 && me.energy < v.cost ? ' \u00b7 LOW' : ''}`);
   for (const id of ['fire', 'energy']) $(id).classList.toggle('dry', me.hp > 0 && me.energy < v.cost); // not enough for a volley
   const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next : [];
   if ($('tier').dataset.for !== can.join()) {
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
-    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.textContent = `${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}Refit: ${k.name}, ${k.about} (upgrades start over)`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
+    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.innerHTML = `<img alt="" src="${art.url(id)}"><span>${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}Refit: ${k.name}<small>${k.about}</small></span>`; b.title = `${k.name}: ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
   }
-  html($('ship'), `${kind.name} &middot; mark ${kind.tier}`);
-  meter('bar', me.bar / S.hold(me), `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
-  html($('prompt'), me.points && !S.maxed(me) && me.hp > 0 ? `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}` : '');
+  const ship = $('ship'); if (ship.dataset.cls !== me.cls) { ship.dataset.cls = me.cls; ship.firstElementChild.src = art.url(me.cls); }
+  html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
+  $('bar').firstElementChild.style.width = 100 * me.bar / S.hold(me) + '%';
+  $('bar').querySelector('b span').textContent = `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : '');
+  html($('prompt'), me.hp <= 0 ? '' : can.length ? '<span>Pick a new ship: upgrades start over</span>' : me.points && !S.maxed(me) ? `<span>Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}</span>` : '');
   for (const b of $('stats').children) {
     const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>${me.points ? `<small>${UPGRADE[k]}</small>` : ''}`);
     b.classList.toggle('can', me.points > 0 && l < S.cap(me));
@@ -286,35 +336,44 @@ function danger(v) {
 // the right-hand edge of the widest card: on a phone the cards are wider than their column
 const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b.getBoundingClientRect().right));
 const narrow = () => innerWidth <= 500; // a phone held upright
-// the top of the screen is shared: warnings keep between the cards and the radar, and what is under them moves down
+// the top of the screen is shared: the clock, warnings and the wreck note keep between the cards and the radar
 function stackTop() {
   const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.min(120, vh * .24) * Math.min(1, zoom) + 16;
-  a.style.left = cards ? cards + 6 + 'px' : ''; a.style.right = cards ? radar + 'px' : '';
-  const under = a.textContent ? a.getBoundingClientRect().bottom + 4 : 0;
-  $('help').style.top = under > (narrow() ? 90 : 30) ? under + 'px' : ''; $('tier').style.top = under > 56 ? under + 'px' : '';
+  for (const e of [a, $('clock'), $('note')]) { e.style.left = cards ? cards + 6 + 'px' : ''; e.style.right = cards ? radar + 'px' : ''; }
 }
 
 // the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
+const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop the green gems. A full bar is one upgrade point.</p></section>
+<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over, and payments add up. Tap its card to build.</p></section>
+<section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
+<p class="foot">Lose every world, then your ship, and you're out. At 20 minutes most worlds wins.</p>
+<p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts. Keys 1-6 upgrade, B builds, T research, G guards, P pauses.'} MENU shows this again.</p>`;
 function useTouch(on) {
   if (on === touch) return;
   touch = on; document.body.classList.toggle('touch', on);
-  $('help').innerHTML = '<b>Shoot rocks, scoop the green gems.</b> A full bar turns into an upgrade point. Gems not spent on upgrades pay for a world you stay over, and payments add up (left too long, they fade).<br><b>Win:</b> hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world. Lose every world, then your ship, and you\'re out. At 20 minutes most worlds wins.<br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade, P pauses.') + ' MENU shows this again.';
+  $('help').innerHTML = HOW(on); $('menu').querySelector('.how').innerHTML = HOW(on);
   $('tier').dataset.for = ''; // the refit buttons name their keys only where there are keys
 }
 useTouch(coarse);
 addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { mouse = null; useTouch(true); } else if (!coarse) useTouch(false); }, true);
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !coarse) useTouch(false); }, true);
+// pictures for the screens: the same CC0 sprites as the arena
+const pic = (name, cls, style) => `<img alt="" class="${cls}" style="${style}" src="${art.url(name)}">`;
+const SKY = pic('world0', 'art', 'right:-70px;bottom:-90px;width:300px;opacity:.55') + pic('world4', 'art', 'left:-50px;top:-50px;width:170px;opacity:.45')
+  + pic('heron', 'art', 'left:6%;bottom:8%;width:120px;transform:rotate(-18deg);opacity:.9') + pic('bastion', 'art', 'right:7%;top:6%;width:120px;transform:rotate(160deg);opacity:.8') + pic('cinder', 'art', 'right:20%;bottom:5%;width:52px;transform:rotate(-70deg)');
+for (const e of document.querySelectorAll('.sky')) e.innerHTML = SKY;
+document.documentElement.style.setProperty('--gem', `url("${art.url('gem')}")`);
+for (const e of document.querySelectorAll('.gem')) e.style.backgroundImage = 'var(--gem)';
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
-let stick = null, fireId = null, mouse = null, used = 0;
+let stick = null, fireId = null, mouse = null;
 const home = () => [90, innerHeight - 90];
 function placeStick(bx, by, dx = 0, dy = 0) { Object.assign($('stick').style, {left: bx + 'px', top: by + 'px'}); Object.assign($('knob').style, {left: bx + dx * 46 + 'px', top: by + dy * 46 + 'px'}); }
 placeStick(...home()); addEventListener('resize', () => stick || placeStick(...home()));
 // after a turn key the resting mouse stops aiming until it is moved or clicked again
 const point = (e) => mouse = {stale: !!mouse?.stale && !e.buttons && e.clientX === mouse.x && e.clientY === mouse.y, x: e.clientX, y: e.clientY, left: !!(e.buttons & 1) && (e.target === c || !!mouse?.left), right: !!(e.buttons & 2)};
 c.addEventListener('pointerdown', (e) => {
-  used = used || w.t + .001;
   if (e.pointerType === 'mouse') { point(e); return; }
   if (!stick && e.clientX < innerWidth / 2) { stick = {id: e.pointerId, bx: e.clientX, by: e.clientY, x: 0, y: 0}; placeStick(e.clientX, e.clientY); }
 });
@@ -330,8 +389,8 @@ const lift = (e) => {
   if (e.pointerId === fireId) { fireId = null; $('fire').classList.remove('on'); }
 };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
-$('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); used = used || w.t + .001; fireId = e.pointerId; $('fire').classList.add('on'); });
-addEventListener('keydown', (e) => { used = used || w.t + .001; if (mouse && /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) mouse.stale = true; });
+$('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); fireId = e.pointerId; $('fire').classList.add('on'); });
+addEventListener('keydown', (e) => { if (mouse && /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) mouse.stale = true; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
@@ -366,12 +425,19 @@ function pause(on) {
   paused = on; $('menu').style.display = on ? 'flex' : 'none';
   if (!on) return;
   for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false;
-  $('menu').querySelector('h2').textContent = net ? 'The shared arena keeps running' : 'Paused';
-  $('menu').querySelector('p').innerHTML = $('help').innerHTML; $('restart').style.display = net ? 'none' : '';
+  $('menu').querySelector('h2').textContent = net ? 'Arena still running' : 'Paused';
+  $('restart').style.display = net ? 'none' : '';
 }
-addEventListener('keydown', (e) => { if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(!paused); });
-$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', () => location.reload());
+addEventListener('keydown', (e) => { if (started && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(!paused); });
+$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', () => again());
 let last = performance.now(), acc = 0;
+// a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
+let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
+$('start').style.display = started ? 'none' : '';
+function begin() { if (started) return; started = true; mouse = null; audio.wake(); $('start').style.display = 'none'; }
+$('play').addEventListener('click', begin);
+if (!started) $('play').focus();
+const again = () => { sessionStorage.emberGo = '1'; location.reload(); };
 // ?online=1: the server steps the world; this page sends its controls and draws what comes back
 let net = null;
 if (q.has('online')) {
@@ -400,8 +466,8 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost) $('note').textContent = 'Connection to the shared arena lost. Reload to try again.'; return; }
-  requestAnimationFrame(frame); acc = paused ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost) html($('note'), '<span class="pill">Connection lost<small>Reload to try again.</small></span>'); return; }
+  requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
 }

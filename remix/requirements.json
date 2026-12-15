@@ -590,6 +590,38 @@
    "state": "done",
    "red_at": "2026-12-14 19:01",
    "done_at": "2026-12-14 19:02"
+  },
+  {
+   "id": "menu-start",
+   "title": "A start screen: title, three short steps with art, a big PLAY; the match waits for it",
+   "check": "py checks/menus.py start",
+   "state": "done",
+   "red_at": "2026-12-14 19:38",
+   "done_at": "2026-12-14 20:08"
+  },
+  {
+   "id": "menu-hud",
+   "title": "Bars, upgrade, refit and death screens are readable solid panels that never cover the ship",
+   "check": "py checks/menus.py hud",
+   "state": "done",
+   "red_at": "2026-12-14 19:38",
+   "done_at": "2026-12-14 20:09"
+  },
+  {
+   "id": "menu-cards",
+   "title": "World and research cards have portraits, are finger sized and clear of the ship and thumb",
+   "check": "py checks/menus.py cards",
+   "state": "done",
+   "red_at": "2026-12-14 19:38",
+   "done_at": "2026-12-14 20:10"
+  },
+  {
+   "id": "menu-overlays",
+   "title": "Pause and end-of-match screens are clear, solid and show the worlds",
+   "check": "py checks/menus.py overlays",
+   "state": "done",
+   "red_at": "2026-12-14 19:39",
+   "done_at": "2026-12-14 20:11"
   }
  ]
 }

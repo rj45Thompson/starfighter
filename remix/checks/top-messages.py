@@ -22,7 +22,7 @@ def overlaps(boxes):
 for tag, pg in pages(['phone', 'desk'], 'seed=11&bots=1'):
     pg.evaluate(SCENE); drawn(pg)
     b = pg.evaluate(BOXES); kinds = {x['kind'] for x in b}
-    ok({'clock', 'alert', 'help', 'card'} <= kinds, f'{tag}: clock, two warnings, how-to and cards are up ({sorted(kinds)})')
+    ok({'clock', 'alert', 'card'} <= kinds and 'help' not in kinds, f'{tag}: clock, two warnings and cards are up, the how-to is away ({sorted(kinds)})')
     ok(not overlaps(b), f'{tag}: none lies on another {overlaps(b)}')
     pg.evaluate("(()=>{const {me,S}=game; for(const k of S.STATS) me.stat[k]=2})()"); drawn(pg)
     b = pg.evaluate(BOXES)

@@ -13,7 +13,11 @@ def ok(c, m):
 def done(): sys.exit(1 if bad else 0)
 # two frames: what was just changed has been stepped and drawn, however slow the machine (a fixed wait is a guess)
 def drawn(pg): pg.evaluate('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
-def pages(tags, query='seed=11&bots=0'):
+# press PLAY on the start screen, where there is one
+def play(pg):
+    if pg.query_selector('#play') and pg.is_visible('#play'): pg.click('#play'); drawn(pg)
+_play = play
+def pages(tags, query='seed=11&bots=0', play=True):
     srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(H, directory=ROOT)); srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     with sync_playwright() as p:
@@ -21,6 +25,7 @@ def pages(tags, query='seed=11&bots=0'):
         for tag in tags:
             pg = b.new_page(**SIZES[tag]); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html?{query}'); pg.wait_for_function('window.game', timeout=60000); pg.wait_for_timeout(500); drawn(pg)
+            if play: _play(pg)
             yield tag, pg
             ok(not errs, f'{tag}: no page errors {errs[:2]}'); pg.close()
         b.close()

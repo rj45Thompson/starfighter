@@ -1,5 +1,5 @@
 # the real page draws with the sprites, leaves room for the longer hulls, and falls back to plain shapes without them
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done, play
 # record every canvas call of one frame, in view units (the frame's own transform undone)
 SPY = """(()=>{const P=CanvasRenderingContext2D.prototype; if(window.spy) return; window.spy=[];
  const main=document.getElementById('c');
@@ -44,7 +44,7 @@ for tag, pg in pages(['phone', 'desk']):
     ok(any(c['n'] == 'arc' and abs(c['r'] - (r * 1.75 + 4)) < .1 for c in calls), f'{tag}: the shield ring goes round the hull')
 # without the pictures the game still draws, in its old shapes
 for tag, pg in pages(['desk']):
-    pg.route('**/art/**', lambda route: route.abort()); pg.reload(); pg.wait_for_timeout(500)
+    pg.route('**/art/**', lambda route: route.abort()); pg.reload(); pg.wait_for_timeout(500); play(pg)
     pg.keyboard.press('p'); pg.evaluate(SPY); size, calls = frame(pg, 200, 200, 200)
     ok(any(c['n'] == 'fill' and c['style'] == '#4a3d33' for c in calls), 'no pictures: rocks are still drawn as shapes')
     ok(sum(c['n'] == 'fill' and c['style'] == '#2bb6d6' for c in calls) >= 1, 'no pictures: ships are still drawn as shapes')
