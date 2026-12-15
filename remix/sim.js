@@ -414,7 +414,7 @@ function stepMatch(w, dt) {
   const held = {};
   for (const p of w.worlds) if (p.owner && !p.home) held[p.owner] = (held[p.owner] || 0) + 1;
   const any = {}; for (const p of w.worlds) if (p.owner) any[p.owner] = 1;
-  const top = Object.keys(held).find((id) => held[id] >= MOST), before = [w.lead?.id, w.alone?.id];
+  const top = held[w.lead?.id] >= MOST ? w.lead.id : Object.keys(held).find((id) => held[id] >= MOST), before = [w.lead?.id, w.alone?.id];
   w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : HOLD * (w.gentle && w.ships.find((s) => s.id === top)?.bot ? GENTLE_HOLD : 1)) - dt} : null;
   const ids = Object.keys(any), rivals = w.ships.filter((s) => s.founded).length > 1;
   w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : LAST) - dt} : null;

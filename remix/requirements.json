@@ -925,6 +925,14 @@
    "state": "done",
    "red_at": "2026-12-15 15:44",
    "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "lead-steady",
+   "title": "a second captain at four worlds does not reset the leader's countdown",
+   "check": "node checks/lead-steady.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
   }
  ]
 }
