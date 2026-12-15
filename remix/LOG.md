@@ -85,3 +85,4 @@
 - menu-overlays: pause and end screens in the same style; the end shows the seven worlds and who holds them. red then green.
 - older checks moved to the new screens: how-to on the start screen (howto-time, howto-clear, how-to-win, top-messages, touch-laptop), uppercase title (winner-left), and online-smooth now measures turn per 60th of a second (it failed on a dropped frame under load; still fails without the smoothing).
 - menu fixes at 740x360: an arrow name ran into FIRE and the wreck note clipped the SOUND button; both were added to the checks, red then green.
+- merge remix-net: Durable Object arena (server/), page takes its address; one conflict in index.html resolved; server/test.mjs passes.

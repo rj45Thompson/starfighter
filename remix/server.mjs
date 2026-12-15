@@ -4,24 +4,12 @@ import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
-import {newWorld, addShip, addBot, place, step, DT} from './sim.js';
+import {createArena, MAX_PLAYERS} from './server/arena.js';
 import {FILES as PICTURES, SCALE} from './art.js';
 
 const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript']};
 for (const set of Object.keys(SCALE)) for (const name of PICTURES) FILES[`/art/${set}/${name}.webp`] = [`art/${set}/${name}.webp`, 'image/webp'];
-const MAX_PLAYERS = 12, REMATCH = 15;
-const ORDERS = ['spend', 'evolve', 'build', 'research'];
 
-// only these controls, only in these shapes
-function clean(m) {
-  const out = {};
-  if (!m || typeof m !== 'object') return out;
-  if (Number.isFinite(m.turn)) out.turn = Math.max(-1, Math.min(1, m.turn));
-  if (Number.isFinite(m.aim)) out.aim = m.aim;
-  for (const k of ['thrust', 'fire', 'rally']) out[k] = m[k] ? 1 : 0;
-  for (const k of ['spend', 'evolve', 'build', 'research']) if (typeof m[k] === 'string' && m[k].length < 20) out[k] = m[k];
-  return out;
-}
 // the little of RFC 6455 a text game needs
 function frame(text) {
   const data = Buffer.from(text), n = data.length;
@@ -47,11 +35,7 @@ function reader(socket, onText) {
 }
 
 export function serve({port = 8787, host = '127.0.0.1', bots = 3, seed = Date.now() % 100000} = {}) {
-  let w, count = 0, events = [], over = 0;
-  const players = new Map(); // socket -> {id, name, input}
-  const enter = (p) => { const s = addShip(w, p.id); s.name = p.name; place(w, s); };
-  const deal = () => { w = newWorld(seed++); for (let i = 0; i < bots; i++) addBot(w); for (const p of players.values()) enter(p); over = 0; };
-  deal();
+  const arena = createArena({bots, seed});
   const server = createServer((req, res) => {
     const f = FILES[req.url.split('?')[0]];
     if (!f) { res.writeHead(404); return res.end('not found'); }
@@ -60,45 +44,18 @@ export function serve({port = 8787, host = '127.0.0.1', bots = 3, seed = Date.no
   const sockets = new Set();
   server.on('upgrade', (req, socket) => {
     const key = req.headers['sec-websocket-key'];
-    if (req.url !== '/play' || !key || players.size >= MAX_PLAYERS) return socket.destroy();
+    if (req.url !== '/play' || !key || arena.size() >= MAX_PLAYERS) return socket.destroy();
     socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
-    const p = {id: 'p' + ++count, name: 'Captain ' + count, input: {}};
-    players.set(socket, p); sockets.add(socket); enter(p);
-    socket.write(frame(JSON.stringify({id: p.id})));
-    reader(socket, (text) => {
-      try {
-        const next = clean(JSON.parse(text));
-        if (!p.used) for (const k of ORDERS) next[k] ??= p.input[k]; // a tap is not lost when two messages arrive between steps
-        p.input = next; p.used = false;
-      } catch { /* not ours */ }
-    });
-    const leave = () => {
-      if (!players.delete(socket)) return;
-      sockets.delete(socket);
-      w.ships = w.ships.filter((s) => s.id !== p.id);
-      for (const q of w.worlds) { if (q.owner === p.id) { q.owner = null; q.pop = 0; q.levels = {}; q.stock = 0; } delete q.claim[p.id]; }
-    };
+    const player = arena.join((text) => { if (socket.writableLength < 1 << 20) socket.write(frame(text)); }); // a slow line skips pictures
+    sockets.add(socket);
+    reader(socket, player.message);
+    const leave = () => { sockets.delete(socket); player.leave(); };
     socket.on('close', leave); socket.on('error', leave);
   });
-  let last = performance.now(), acc = 0, ticks = 0;
-  const timer = setInterval(() => {
-    const now = performance.now(); acc = Math.min(.25, acc + (now - last) / 1000); last = now;
-    while (acc >= DT) {
-      acc -= DT;
-      const inputs = {}; for (const p of players.values()) inputs[p.id] = p.input;
-      step(w, inputs); events.push(...w.events);
-      // orders act once; a held upgrade key stays in the input, and sim.js spends one point per press of it
-      for (const p of players.values()) { p.used = true; delete p.input.evolve; delete p.input.build; delete p.input.research; }
-      if (w.winner && (over += DT) > REMATCH) deal();
-      if (++ticks % 3 === 0 && players.size) {
-        const msg = frame(JSON.stringify({w: {...w, events}})); events = [];
-        for (const s of sockets) if (s.writableLength < 1 << 20) s.write(msg); // a slow line skips pictures
-      }
-    }
-  }, 1000 / 60);
+  const timer = setInterval(() => arena.tick(performance.now() / 1000), 1000 / 60);
   return new Promise((res) => server.listen(port, host, () => res({
     port: server.address().port,
-    world: () => w, // for the checks
+    world: arena.world, // for the checks
     close: () => new Promise((done) => { clearInterval(timer); for (const s of sockets) s.destroy(); server.close(done); server.closeAllConnections(); }),
   })));
 }

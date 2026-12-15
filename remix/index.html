@@ -439,9 +439,14 @@ $('play').addEventListener('click', begin);
 if (!started) $('play').focus();
 const again = () => { sessionStorage.emberGo = '1'; location.reload(); };
 // ?online=1: the server steps the world; this page sends its controls and draws what comes back
+// ?online=1: the server steps the world; this page sends its controls and draws what comes back (&room=CODE: a private arena)
+// The published page needs the deployed server/worker.js here, e.g. wss://ember-reach-arena.<account>.workers.dev
+const ARENA = '';
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const arenaUrl = () => ((LOCAL ? q.get('server') : ARENA) || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`) + '/play' + (q.has('room') ? '?room=' + encodeURIComponent(q.get('room').toUpperCase()) : '');
 let net = null;
 if (q.has('online')) {
-  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/play`); let id = null;
+  const ws = new WebSocket(arenaUrl()); let id = null;
   net = {ws, joined: false};
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
