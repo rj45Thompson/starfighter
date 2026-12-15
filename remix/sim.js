@@ -329,7 +329,7 @@ function stepDrones(w, dt) {
   });
 }
 // two ways to win: keep most of the worlds for HOLD seconds, or be the only captain with any for LAST seconds
-export const MOST = 4, HOLD = 120, LAST = 60;
+export const MOST = 4, HOLD = 120, LAST = 60, LIMIT = 20 * 60;
 function stepMatch(w, dt) {
   const held = {};
   for (const p of w.worlds) if (p.owner) held[p.owner] = (held[p.owner] || 0) + 1;
@@ -340,6 +340,10 @@ function stepMatch(w, dt) {
   for (const c of [w.lead, w.alone]) if (c && !before.includes(c.id)) say(w, 'countdown', {x: 0, y: 0}, c.id);
   if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }
   else if (w.alone && w.alone.left <= 1e-6) { w.winner = w.alone.id; w.why = 'last'; }
+  else if (w.t >= LIMIT && w.ships.length) { // time: most worlds, then most wrecks, then most gems carried
+    const rank = (s) => (held[s.id] || 0) * 1e8 + s.kills * 1e4 + s.bar + s.points * hold(s);
+    w.winner = w.ships.filter((s) => !s.out).sort((a, b) => rank(b) - rank(a))[0]?.id || w.ships[0].id; w.why = 'time';
+  }
   if (w.winner) { w.winnerName = w.ships.find((s) => s.id === w.winner)?.name || null; say(w, 'win', {x: 0, y: 0}, w.winner); }
 }
 function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
