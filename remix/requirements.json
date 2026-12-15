@@ -587,7 +587,9 @@
    "id": "energy-dry",
    "title": "When there is not enough energy for a volley, FIRE and the energy bar say so",
    "check": "py checks/energy-dry.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 19:01",
+   "done_at": "2026-12-14 19:02"
   }
  ]
 }

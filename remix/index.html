@@ -9,6 +9,7 @@ canvas{display:block}
 #knob{width:46px;height:46px;background:rgba(160,190,255,.55)}
 #fire{position:fixed;right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;border:2px solid #ff9d5c;background:rgba(200,80,30,.35);color:#ffd9bd;font:800 16px system-ui,sans-serif;touch-action:none}
 #fire.on{background:rgba(255,130,60,.75)}
+#fire.dry{opacity:.4}#energy.dry{border-color:#ff6a4a}
 body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:none}
 #help{position:fixed;left:50%;top:30px;transform:translateX(-50%);z-index:1;width:min(460px,56vw);text-align:center;font-size:12px;line-height:1.45;background:rgba(12,16,36,.85);border:1px solid #333c66;border-radius:8px;padding:6px 10px;pointer-events:none;transition:opacity 1s}
 #colonies{position:fixed;left:8px;top:26px;width:165px;display:flex;flex-direction:column;gap:3px}
@@ -253,7 +254,8 @@ function hud() {
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call, `${me.rally ? 'Guard ships: with you' : 'Guard ships: at home'} (${fleet})`); } else call.remove();
   const v = S.stats(me);
-  meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}`);
+  meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}${me.hp > 0 && me.energy < v.cost ? ' \u00b7 LOW' : ''}`);
+  for (const id of ['fire', 'energy']) $(id).classList.toggle('dry', me.hp > 0 && me.energy < v.cost); // not enough for a volley
   const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next : [];
   if ($('tier').dataset.for !== can.join()) {
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
