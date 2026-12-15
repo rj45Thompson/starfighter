@@ -334,7 +334,7 @@ function radar() {
 // an arrow at the screen's edge toward each wanted world that is out of sight, clear of the cards, radar and buttons
 function arrows() {
   const cards = $('colonies').getBoundingClientRect(), cx = vw / 2, cy = vh / 2;
-  const left = Math.max(30, cards.height ? cards.right + 24 : 0) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
+  const left = (cards.height && cards.right + 24 < innerWidth * .42 ? cards.right + 24 : 30) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
   // south: just above the bottom panel, and never closer than 110 px under the ship
   const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, $('hud').getBoundingClientRect().top - 22)) / zoom;
   game.edges = [];

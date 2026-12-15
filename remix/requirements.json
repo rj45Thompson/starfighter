@@ -997,6 +997,21 @@
    "state": "done",
    "red_at": "2026-12-15 17:36",
    "done_at": "2026-12-15 17:37"
+  },
+  {
+   "id": "tall-arrow-side",
+   "title": "upright phone with 4+ cards: off-screen arrows are on the right side of the screen",
+   "check": "python checks/tall-arrow-side.py",
+   "state": "done",
+   "red_at": "2026-12-15 17:39",
+   "done_at": "2026-12-15 17:40"
+  },
+  {
+   "id": "zoom-still",
+   "title": "prefers-reduced-motion: no automatic phone zoom",
+   "check": "python checks/zoom-still.py",
+   "state": "red",
+   "red_at": "2026-12-15 17:39"
   }
  ]
 }
