@@ -66,3 +66,4 @@
 - match-always-ends: at 20 minutes the most worlds win (then wrecks, then gems); the clock warns for the last five, how-to and end card say so. red then green, 24 bot matches all decided, screenshot checked.
 - match-always-ends fix: tech-length looped forever once a match could end at 20 minutes; long measurements now ignore the clock, and the bot-match check still demands a real win.
 - mark-three: second-mark points cost 12 gems (was 22) and third-mark 40 (was 34), so a third ship appears in 7 of 20 bot matches (about 1 in 20 before); a lone miner still needs over 10 minutes to max it. red then green, side checks pass.
+- phone-room-below check: waits for the upgrade button to appear; it failed once on a loaded machine. Full run: 58 of 60 passed there, the other two (this one and wreck-burst) pass alone. The queue is empty again apart from online-host.
