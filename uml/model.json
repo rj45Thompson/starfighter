@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-15T13:29:04",
+ "generated": "2026-12-15T15:29:05",
  "modules": [
   {
    "file": "acquire.js",
@@ -850,6 +850,15 @@
     "convention"
    ],
    "cfgTotal": 30
+  },
+  {
+   "file": "fit.js",
+   "lines": 113,
+   "classes": [],
+   "functions": [],
+   "functionTotal": 0,
+   "cfg": [],
+   "cfgTotal": 0
   },
   {
    "file": "gamemod.js",
