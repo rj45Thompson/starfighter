@@ -3,7 +3,7 @@ import {readFileSync, existsSync} from 'node:fs';
 import {newWorld, addBot, step, CLASSES, DT} from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 const dir = new URL('../', import.meta.url), read = (f) => readFileSync(new URL(f, dir), 'utf8');
-const files = ['index.html', 'sim.js', 'sound.js'].filter((f) => existsSync(new URL(f, dir))), all = files.filter((f) => f !== 'sound.js').map(read).join('\n'); // sound.js names the recorded clips in sound/, credited in CREDITS (own check: sound-recorded)
+const files = ['index.html', 'sim.js', 'sound.js'].filter((f) => existsSync(new URL(f, dir))), all = files.filter((f) => f !== 'sound.js').map(read).join('\n').replace(/ data-home="[^"]*"/, ''); // (the arcade's BACK address on the fit.js tag is ours) sound.js names the recorded clips in sound/, credited in CREDITS (own check: sound-recorded)
 ok(files.includes('sound.js'), 'there are sounds of our own');
 ok(/<title>Broke Astro Miner Simulator<\/title>/.test(read('index.html')), 'the game has its own name in the title');
 const borrowed = all.match(/starblast|master of orion|orion|neuronality|egosoft|star ?fighter|asteroids\.io/gi);

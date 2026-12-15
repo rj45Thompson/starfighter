@@ -27,6 +27,7 @@ near = lambda c, x, y, d=2: abs(c['x'] - x) < d and abs(c['y'] - y) < d
 for tag, pg in pages(['phone', 'desk']):
     ready = pg.evaluate('(async()=>{if(!game.art) return null; await game.art.load(); return game.art.detail})()')
     ok(ready == ('phone' if tag == 'phone' else 'pc'), f'{tag}: the pictures load, {ready} set')
+    pg.evaluate('game.fx.closer = () => 1')  # measured at the plain zoom; the phone's close camera has its own check
     pg.keyboard.press('p'); pg.evaluate(SPY)  # the menu freezes the match; the canvas is still drawn
     (size), calls = frame(pg, -50, -25, -10); vw, vh = size['vw'], size['vh']
     imgs = [c for c in calls if c['n'] == 'drawImage']
