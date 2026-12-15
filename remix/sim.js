@@ -130,7 +130,8 @@ export function step(w, inputs = {}, dt = DT) {
     if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
     s.cool = Math.max(0, (s.cool || 0) - dt);
     if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);
-    s.vx *= 1 - .5 * dt; s.vy *= 1 - .5 * dt; s.x = wrap(s.x + s.vx * dt, W); s.y = wrap(s.y + s.vy * dt, H);
+    const drag = !i.thrust && s.at && (s.bar || s.points) ? 4.5 : .5; // letting go over a world you can pay settles you there
+    s.vx *= 1 - drag * dt; s.vy *= 1 - drag * dt; s.x = wrap(s.x + s.vx * dt, W); s.y = wrap(s.y + s.vy * dt, H);
     ram(w, s, m);
   }
   // shots fly and crack rocks: a big rock becomes two smaller ones, every break drops gems

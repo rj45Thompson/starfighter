@@ -4,7 +4,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
 const scene = () => { const w = newWorld(3), s = addShip(w, 'a'), p = w.worlds[0]; w.rocks = []; w.refill = 1e9; s.bar = 7; s.safe = 1e9; return {w, s, p}; };
 {
   const {w, s, p} = scene(); s.x = p.x - p.r - 30; s.y = p.y; s.a = 0; s.vx = 200; let over = 0;
-  for (let i = 0; i < 2 / DT; i++) { step(w, {a: {}}); if (s.at === p.id) over += DT; }
+  for (let i = 0; i < 2 / DT; i++) { step(w, {a: {thrust: 1}}); if (s.at === p.id) over += DT; } // flying on: letting go would settle there
   ok(over > .3 && over < 1 && s.bar === 7 && !p.claim.a, `flew across in ${over.toFixed(2)} s: ${s.bar} of 7 aboard`);
 }
 {
