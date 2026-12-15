@@ -515,7 +515,9 @@
    "id": "top-messages",
    "title": "Clock, warnings and news never lie on the how-to, the refit buttons, the cards or each other",
    "check": "py checks/top-messages.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 18:45",
+   "done_at": "2026-12-14 18:45"
   },
   {
    "id": "phone-portrait",

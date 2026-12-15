@@ -246,6 +246,16 @@ function hud() {
   }
   // on a phone the upgrade buttons take room only while there is something to pick
   $('stats').style.display = innerHeight < 460 && !me.points ? 'none' : '';
+  stackTop();
+}
+// the right-hand edge of the widest card: on a phone the cards are wider than their column
+const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b.getBoundingClientRect().right));
+// the top of the screen is shared: warnings keep between the cards and the radar, and what is under them moves down
+function stackTop() {
+  const a = $('alert'), cards = cardsRight(), radar = Math.min(120, vh * .24) * zoom + 16;
+  a.style.left = cards ? cards + 6 + 'px' : ''; a.style.right = cards ? radar + 'px' : '';
+  const under = a.textContent ? a.getBoundingClientRect().bottom + 4 : 0;
+  $('help').style.top = under > 30 ? under + 'px' : ''; $('tier').style.top = under > 56 ? under + 'px' : '';
 }
 
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
