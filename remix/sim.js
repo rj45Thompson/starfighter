@@ -4,15 +4,15 @@ export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 45, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
 // ship classes: a gun is [sideways offset, angle, damage share, bolt speed]; one volley costs `cost` energy
 export const CLASSES = {
-  cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, half: 17, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, hold: 10, about: 'one bolt', guns: [[0, 0, 1, 520]],
+  cinder: {name: 'Cinder', tier: 1, hull: 60, r: 12, half: 17, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, hold: BAR, about: 'one bolt', guns: [[0, 0, 1, 520]],
     shape: [[16, 0], [-12, 10], [-6, 0], [-12, -10]]},
-  kite: {name: 'Kite', tier: 2, hull: 95, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: .97, hold: 12, about: 'quick, twin bolts', guns: [[-8, 0, .85, 580], [8, 0, .85, 580]],
+  kite: {name: 'Kite', tier: 2, hull: 95, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: .97, hold: 6, about: 'quick, twin bolts', guns: [[-8, 0, .85, 580], [8, 0, .85, 580]],
     shape: [[20, 0], [2, 5], [-8, 18], [-14, 15], [-8, 3], [-14, 0], [-8, -3], [-14, -15], [-8, -18], [2, -5]]},
-  maul: {name: 'Maul', tier: 2, hull: 135, r: 17, half: 28, pace: .98, cost: 14, next: ['bastion'], regen: 54, drill: 1, hold: 12, about: 'tough, one heavy slug', guns: [[0, 0, 1.8, 430]],
+  maul: {name: 'Maul', tier: 2, hull: 135, r: 17, half: 28, pace: .98, cost: 14, next: ['bastion'], regen: 54, drill: 1, hold: 6, about: 'tough, one heavy slug', guns: [[0, 0, 1.8, 430]],
     shape: [[14, 6], [18, 11], [-2, 14], [-16, 11], [-12, 0], [-16, -11], [-2, -14], [18, -11], [14, -6]]},
-  heron: {name: 'Heron', tier: 3, hull: 150, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 40, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
+  heron: {name: 'Heron', tier: 3, hull: 150, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 44, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
     shape: [[26, 0], [6, 4], [2, 22], [-6, 24], [-6, 6], [-18, 9], [-13, 0], [-18, -9], [-6, -6], [-6, -24], [2, -22], [6, -4]]},
-  bastion: {name: 'Bastion', tier: 3, hull: 175, r: 22, half: 38, pace: .95, cost: 22, next: [], regen: 85, drill: 2.2, hold: 40, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
+  bastion: {name: 'Bastion', tier: 3, hull: 175, r: 22, half: 38, pace: .95, cost: 22, next: [], regen: 85, drill: 2.2, hold: 44, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
     shape: [[20, 8], [20, 16], [-4, 22], [-20, 16], [-24, 0], [-20, -16], [-4, -22], [20, -16], [20, -8], [6, 0]]},
 };
 export const cap = (s) => CLASSES[s.cls].tier + 1;
@@ -392,9 +392,9 @@ export function botInput(w, s) {
   const weak = (s.hp + s.shield) < .6 * (m.hullMax + m.shieldMax);
   const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
   let goal = null, keep = 0, shoot = false, run = false;
-  const trained = STATS.reduce((n, k) => n + s.stat[k], 0) >= 3 + 3 * (+s.id.slice(3) % 3) || CLASSES[s.cls].tier > 1; // some settle early, some arm first
+  const trained = CLASSES[s.cls].tier > 1 || +s.id.slice(3) % 3 === 0; // some settle early, the rest arm first
   // they call on free worlds first, and go against a defended one only when whole and already refitted
-  const dest = trained && s.bar >= 6 ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 300) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id) : null) : null;
+  const dest = trained && (s.bar >= 5 || s.at && s.bar) ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 300) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id) : null) : null;
   if (foe && weak) { goal = foe; run = true; }
   // a captain starts a fight only in good shape and in its hunting spells (every other 20 s), or to defend its world; else it only shoots back
   else if (foe && (s.lastBy === foe.id && s.calm < 3 || (s.hp + s.shield) > .85 * (m.hullMax + m.shieldMax) && (foe.at && w.worlds.some((p) => p.owner === s.id && p.id === foe.at) || Math.floor(w.t / 20 + +s.id.slice(3)) % 2 === 0))) { goal = foe; keep = 190; shoot = true; }

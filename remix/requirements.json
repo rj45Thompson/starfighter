@@ -651,7 +651,9 @@
    "id": "mark-three-often",
    "title": "Mark 3 is reached by a quarter of captains and fewer than one match in five ends on the clock",
    "check": "node checks/pacing.mjs",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:17",
+   "done_at": "2026-12-14 22:26"
   },
   {
    "id": "colony-explained",
