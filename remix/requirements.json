@@ -706,8 +706,9 @@
    "id": "start-buttons",
    "title": "PLAY and PLAY ONLINE same size on the start screen",
    "check": "py checks/start-buttons.py",
-   "state": "red",
-   "red_at": "2026-12-15 00:25"
+   "state": "done",
+   "red_at": "2026-12-15 00:25",
+   "done_at": "2026-12-15 00:27"
   }
  ]
 }
