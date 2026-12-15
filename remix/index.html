@@ -426,7 +426,10 @@ function match() {
     html($('end').querySelector('b'), 'You are out. The landlord wins.');
     html($('end').querySelector('span'), `You lost your last world, then your ship. ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
-  if (w.winner) {
+  if (w.winner && me.late) {
+    html($('end').querySelector('b'), 'You arrived for the credits.');
+    html($('end').querySelector('span'), `${who(w.winner)} won before you got here. You play in the next match. Stretch.`);
+  } else if (w.winner) {
     html($('end').querySelector('b'), w.winner === me.id ? 'You own everything now. You are still broke.' : `${who(w.winner)} wins. You may keep the rock.`);
     html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes. The paperwork is a nightmare.', last: 'The last captain with a world. The rest are renting.', time: 'Twenty minutes of this. Most worlds wins; wrecks break ties.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }

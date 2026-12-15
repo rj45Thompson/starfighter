@@ -949,6 +949,14 @@
    "state": "done",
    "red_at": "2026-12-15 15:44",
    "done_at": "2026-12-15 15:44"
+  },
+  {
+   "id": "arena-late-card",
+   "title": "joining on the end screen is not a loss",
+   "check": "python checks/arena-late-card.py",
+   "state": "done",
+   "red_at": "2026-12-15 15:44",
+   "done_at": "2026-12-15 15:44"
   }
  ]
 }

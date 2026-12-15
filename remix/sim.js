@@ -108,7 +108,7 @@ export function newWorld(seed = 1) {
   w.worlds = dealWorlds(w);
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); catchUp(w, s); claimHome(w, s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); if (w.winner) s.late = true; catchUp(w, s); claimHome(w, s); return s; }
 // every captain starts with a small home world: crystals are carried back to it, and a wreck costs the cargo, not the world
 export const GEM_STOCK = 6, HOME_POP = 2, JOIN_SAFE = 30;
 export const homeOf = (w, s) => w.worlds.find((p) => p.home === s.id && p.owner === s.id) || null;
