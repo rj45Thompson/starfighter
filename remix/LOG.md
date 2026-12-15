@@ -93,3 +93,4 @@
 - colony-explained: the how-to says labs research and shipyards guard, and cards carry a small tap mark; red then green, phone and desktop screenshots checked.
 - online-rematch-clock: the shared arena end screen counts down to the next match; red then green, server/test.mjs passes.
 - settle-to-pay (review finding): letting go over a world you can pay now settles the ship (drag 4.5 instead of 0.5), so a run-up of 150 to 500 px pays instead of overshooting; flyover checks now cross with thrust on. red then green.
+- new-match-calm (review finding): the red hit edge is cleared when the clock goes back (shared arena rematch). red then green.

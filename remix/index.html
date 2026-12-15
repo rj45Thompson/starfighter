@@ -329,6 +329,7 @@ function hud() {
 // being hit shows at the screen's edge: blue while the shield takes it, red when the hull does; a low hull stays red
 let was = {hp: 0, shield: 0, at: -9, peak: 0, colour: ''};
 function danger(v) {
+  if (w.t < was.at) was = {hp: 0, shield: 0, at: -9, peak: 0, colour: ''}; // the clock went back: a new match
   const hull = me.hp < was.hp - .01, soak = me.shield < was.shield - .5, age = w.t - was.at;
   if (hull || soak && !(age < .5 && was.peak === 1)) Object.assign(was, {at: w.t, peak: hull ? 1 : .6, colour: hull ? '255,60,40' : '70,170,255'});
   was.hp = me.hp; was.shield = me.shield;
