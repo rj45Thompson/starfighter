@@ -1,0 +1,37 @@
+Ember Reach: sound and music credits
+
+Every sound in sound/ is a recording, not made in the browser. All are CC0 (public domain dedication,
+https://creativecommons.org/publicdomain/zero/1.0/): no credit is required, it is given anyway. Each file was cut, levelled
+(-16 dBFS body, peaks under -1 dBFS) and encoded as Ogg Opus (mono 48 kbps effects, stereo music) in the Tidewall project's sound build
+(see tidewall/ASSETS.md there); this game copies the finished files and plays them at a slightly random pitch.
+
+file | used for | source clip | author | licence | source
+shotTick-1.ogg | your shot | impactMetal_light_000 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+shotTick-2.ogg | your shot | impactMetal_light_002 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+menuPick.ogg | a stat point | confirmation_003 (Interface Sounds) | Kenney | CC0 | https://kenney.nl
+itemBought.ogg | a gem picked up | handleCoins (RPG Audio) | Kenney | CC0 | https://kenney.nl
+trapPlaced.ogg | gems paid | metalClick (RPG Audio) | Kenney | CC0 | https://kenney.nl
+countThump.ogg | countdown | impactSoft_heavy_003 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+wallsPlaced-1.ogg | a build finished | impactMining_004 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+wallsPlaced-2.ogg | a build finished | impactMining_000 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+wallBroken-1.ogg | a rock splits | impactPlate_heavy_001 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+wallBroken-2.ogg | a rock splits | impactPlate_heavy_003 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+metalPlaced.ogg | a rival claims a world | impactMetal_heavy_004 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+ceaseFire.ogg | you claim a world | impactBell_heavy_001 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+stunned.ogg | you lose a world | impactPunch_heavy_002 (Impact Sounds) | Kenney | CC0 | https://kenney.nl
+ringClosed.ogg | a tech learned | jingles_NES12 (Music Jingles) | Kenney | CC0 | https://kenney.nl
+gameOver.ogg | a rival wins | jingles_SAX07 (Music Jingles) | Kenney | CC0 | https://kenney.nl
+hitShip.ogg | you are hit | cannon_hit_ship_short | thimras | CC0 | https://opengameart.org/content/battle-at-sea
+hitWall.ogg | you are hit | cannon_hit_wall_1 | thimras | CC0 | https://opengameart.org/content/battle-at-sea
+cannonShip.ogg | a threat nearby | cannon_02 | rubberduck | CC0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
+bombBlast-1.ogg | a wreck | bang_09 | rubberduck | CC0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
+bombBlast-2.ogg | a pop | bang_07 | rubberduck | CC0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
+bombBlast-3.ogg | a pop | bang_01 | rubberduck | CC0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
+bigBombBlast.ogg | a wreck | bang_03 | rubberduck | CC0 | https://opengameart.org/content/25-cc0-bang-firework-sfx
+winJingle.ogg | you win | jingles_HIT15 (Music Jingles) | Kenney | CC0 | https://kenney.nl
+musicBattle.ogg | the music bed, a 16 s loop | Fast fight (looped) | xcvg | CC0 | https://opengameart.org/content/fast-fight-battle-music-looped
+
+Licences were read from each pack's own License.txt and from each OpenGameArt page (by the Tidewall build, 2026-11-09).
+
+Every .ogg also has a same-named .mp3 in sound/: the same clip, same licence and author, re-encoded (MP3, 40 kbps mono / 56 kbps stereo music) by tools/make-fallback.py
+for browsers that cannot play Ogg Opus (Safari before 18.4). The game plays one or the other, never both.

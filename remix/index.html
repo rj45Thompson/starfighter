@@ -48,6 +48,8 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #note{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none}
 #note .pill{border-radius:16px;padding:10px 20px;font-size:20px;font-weight:900;color:#ffb199;border-color:#c4563c}
 #note small{display:block;font-size:14px;font-weight:600;color:var(--ink)}
+#start .big{min-width:260px}.credit{margin:0;font-size:14px;opacity:.6}.credit a{color:inherit}#go{display:flex;flex-direction:column;align-items:center;gap:8px}
+body.wait #hud{visibility:hidden}#note #solo{pointer-events:auto;margin-top:8px;min-height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:900;background:var(--panel);border:1px solid var(--line)}
 #colonies{position:fixed;left:8px;top:28px;width:214px;display:grid;grid-template-columns:100%;gap:3px}
 #colonies button{display:flex;align-items:center;gap:6px;text-align:left;padding:3px 7px 3px 4px;border-radius:10px;font-size:14px;font-weight:800;line-height:16px;min-height:40px;box-sizing:border-box;min-width:0}
 #colonies button img{width:30px;height:30px;flex:none}
@@ -84,17 +86,20 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #bar b .gem{display:inline-block;width:16px;height:16px;margin-right:4px;vertical-align:-3px;background-size:1200% 100%}
 /* computers: the cards carry their detail lines; a big monitor gets larger words */
 @media (min-height:461px) and (max-height:899px){#colonies:has(button:nth-child(6)) .more{display:none!important}}
-@media (min-height:560px) and (min-width:900px){#start,#menu{gap:14px}#start .title{font-size:58px}#menu .title{font-size:34px}.sub{font-size:19px}.how{width:min(1020px,100%);gap:12px}#menu .box{width:min(1060px,100%);gap:14px}.how>section{padding:14px 16px}.how header{font-size:22px}.how header img,.how header .art{width:44px;height:44px}.how p{font-size:17px}#play{min-width:240px;min-height:58px;font-size:24px}#end b{font-size:44px}#holds figure{width:84px}#holds img{width:58px;height:58px}#end span{font-size:18px}}
+@media (min-height:560px) and (min-width:900px){#start,#menu{gap:14px}#start .title{font-size:58px}#menu .title{font-size:34px}.sub{font-size:19px}.how{width:min(1020px,100%);gap:12px}#menu .box{width:min(1060px,100%);gap:14px}.how>section{padding:14px 16px}.how header{font-size:22px}.how header img,.how header .art{width:44px;height:44px}.how p{font-size:17px}#play,#online{min-width:260px;min-height:58px;font-size:24px}#end b{font-size:44px}#holds figure{width:84px}#holds img{width:58px;height:58px}#end span{font-size:18px}}
 @media (min-height:900px) and (min-width:1500px){body,#colonies button,#stats button,#stats button small,.meter b,#tier button,#tier small,#mute,#pause{font-size:16px}#tag,#alert,#clock{font-size:18px}#hud{width:600px}#colonies{width:260px}.meter{height:22px}.meter b{line-height:22px}#bar{height:20px}#bar b{line-height:20px}#barrow{height:26px}#pause{top:calc(min(120px, 24vh) + 62px)}}
 /* a phone on its side */
+@media (max-height:380px){.sub{display:none}#go{flex-direction:row;gap:12px}#start .big{min-width:200px;min-height:44px}}
+@media (max-height:340px){#start .how .foot,#start .how .keys{font-size:11px;line-height:1.25;margin:0}#start .how>section p{font-size:12px}}
 @media (max-height:460px){#tag{display:none}#colonies{top:6px;width:178px;gap:2px}#colonies button.wide{padding-top:3px;padding-bottom:3px}#colonies .more,#colonies i{display:none!important}
  #colonies{top:4px}#colonies button{padding:0 4px 0 3px;gap:4px;line-height:15px}#colonies button img{width:26px;height:26px}
  #colonies:has(button:nth-child(5)){grid-template-columns:140px 140px;width:283px}#colonies:has(button:nth-child(5)) button.wide{grid-column:1/-1}
  #start,#menu,#end{gap:6px;padding:6px}#start .title{font-size:30px}.sub{font-size:14px}#menu .title{font-size:24px}
- .how{gap:6px}.how>section{padding:6px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
+ .how{gap:6px}.how>section{padding:4px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
 @media (max-width:500px){#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:144px}#colonies{top:196px}
+ #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">EMBER REACH</div>
@@ -103,7 +108,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
-<div id="start"><div class="sky"></div><h1 class="title">Ember Reach</h1><p class="sub">Mine. Claim. Rule the seven worlds.</p><div id="help" class="how"></div><button id="play" class="big">Play</button></div>
+<div id="start"><div class="sky"></div><h1 class="title">Ember Reach</h1><p class="sub">Mine. Claim. Rule the seven worlds.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="/CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
@@ -231,8 +236,11 @@ function drawWorld(p) {
   if (lead) ring(x, y, p.r + 12, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
   if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points)) ring(x, y, p.r + 3, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3); // stay to pay
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
-  g.fillText(p.name, x, y + p.r + 24);
-  g.fillText(S.worldNote(p, me.id), x, y + p.r + 24 + Math.max(14, 15 / zoom));
+  // under the world, unless that is under a thumb control: then above it
+  const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150), ly = hidden ? y - p.r - 12 - line : under;
+  const note = S.worldNote(p, me.id), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
+  g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line);
+  (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom};
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
@@ -290,11 +298,11 @@ function match() {
   html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s` : '');
   if (me.out && !w.winner) {
     html($('end').querySelector('b'), 'You are out');
-    html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
+    html($('end').querySelector('span'), `Your ship was destroyed while you held no world. ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
   if (w.winner) {
     html($('end').querySelector('b'), w.winner === me.id ? 'The Reach is yours' : `${who(w.winner)} takes the Reach`);
-    html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks.'}[w.why]} ${mmss(w.t)} played, ${me.kills} wreck${me.kills === 1 ? '' : 's'} to your name.`);
+    html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes.', last: 'The last captain with a world.', time: 'Twenty minutes are up: most worlds, then most wrecks.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
 }
 let match0 = null; // a new match starts with no old message
@@ -302,7 +310,7 @@ function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Each upgrade you had two of keeps one level.</small></span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. ${S.CLASSES[me.cls].tier > 1 ? 'Each upgrade you had two of keeps one level.' : 'Your upgrades stay.'}</small></span>` : w.t < 6 && !me.bot ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts.'} Shoot rocks, scoop the gems.</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
@@ -350,11 +358,12 @@ function stackTop() {
 // the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
-const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop the green gems. A full bar is one upgrade point.</p></section>
-<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Tap its card to build: labs research, shipyards guard.</p></section>
+const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop gems. A full bar: one upgrade point.</p></section>
+<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Labs research, shipyards guard.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
-<p class="foot">Lose every world, then your ship, and you're out. At 20 minutes most worlds wins.</p>
-<p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts. Keys 1-6 upgrade, B builds, T research, G guards, P pauses.'} MENU shows this again.</p>`;
+<p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with no world; captains hunt you.</p>
+<p class="foot">Cinder 1: your ship, its mark. A wreck spills cargo; a Cinder keeps upgrades, bigger ships half. No world and no ship: you're out.</p>
+<p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts.'} MENU shows this again.</p>`;
 function useTouch(on) {
   if (on === touch) return;
   touch = on; document.body.classList.toggle('touch', on);
@@ -442,7 +451,7 @@ $('start').style.display = started ? 'none' : '';
 function begin() { if (started) return; started = true; mouse = null; audio.wake(); $('start').style.display = 'none'; }
 $('play').addEventListener('click', begin);
 // PLAY ONLINE: the same page in the shared arena
-if (!q.has('online')) { const b = $('play').cloneNode(); b.id = 'online'; b.textContent = 'PLAY ONLINE'; b.style.marginLeft = '10px'; b.addEventListener('click', () => { location.search = '?online=1'; }); $('play').after(b); }
+if (!q.has('online')) { const b = $('play').cloneNode(); b.id = 'online'; b.textContent = 'PLAY ONLINE'; b.addEventListener('click', () => { location.search = '?online=1'; }); $('play').after(b); }
 if (!started) $('play').focus();
 const again = () => { sessionStorage.emberGo = '1'; location.reload(); };
 // ?online=1: the server steps the world; this page sends its controls and draws what comes back
@@ -452,15 +461,17 @@ const ARENA = 'wss://ember-reach-arena.tami-play.workers.dev';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const arenaUrl = () => ((LOCAL ? q.get('server') : ARENA) || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`) + '/play' + (q.has('room') ? '?room=' + encodeURIComponent(q.get('room').toUpperCase()) : '');
 let net = null;
+if (q.has('online')) document.body.classList.add('wait');
+$('note').addEventListener('click', (e) => { if (e.target.id === 'solo') location.search = ''; });
 if (q.has('online')) {
   const ws = new WebSocket(arenaUrl()); let id = null;
   net = {ws, joined: false};
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.id) id = m.id;
-    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; net.joined = true; net.ahead = 0; sounds(); } }
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) net.hint = performance.now() + 7000; net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
-  ws.onclose = () => { net.lost = true; };
+  ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
   setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
 }
 // the server sends the world 20 times a second; between messages everything is carried on the way it was going
@@ -478,7 +489,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost) html($('note'), '<span class="pill">Connection lost<small>Reload to try again.</small></span>'); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer.</small><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Joining the arena...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots. Gems pay for worlds.</span>'); return; }
   requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();

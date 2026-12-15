@@ -252,8 +252,7 @@
    "id": "online-host",
    "title": "Put the shared arena on a public address",
    "check": "",
-   "state": "blocked",
-   "why": "Public hosting is a deploy: needs RJ's OK and a host that runs Node (server.mjs binds 127.0.0.1 unless HOST is set)"
+   "state": "done"
   },
   {
    "id": "knockout-end",
@@ -694,6 +693,110 @@
    "state": "done",
    "red_at": "2026-12-14 23:32",
    "done_at": "2026-12-14 23:45"
+  },
+  {
+   "id": "online-join",
+   "title": "Online newcomer: Joining pill while connecting, controls hint once in, solo button when the connection dies",
+   "check": "py checks/online-join.py",
+   "state": "done",
+   "red_at": "2026-12-15 00:09",
+   "done_at": "2026-12-15 00:11"
+  },
+  {
+   "id": "start-buttons",
+   "title": "PLAY and PLAY ONLINE same size on the start screen",
+   "check": "py checks/start-buttons.py",
+   "state": "done",
+   "red_at": "2026-12-15 00:25",
+   "done_at": "2026-12-15 00:27"
+  },
+  {
+   "id": "end-tally",
+   "title": "end card tells wrecks made from wrecks suffered",
+   "check": "python3 checks/end-tally.py",
+   "state": "done",
+   "red_at": "2026-12-15 01:17",
+   "done_at": "2026-12-15 01:17"
+  },
+  {
+   "id": "label-clear",
+   "title": "world names stay clear of thumb controls on phone",
+   "check": "python3 checks/label-clear.py",
+   "state": "done",
+   "red_at": "2026-12-15 01:21",
+   "done_at": "2026-12-15 01:22"
+  },
+  {
+   "id": "new-player-wrecks",
+   "title": "A new player (slow, shaky) is wrecked about once a minute: a first-mark wreck keeps its upgrades and captains leave a just-wrecked ship alone for a while",
+   "check": "node checks/novice-wrecks.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 02:25",
+   "done_at": "2026-12-15 02:43"
+  },
+  {
+   "id": "first-minute-explained",
+   "title": "First five minutes (review): the how-to never says what the six upgrades do, that you start with no world, that other captains will hunt you and a wreck keeps little (cargo spills, a Cinder keeps upgrades), or what Cinder 1 / marks mean; add a short line each and a first-wreck message that says what was kept",
+   "check": "python3 checks/first-minute.py",
+   "state": "done",
+   "red_at": "2026-12-15 03:30",
+   "done_at": "2026-12-15 03:30"
+  },
+  {
+   "id": "world-name-under-stick",
+   "title": "First five minutes (review, phone): the nearest world's name and price starts under the left thumb stick on spawn at seed 4 and the ship spawns touching a rock; keep the label clear and spawn clear of rocks",
+   "check": "python3 checks/spawn-clear.py",
+   "state": "done",
+   "red_at": "2026-12-15 03:30",
+   "done_at": "2026-12-15 03:30"
+  },
+  {
+   "id": "start-small-phones",
+   "title": "Start screen (bots off) fits at 740x360, 667x375, 568x320",
+   "check": "py checks/start-small.py",
+   "state": "done",
+   "red_at": "2026-12-15 04:37",
+   "done_at": "2026-12-15 04:37"
+  },
+  {
+   "id": "sound-levels",
+   "title": "Sounds: master gain + limiter, fade-in, no clipping when many play at once",
+   "check": "node checks/sound-levels.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 04:39",
+   "done_at": "2026-12-15 04:51"
+  },
+  {
+   "id": "settler-varies",
+   "title": "The early-settling captain varies per match, not always bot 3",
+   "check": "node checks/settler-varies.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 04:51",
+   "done_at": "2026-12-15 04:52"
+  },
+  {
+   "id": "sound-recorded",
+   "title": "Every sound is a CC0 recording (no oscillators), credited, light, off until the first tap, music follows the toggle",
+   "check": "node checks/sound-recorded.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 05:20",
+   "done_at": "2026-12-15 05:35"
+  },
+  {
+   "id": "sound-fallback",
+   "title": "Older Safari (no Ogg Opus before 18.4) still hears everything: every clip has an MP3 copy that decodes, chosen by canPlayType with a decode try-catch, a failed decode never throws or blocks, within the size budget",
+   "check": "node checks/sound-fallback.mjs && py checks/sound-fallback.py",
+   "state": "done",
+   "red_at": "2026-12-15 06:39",
+   "done_at": "2026-12-15 06:40"
+  },
+  {
+   "id": "sound-mapping",
+   "title": "Loosest sound mappings tidied from CC0 clips already on hand: shot is not a UI blip, win is a short jingle, countdown is a thump",
+   "check": "node checks/sound-recorded.mjs && node checks/sound-fallback.mjs && py checks/sound-mapping.py",
+   "state": "done",
+   "red_at": "2026-12-15 06:45",
+   "done_at": "2026-12-15 06:47"
   }
  ]
 }

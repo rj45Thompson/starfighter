@@ -104,7 +104,12 @@ export function newWorld(seed = 1) {
   w.worlds = dealWorlds(w);
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); w.ships.push(s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); return s; }
+// the first ship starts in the middle, moved aside (no dice) when a rock is on it or about to be
+function clearSpawn(w, s) {
+  const gap = (x, y) => Math.min(1e9, ...w.rocks.map((o) => dist({x, y}, o) - o.r));
+  for (let r = 0; r <= 400; r += 40) for (let k = 0; k < (r ? 12 : 1); k++) { const x = W / 2 + r * Math.cos(k * .5236), y = H / 2 + r * Math.sin(k * .5236); if (gap(x, y) > 70) { s.x = x; s.y = y; return; } }
+}
 export function step(w, inputs = {}, dt = DT) {
   w.events = [];
   if (w.winner) return;
@@ -179,7 +184,7 @@ function wreck(w, s, dt) {
   if (!s.down) {
     const n = Math.min(40, Math.ceil((s.bar + s.points * hold(s)) / 2) + 4 * CLASSES[s.cls].tier);
     for (let k = 0; k < n; k++) dropGem(w, s.x, s.y, (rnd(w) - .5) * 160, (rnd(w) - .5) * 160);
-    say(w, 'wreck', s, s.id, CLASSES[s.cls].r); s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.vx = s.vy = 0;
+    say(w, 'wreck', s, s.id, CLASSES[s.cls].r); s.bar = 0; s.points = 0; s.deaths++; s.down = DOWN; s.wrecked = w.t; s.vx = s.vy = 0;
     const by = w.ships.find((q) => q.id === s.lastBy); if (by) by.kills++;
     return;
   }
@@ -187,7 +192,7 @@ function wreck(w, s, dt) {
   if (s.out) return;
   s.down -= dt;
   if (s.down > 0) return;
-  s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = Math.min(1, Math.floor(s.stat[k] / 2)); refill(s); s.calm = 9; s.safe = 3;
+  const tier = CLASSES[s.cls].tier; s.down = 0; s.lastBy = null; s.cls = 'cinder'; for (const k of STATS) s.stat[k] = tier > 1 ? Math.min(1, Math.floor(s.stat[k] / 2)) : s.stat[k]; refill(s); s.calm = 9; s.safe = 3; // a first-mark ship has nothing to lose but its points: its upgrades stay
   place(w, s);
 }
 // what the wrecked captain is told
@@ -374,7 +379,7 @@ function collect(w, s) { say(w, 'gem', s, s.id); if (++s.bar >= hold(s)) { s.bar
 
 // computer captains: they see the same world and press the same controls, nothing more
 const NAMES = ['Vesk', 'Orla', 'Tamsin', 'Brannoc', 'Iyo', 'Sefa', 'Quill', 'Maro'];
-export const PEACE = 30;
+export const PEACE = 30, MERCY = 32; // captains leave a ship alone for 32 s after it was wrecked, unless it fires on them first
 export function addBot(w) {
   const n = w.ships.filter((s) => s.bot).length, s = addShip(w, 'bot' + (n + 1));
   s.bot = true; s.name = 'BOT ' + NAMES[n % NAMES.length]; place(w, s); s.a = rnd(w) * 6.283;
@@ -382,6 +387,8 @@ export function addBot(w) {
 }
 const nearest = (list, from, max, fit = () => true) => { let best = null, d = max; for (const o of list) if (fit(o)) { const k = dist(from, o); if (k < d) { d = k; best = o; } } return best; };
 const wish = (p) => !p.levels.battery ? 'battery' : !p.levels.yard ? 'yard' : !p.levels.lab ? 'lab' : 'foundry';
+// which captains settle early: about one in three, a different set each match (it was always bot 3)
+export const settler = (w, s) => (+s.id.slice(3) + w.seed * 7 + (w.seed >> 2)) % 3 === 0;
 export function botInput(w, s) {
   const out = {}, m = stats(s), beat = Math.floor(w.t * 10) % 2;
   if (s.points && beat) { const low = STATS.filter((k) => s.stat[k] < cap(s)).sort((a, b) => s.stat[a] - s.stat[b])[0]; if (low) out.spend = low; }
@@ -389,13 +396,13 @@ export function botInput(w, s) {
   // they pick a fight only up close, or with whoever is unloading at one of their worlds; hurt, they break off
   const mine = beat && w.worlds.find((p) => p.owner === s.id && p.build !== wish(p));
   if (mine) out.build = mine.id + ':' + wish(mine);
-  const foe = w.t > PEACE ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
+  const foe = w.t > PEACE ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && !(w.t - (o.wrecked ?? -1e9) < MERCY && s.lastBy !== o.id) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
   const weak = (s.hp + s.shield) < .6 * (m.hullMax + m.shieldMax);
   const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
   let goal = null, keep = 0, shoot = false, run = false;
-  const trained = CLASSES[s.cls].tier > 1 || +s.id.slice(3) % 3 === 0; // some settle early, the rest arm first
+  const trained = CLASSES[s.cls].tier > 1 || settler(w, s); // some settle early, the rest arm first
   // they call on free worlds first, and go against a defended one only when whole and already refitted
-  const dest = trained && (s.bar >= 5 || s.at && s.bar) ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 300) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id) : null) : null;
+  const dest = trained && (s.bar >= 5 || s.at && s.bar) ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 60) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id) : null) : null;
   if (foe && weak) { goal = foe; run = true; }
   // a captain starts a fight only in good shape and in its hunting spells (every other 20 s), or to defend its world; else it only shoots back
   else if (foe && (s.lastBy === foe.id && s.calm < 3 || (s.hp + s.shield) > .85 * (m.hullMax + m.shieldMax) && (foe.at && w.worlds.some((p) => p.owner === s.id && p.id === foe.at) || Math.floor(w.t / 20 + +s.id.slice(3)) % 2 === 0))) { goal = foe; keep = 190; shoot = true; }

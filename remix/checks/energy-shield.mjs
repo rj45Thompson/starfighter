@@ -18,7 +18,7 @@ ok(s.shield === 0 && s.hp === m.hullMax - 15, `what is left over reaches the hul
 run(w, 2); ok(s.shield === 0, 'no shield refill inside the delay');
 run(w, 3); ok(s.shield > 0, `the shield refills after the delay (${s.shield.toFixed(1)})`);
 // an enemy bolt hurts, your own does not
-[w, s] = lone(); const t = addShip(w, 'b'); t.safe = 0; t.x = s.x + 120;
+[w, s] = lone(); const t = addShip(w, 'b'); t.safe = 0; t.x = s.x + 120; t.y = s.y;
 run(w, .6, {a: {fire: 0}}); step(w, {a: {fire: 1}}); run(w, .6);
 ok(t.shield < stats(t).shieldMax && s.shield === stats(s).shieldMax, 'a bolt hurts the other captain, not the shooter');
 // flying into a rock hurts once and bounces you off
