@@ -274,7 +274,8 @@ export function alerts(w, me) {
   for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} is claiming ${p.name} ${n}/${price(p)}`);
   return out;
 }
-// the worlds to go to now: yours that others are paying for, and the nearest one of a rival who is counting down to the win
+// the worlds to go to now: yours that others are paying for, the nearest one of a rival who is counting down to the win,
+// and, while you have gems and no world yet, the free one to take them to (one you have paid into, else the nearest)
 export function wanted(w, me) {
   const out = [];
   for (const p of w.worlds) if (p.owner === me) { const by = Object.keys(p.claim).find((id) => id !== me && p.claim[id] && idle(w, p, id) < QUIET); if (by) out.push({p, by}); }
@@ -283,6 +284,10 @@ export function wanted(w, me) {
     if (!c || c.id === me || !s) continue;
     const p = w.worlds.filter((q) => q.owner === c.id).sort((a, b) => dist(s, a) - dist(s, b))[0];
     if (p && !out.some((q) => q.p === p)) out.push({p, by: c.id});
+  }
+  if (s && (s.bar || s.points) && !w.worlds.some((p) => p.owner === me)) {
+    const p = w.worlds.filter((q) => !q.owner).sort((a, b) => (b.claim[me] || 0) - (a.claim[me] || 0) || dist(s, a) - dist(s, b))[0];
+    if (p && !out.some((q) => q.p === p)) out.push({p, by: me});
   }
   return out;
 }

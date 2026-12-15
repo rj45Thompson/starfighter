@@ -502,6 +502,162 @@
    "state": "done",
    "red_at": "2026-12-14 17:41",
    "done_at": "2026-12-14 17:57"
+  },
+  {
+   "id": "wreck-check-steady",
+   "title": "The wreck-burst check still tells the truth on a slow machine",
+   "check": "py checks/wreck-steady.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:42",
+   "done_at": "2026-12-14 18:44"
+  },
+  {
+   "id": "top-messages",
+   "title": "Clock, warnings and news never lie on the how-to, the refit buttons, the cards or each other",
+   "check": "py checks/top-messages.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:45",
+   "done_at": "2026-12-14 18:45"
+  },
+  {
+   "id": "phone-portrait",
+   "title": "A phone held upright keeps the bottom panel off the stick and FIRE, with whole words",
+   "check": "py checks/phone-portrait.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:46",
+   "done_at": "2026-12-14 18:47"
+  },
+  {
+   "id": "hurt-shows",
+   "title": "Being hit shows on screen, hull hits more than shield, and a low hull keeps warning",
+   "check": "py checks/hurt-shows.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:47",
+   "done_at": "2026-12-14 18:48"
+  },
+  {
+   "id": "first-world-pointer",
+   "title": "Carrying gems with no world yet, an arrow leads to the nearest free world",
+   "check": "py checks/first-world.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:48",
+   "done_at": "2026-12-14 18:50"
+  },
+  {
+   "id": "howto-time",
+   "title": "The how-to stays long enough to be read",
+   "check": "py checks/howto-time.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:50",
+   "done_at": "2026-12-14 18:50"
+  },
+  {
+   "id": "big-screen",
+   "title": "On a large monitor fresh rocks still appear off screen and words stay a readable size",
+   "check": "py checks/big-screen.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:51",
+   "done_at": "2026-12-14 18:53"
+  },
+  {
+   "id": "touch-laptop",
+   "title": "A mouse works on a computer that also has a touch screen",
+   "check": "py checks/touch-laptop.py",
+   "state": "done",
+   "red_at": "2026-12-14 18:56",
+   "done_at": "2026-12-14 18:59"
+  },
+  {
+   "id": "cards-stay",
+   "title": "The research card and guard ship button keep their places when you gain a world",
+   "check": "py checks/cards-stay.py",
+   "state": "done",
+   "red_at": "2026-12-14 19:00",
+   "done_at": "2026-12-14 19:00"
+  },
+  {
+   "id": "arrow-label-clear",
+   "title": "The name under an edge arrow is never hidden behind the panel or buttons",
+   "check": "py checks/arrow-label.py",
+   "state": "done",
+   "red_at": "2026-12-14 19:00",
+   "done_at": "2026-12-14 19:01"
+  },
+  {
+   "id": "energy-dry",
+   "title": "When there is not enough energy for a volley, FIRE and the energy bar say so",
+   "check": "py checks/energy-dry.py",
+   "state": "done",
+   "red_at": "2026-12-14 19:01",
+   "done_at": "2026-12-14 19:02"
+  },
+  {
+   "id": "menu-start",
+   "title": "A start screen: title, three short steps with art, a big PLAY; the match waits for it",
+   "check": "py checks/menus.py start",
+   "state": "done",
+   "red_at": "2026-12-14 19:38",
+   "done_at": "2026-12-14 20:08"
+  },
+  {
+   "id": "menu-hud",
+   "title": "Bars, upgrade, refit and death screens are readable solid panels that never cover the ship",
+   "check": "py checks/menus.py hud",
+   "state": "done",
+   "red_at": "2026-12-14 19:38",
+   "done_at": "2026-12-14 20:09"
+  },
+  {
+   "id": "menu-cards",
+   "title": "World and research cards have portraits, are finger sized and clear of the ship and thumb",
+   "check": "py checks/menus.py cards",
+   "state": "done",
+   "red_at": "2026-12-14 19:38",
+   "done_at": "2026-12-14 20:10"
+  },
+  {
+   "id": "menu-overlays",
+   "title": "Pause and end-of-match screens are clear, solid and show the worlds",
+   "check": "py checks/menus.py overlays",
+   "state": "done",
+   "red_at": "2026-12-14 19:39",
+   "done_at": "2026-12-14 20:11"
+  },
+  {
+   "id": "last-life-warning",
+   "title": "With no world left, a standing warning says the next wreck puts you out",
+   "check": "py checks/last-life.py",
+   "state": "open"
+  },
+  {
+   "id": "flyover-keeps-cargo",
+   "title": "Flying across a world in under a second leaves the cargo aboard",
+   "check": "node checks/flyover-cargo.mjs",
+   "state": "open"
+  },
+  {
+   "id": "claim-lost-told",
+   "title": "When someone else claims a world you were paying for, you are told what you lost",
+   "check": "node checks/claim-lost.mjs",
+   "state": "open"
+  },
+  {
+   "id": "mark-three-often",
+   "title": "Mark 3 is reached by a quarter of captains and fewer than one match in five ends on the clock",
+   "check": "node checks/pacing.mjs",
+   "state": "open"
+  },
+  {
+   "id": "colony-explained",
+   "title": "The how-to on a phone says labs research and shipyards guard, and a card shows it can be tapped",
+   "check": "py checks/colony-explained.py",
+   "state": "open"
+  },
+  {
+   "id": "online-rematch-clock",
+   "title": "The shared arena end screen counts down to the next match",
+   "check": "py checks/online-rematch.py",
+   "state": "open"
   }
  ]
 }

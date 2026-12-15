@@ -67,3 +67,22 @@
 - match-always-ends fix: tech-length looped forever once a match could end at 20 minutes; long measurements now ignore the clock, and the bot-match check still demands a real win.
 - mark-three: second-mark points cost 12 gems (was 22) and third-mark 40 (was 34), so a third ship appears in 7 of 20 bot matches (about 1 in 20 before); a lone miner still needs over 10 minutes to max it. red then green, side checks pass.
 - phone-room-below check: waits for the upgrade button to appear; it failed once on a loaded machine. Full run: 58 of 60 passed there, the other two (this one and wreck-burst) pass alone. The queue is empty again apart from online-host.
+- wreck-check-steady: the check failed on a loaded machine because the bot and guard ship flew off their spots before being destroyed; they are now placed and destroyed in one call, and it waits on game time. Reproduced with 8x slower waits (checks/wreck-steady.py), red then green; still fails with no burst or a lingering one.
+- top-messages: the clock, warnings and news keep between the world cards and the radar, and the how-to and refit buttons move down under them. red then green at both sizes, screenshot checked.
+- phone-portrait: at 390x844 the panel sits above the stick and FIRE with whole words, the view is wider, and clock, warnings, radar and buttons sit in rows. red then green, screenshots checked.
+- hurt-shows: a shield hit flashes blue, a hull hit flashes red and stronger, and a hull under a third keeps a soft red edge. red then green at both sizes, screenshot checked.
+- first-world-pointer: an arrow and radar ring lead to the nearest free world (or the one you have paid into) until you hold one. Also fixes an arrow flying off screen for a world exactly level with the ship. red then green.
+- howto-time: 25 s after the first input instead of 12 (it is some ninety words), and it says MENU shows it again. red then green.
+- big-screen: the view is never wider than 1800 by 1140, so fresh rocks cannot appear on it; desktop words are 11 px or more (13 on a big monitor), and a long card column drops its detail lines. The page checks now wait for the game and for drawn frames instead of a fixed time. red then green, screenshots checked.
+- touch-laptop: such a computer was given the phone controls and its mouse did nothing; the screen controls now come when a finger is used and go when the mouse is. red then green.
+- cards-stay: a new world card was added below the guard ship button, moving it under the finger; it now stays last. red then green.
+- arrow-label-clear: an arrow that would sit under the bottom panel, the cards or the refit buttons steps aside, still pointing the true way. red then green in eight directions, screenshot checked.
+- energy-dry: FIRE dims and the energy bar is marked LOW until a volley can be paid for. red then green at both sizes.
+- space-repauses check: held Space for 120 ms, which failed once in a parallel run; it now holds until a bolt appears, old bolts cleared first. Still fails without the blur.
+- menu-start: a title screen with three short steps, sprite art and a big PLAY replaces the how-to box over the arena; the match waits for it, Play again and Restart skip it. red then green at 740x360, 844x390, 932x430 and desktop, screenshots checked.
+- menu-hud: bars, upgrade, refit (with ship portraits) and wreck note are solid panels with 14 px words and 40 px buttons, none over the ship. red then green.
+- menu-cards: world and research cards have portraits and progress bars, two columns on a phone when there are many, clear of thumb and ship. red then green.
+- menu-overlays: pause and end screens in the same style; the end shows the seven worlds and who holds them. red then green.
+- older checks moved to the new screens: how-to on the start screen (howto-time, howto-clear, how-to-win, top-messages, touch-laptop), uppercase title (winner-left), and online-smooth now measures turn per 60th of a second (it failed on a dropped frame under load; still fails without the smoothing).
+- menu fixes at 740x360: an arrow name ran into FIRE and the wreck note clipped the SOUND button; both were added to the checks, red then green.
+- merge remix-net: Durable Object arena (server/), page takes its address; one conflict in index.html resolved; server/test.mjs passes.

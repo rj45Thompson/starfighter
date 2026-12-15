@@ -27,6 +27,9 @@ export function load(want) {
   return loading;
 }
 
+// where a sprite is, for the screens that show one as a picture
+export const url = (name, set = 'pc') => new URL(`./art/${set}/${name}.webp`, import.meta.url).href;
+
 const TAU = Math.PI * 2;
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const kept = (key, make) => { let c = cache.get(key); if (!c) cache.set(key, c = make()); return c; };
