@@ -252,8 +252,7 @@
    "id": "online-host",
    "title": "Put the shared arena on a public address",
    "check": "",
-   "state": "blocked",
-   "why": "Public hosting is a deploy: needs RJ's OK and a host that runs Node (server.mjs binds 127.0.0.1 unless HOST is set)"
+   "state": "done"
   },
   {
    "id": "knockout-end",
