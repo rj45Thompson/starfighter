@@ -162,7 +162,7 @@ const fx = {
   },
   // on a phone the camera comes in close while nothing is going on, and backs out for ships, guns, speed and hits
   closer(dt) {
-    if (Math.min(innerWidth, innerHeight) >= 520) return 1;
+    if (still.matches || Math.min(innerWidth, innerHeight) >= 520) return 1;
     let d = 1e9; const look = (o) => d = Math.min(d, S.dist(me, o));
     for (const s of w.ships) if (s.id !== me.id && s.hp > 0 && !s.out) look(s);
     for (const q of w.drones) if (q.by !== me.id) look(q);

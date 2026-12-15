@@ -139,3 +139,4 @@
 - phone-zoom follow-up (full run): world arrows stay their old size at the close zoom (they grew and jumped up beside FIRE); four page checks measure at the plain zoom; own-look allows the BACK address that fit.js brought in from main; all 121 checks pass.
 - back-clear: the arcade's BACK button sat on the first world/research card (844x390, 1280x640), the game title (412x800, 1280x640), the name line and the win countdown; they make room for it, only when the button is there; red then green, screenshots at 844x390 and 412x800.
 - tall-arrow-side (fresh eyes on the phone camera): on an upright phone with four or more cards the arrows' left limit was past the middle, so a ship or world off the left got its arrow on the right; red then green.
+- zoom-still (fresh eyes on the phone camera): with prefers-reduced-motion the phone camera still zoomed 1.7x in and out by itself; it stays at the plain zoom now; red then green.

@@ -1010,8 +1010,9 @@
    "id": "zoom-still",
    "title": "prefers-reduced-motion: no automatic phone zoom",
    "check": "python checks/zoom-still.py",
-   "state": "red",
-   "red_at": "2026-12-15 17:39"
+   "state": "done",
+   "red_at": "2026-12-15 17:39",
+   "done_at": "2026-12-15 17:40"
   }
  ]
 }
