@@ -563,7 +563,9 @@
    "id": "touch-laptop",
    "title": "A mouse works on a computer that also has a touch screen",
    "check": "py checks/touch-laptop.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 18:56",
+   "done_at": "2026-12-14 18:59"
   },
   {
    "id": "cards-stay",

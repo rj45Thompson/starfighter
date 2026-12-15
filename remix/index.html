@@ -280,9 +280,18 @@ function stackTop() {
   $('help').style.top = under > (narrow() ? 90 : 30) ? under + 'px' : ''; $('tier').style.top = under > 56 ? under + 'px' : '';
 }
 
-const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-document.body.classList.toggle('touch', touch);
-$('help').innerHTML = '<b>Shoot rocks, scoop the green gems.</b> A full bar turns into an upgrade point. Gems not spent on upgrades pay for a world you stay over, and payments add up (left too long, they fade).<br><b>Win:</b> hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world. Lose every world, then your ship, and you\'re out. At 20 minutes most worlds wins.<br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade, P pauses.') + ' MENU shows this again.';
+// the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
+const coarse = matchMedia('(pointer: coarse)').matches;
+let touch = null;
+function useTouch(on) {
+  if (on === touch) return;
+  touch = on; document.body.classList.toggle('touch', on);
+  $('help').innerHTML = '<b>Shoot rocks, scoop the green gems.</b> A full bar turns into an upgrade point. Gems not spent on upgrades pay for a world you stay over, and payments add up (left too long, they fade).<br><b>Win:</b> hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world. Lose every world, then your ship, and you\'re out. At 20 minutes most worlds wins.<br>' + (touch ? 'Drag on the left to fly (push far to thrust). Hold FIRE.' : 'Mouse aims, left click or Space fires, W or right click thrusts. A and D turn. Keys 1-6 upgrade, P pauses.') + ' MENU shows this again.';
+  $('tier').dataset.for = ''; // the refit buttons name their keys only where there are keys
+}
+useTouch(coarse);
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { mouse = null; useTouch(true); } else if (!coarse) useTouch(false); }, true);
+addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !coarse) useTouch(false); }, true);
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
 let stick = null, fireId = null, mouse = null, used = 0;
 const home = () => [90, innerHeight - 90];
@@ -313,7 +322,7 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
-  const m = mouse && !touch ? {dx: mouse.stale ? 0 : mouse.x - innerWidth / 2, dy: mouse.stale ? 0 : mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
+  const m = mouse ? {dx: mouse.stale ? 0 : mouse.x - innerWidth / 2, dy: mouse.stale ? 0 : mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
   return {...S.controls({keys, stick, fire: fireId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
