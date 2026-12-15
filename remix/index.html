@@ -89,14 +89,16 @@ body.wait #hud{visibility:hidden}#note #solo{pointer-events:auto;margin-top:8px;
 @media (min-height:560px) and (min-width:900px){#start,#menu{gap:14px}#start .title{font-size:58px}#menu .title{font-size:34px}.sub{font-size:19px}.how{width:min(1020px,100%);gap:12px}#menu .box{width:min(1060px,100%);gap:14px}.how>section{padding:14px 16px}.how header{font-size:22px}.how header img,.how header .art{width:44px;height:44px}.how p{font-size:17px}#play,#online{min-width:260px;min-height:58px;font-size:24px}#end b{font-size:44px}#holds figure{width:84px}#holds img{width:58px;height:58px}#end span{font-size:18px}}
 @media (min-height:900px) and (min-width:1500px){body,#colonies button,#stats button,#stats button small,.meter b,#tier button,#tier small,#mute,#pause{font-size:16px}#tag,#alert,#clock{font-size:18px}#hud{width:600px}#colonies{width:260px}.meter{height:22px}.meter b{line-height:22px}#bar{height:20px}#bar b{line-height:20px}#barrow{height:26px}#pause{top:calc(min(120px, 24vh) + 62px)}}
 /* a phone on its side */
+@media (max-height:380px){.sub{display:none}}
 @media (max-height:460px){#tag{display:none}#colonies{top:6px;width:178px;gap:2px}#colonies button.wide{padding-top:3px;padding-bottom:3px}#colonies .more,#colonies i{display:none!important}
  #colonies{top:4px}#colonies button{padding:0 4px 0 3px;gap:4px;line-height:15px}#colonies button img{width:26px;height:26px}
  #colonies:has(button:nth-child(5)){grid-template-columns:140px 140px;width:283px}#colonies:has(button:nth-child(5)) button.wide{grid-column:1/-1}
  #start,#menu,#end{gap:6px;padding:6px}#start .title{font-size:30px}.sub{font-size:14px}#menu .title{font-size:24px}
- .how{gap:6px}.how>section{padding:6px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
+ .how{gap:6px}.how>section{padding:4px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
 @media (max-width:500px){#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:144px}#colonies{top:196px}
+ #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">EMBER REACH</div>
@@ -235,8 +237,9 @@ function drawWorld(p) {
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   // under the world, unless that is under a thumb control: then above it
   const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150), ly = hidden ? y - p.r - 12 - line : under;
-  g.fillText(p.name, x, ly); g.fillText(S.worldNote(p, me.id), x, ly + line);
-  (game.labels ||= {})[p.id] = {x: x * zoom, y: ly * zoom, line: line * zoom};
+  const note = S.worldNote(p, me.id), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
+  g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line);
+  (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom};
 }
 function drawShip(s) {
   const [x, y] = at(s), m = S.stats(s);
@@ -306,7 +309,7 @@ function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Each upgrade you had two of keeps one level.</small></span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. ${S.CLASSES[me.cls].tier > 1 ? 'Each upgrade you had two of keeps one level.' : 'Your upgrades stay.'}</small></span>` : w.t < 6 && !me.bot ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts.'} Shoot rocks, scoop the gems.</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
@@ -354,11 +357,12 @@ function stackTop() {
 // the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
-const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop the green gems. A full bar is one upgrade point.</p></section>
-<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Tap its card to build: labs research, shipyards guard.</p></section>
+const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop gems. A full bar: one upgrade point.</p></section>
+<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Labs research, shipyards guard.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
-<p class="foot">Lose every world, then your ship, and you're out. At 20 minutes most worlds wins.</p>
-<p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts. Keys 1-6 upgrade, B builds, T research, G guards, P pauses.'} MENU shows this again.</p>`;
+<p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with no world; captains hunt you.</p>
+<p class="foot">Cinder 1: your ship, its mark. A wreck spills cargo; a Cinder keeps upgrades, bigger ships half. No world and no ship: you're out.</p>
+<p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts.'} MENU shows this again.</p>`;
 function useTouch(on) {
   if (on === touch) return;
   touch = on; document.body.classList.toggle('touch', on);

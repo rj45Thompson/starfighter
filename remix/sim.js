@@ -104,7 +104,12 @@ export function newWorld(seed = 1) {
   w.worlds = dealWorlds(w);
   return w;
 }
-export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); w.ships.push(s); return s; }
+export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); return s; }
+// the first ship starts in the middle, moved aside (no dice) when a rock is on it or about to be
+function clearSpawn(w, s) {
+  const gap = (x, y) => Math.min(1e9, ...w.rocks.map((o) => dist({x, y}, o) - o.r));
+  for (let r = 0; r <= 400; r += 40) for (let k = 0; k < (r ? 12 : 1); k++) { const x = W / 2 + r * Math.cos(k * .5236), y = H / 2 + r * Math.sin(k * .5236); if (gap(x, y) > 70) { s.x = x; s.y = y; return; } }
+}
 export function step(w, inputs = {}, dt = DT) {
   w.events = [];
   if (w.winner) return;
