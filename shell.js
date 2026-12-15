@@ -132,6 +132,7 @@
       #shellSheet .shRow.dep .shStory{ color:#c9a6ff; } #shellSheet .shRow.part .shStory{ color:#ffd479; } #shellSheet .shRow.miss .shStory{ opacity:.75; }
       #shellSheet .shBtns{ display:flex; gap:8px; margin-top:7px; }
       #shellSheet .shBtns button{ background:#2a2040; color:#c9a6ff; border:1px solid #6a4fa0; border-radius:4px; padding:5px 10px; cursor:pointer; font:inherit; }
+      @media (max-width:700px){ #shellBar{ left:0; transform:none; max-width:100vw; overflow-x:auto; border-radius:0; scrollbar-width:none; } #shellBar::-webkit-scrollbar{ display:none; } #shellBar button{ white-space:nowrap; padding:9px 11px; } #shellBar .shCredit{ display:none; } }
       @media (max-width:820px){ #shellSheet .shRow{ grid-template-columns:52px 1fr; } #shellSheet .shEpic,#shellSheet .shTest{ display:none; } }`;
     document.head.appendChild(st); document.body.appendChild(bar); document.body.appendChild(sheet);
     bar.querySelectorAll('button[data-tab]').forEach(b=>b.onclick=()=>{ const t=TABS.find(x=>x.id===b.dataset.tab);
