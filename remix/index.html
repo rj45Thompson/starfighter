@@ -54,6 +54,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #colonies .t>span{display:block;color:var(--soft);font-weight:600}
 #colonies .t>span.bar{height:3px;margin-top:1px;border-radius:2px;background:linear-gradient(90deg,var(--ember) var(--f),#38447a var(--f))}
 #colonies i{font-style:normal}
+#colonies button{position:relative}#colonies .tap{position:absolute;left:3px;bottom:3px;padding:0 2px;border-radius:4px;background:#101733;font-style:normal;font-size:14px;line-height:15px;color:var(--gold)}
 #colonies .more{font-weight:500}
 #tag{position:fixed;left:8px;top:6px;color:var(--gold);font-weight:900;letter-spacing:.08em}
 #mute,#pause{position:fixed;right:8px;min-width:84px;height:40px;border-radius:10px;font-size:14px;font-weight:800;top:calc(min(120px, 24vh) + 14px)}
@@ -261,7 +262,7 @@ function colonies() {
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
     const text = S.cardText(p), [now] = text.now.split(' (');
     const share = done ? 100 : Math.floor(100 * p.stock / S.cost(p));
-    html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${now} ${share}%`}</span><span class="bar" style="--f:${share}%"></span>${done ? '' : `<span class="more">tap: ${text.next.split(' (')[0]}</span>`}${built ? `<span class="more">${built.replaceAll(', ', ' \u00b7 ')}</span>` : ''}`);
+    html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${now} ${share}%`}</span><span class="bar" style="--f:${share}%"></span>${done ? '' : `<span class="more">next: ${text.next.split(' (')[0]}</span>`}${built ? `<span class="more">${built.replaceAll(', ', ' \u00b7 ')}</span>` : ''}${done ? '' : '<em class="tap">tap</em>'}`);
     cards[n].title = done ? 'All built' : `Now ${text.now}. Tap for ${text.next}`; // the long words, on hover and in the news after a tap
   });
 }
@@ -273,7 +274,7 @@ function research() {
   if (!rate && !me.tech.length) { lab.remove(); return; }
   if (box.firstChild !== lab) box.prepend(lab);
   const t = S.TECH[me.studying];
-  html(lab.lastChild, `${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}${me.tech.length ? `<i class="more"> &middot; ${me.tech.length} learned</i>` : ''}</span>`);
+  html(lab.lastChild, `${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}${me.tech.length ? `<i class="more"> &middot; ${me.tech.length} learned</i>` : ''}</span>${t ? '<em class="tap">tap</em>' : ''}`);
 }
 const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id)?.name || w.winnerName || 'A captain'; // they may have left
 const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
@@ -347,7 +348,7 @@ function stackTop() {
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
 const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Shoot rocks, scoop the green gems. A full bar is one upgrade point.</p></section>
-<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over, and payments add up. Tap its card to build.</p></section>
+<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Tap its card to build: labs research, shipyards guard.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
 <p class="foot">Lose every world, then your ship, and you're out. At 20 minutes most worlds wins.</p>
 <p class="keys">${on ? 'Left thumb flies, FIRE shoots.' : 'Mouse aims, click fires, W thrusts. Keys 1-6 upgrade, B builds, T research, G guards, P pauses.'} MENU shows this again.</p>`;

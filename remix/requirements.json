@@ -659,7 +659,9 @@
    "id": "colony-explained",
    "title": "The how-to on a phone says labs research and shipyards guard, and a card shows it can be tapped",
    "check": "py checks/colony-explained.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:17",
+   "done_at": "2026-12-14 22:24"
   },
   {
    "id": "online-rematch-clock",
