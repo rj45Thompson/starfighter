@@ -109,6 +109,7 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
 <div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
+<div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
 <div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="/CREDITS" target="_blank" rel="noopener">credits</a></p></div>
@@ -123,16 +124,30 @@ const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.no
 let w = newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
 let me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
-window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
+window.game = {get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
+const still = matchMedia('(prefers-reduced-motion: reduce)'); // someone who asked for less motion gets no roll, shake, punch, slow motion or streaks
 const stars = S.stars(260), dust = S.stars(46).map((d, i) => ({...d, z: 1.12 + (i % 4) * .14}));
 // the camera and the look: it follows with a little delay and looks where the ship is heading, pulls back a touch with speed, kicks on hits and mining,
 // flies in from the home world at the start and punches in when cargo comes home; engine flames, a soft bloom and foreground dust ride on top
 const fx = {
-  bloom: true, trails: [], off: {x: 0, y: 0}, shake: 0, punch: 0, speedK: 0, look: {x: 0, y: 0}, camT: null, intro: null, slow: 0, ms: 0, t0: 0, now: 0,
+  roll: 0, streaks: 0, beatAt: -9, slowAt: -9, kills: null, ang: null, layers: ['sky', 'nebula', 'far stars', 'near stars', 'dust'],
+  on(e) { if (e.by !== me.id || still.matches) return; if (e.k === 'claim') fx.beatAt = fx.now; if (e.k === 'wreck') fx.slowAt = fx.now; },
+  beat() { const x = fx.now - fx.beatAt; return still.matches || x > 3 ? 1 : 1 + .15 * (x < .14 ? Math.sin(x / .14 * 1.571) : Math.exp(-(x - .14) * 3.6)); },
+  pace() { const x = fx.now - fx.slowAt; return still.matches || net || x > 1.15 ? 1 : x < .75 ? .3 : .3 + .7 * (x - .75) / .4; },
+  moves(dt) {
+    if (fx.kills && fx.kills.id === me.id && me.kills > fx.kills.n && !still.matches) fx.beatAt = fx.now;
+    fx.kills = {id: me.id, n: me.kills};
+    const av = fx.ang === null || dt <= 0 ? 0 : (S.wrap(me.a - fx.ang + Math.PI, 2 * Math.PI) - Math.PI) / dt, sp = Math.hypot(me.vx, me.vy); fx.ang = me.a;
+    const live = !still.matches && me.hp > 0;
+    fx.roll += ((live ? Math.max(-.045, Math.min(.045, av * .015)) * Math.min(1, .3 + sp / 260) : 0) - fx.roll) * (1 - Math.exp(-dt * 3.5));
+    if (Math.abs(fx.roll) < .001 && Math.abs(av) < .05) fx.roll = 0;
+    fx.streaks = still.matches ? 0 : fx.streaks + ((live ? Math.max(0, Math.min(1, (sp - 290) / 140)) : 0) - fx.streaks) * (1 - Math.exp(-dt * 5));
+  },
+  bloom: true, close: 0, trails: [], off: {x: 0, y: 0}, shake: 0, punch: 0, speedK: 0, look: {x: 0, y: 0}, camT: null, intro: null, slow: 0, ms: 0, t0: 0, now: 0,
   tick() { const t = performance.now() / 1000, dt = Math.min(.06, t - (fx.t0 || t)); fx.t0 = t; fx.now += dt; return dt; },
-  kick(n) { fx.shake = Math.min(18, fx.shake + n); },
+  kick(n) { if (still.matches) return; fx.shake = Math.min(18, fx.shake + n); },
   start() { fx.intro = fx.now; },
   zoomK() {
     const sp = Math.min(1, Math.hypot(me.vx, me.vy) / 420), dt = fx.dt || .016;
@@ -140,9 +155,22 @@ const fx = {
     const e = fx.intro === null ? 1 : Math.min(1, (fx.now - fx.intro) / 2.4), ease = 1 - Math.pow(1 - e, 3);
     return (1 - .04 * fx.speedK) * (1 + .3 * (1 - ease)) * (1 + fx.punch);
   },
+  // on a phone the camera comes in close while nothing is going on, and backs out for ships, guns, speed and hits
+  closer(dt) {
+    if (Math.min(innerWidth, innerHeight) >= 520) return 1;
+    let d = 1e9; const look = (o) => d = Math.min(d, S.dist(me, o));
+    for (const s of w.ships) if (s.id !== me.id && s.hp > 0 && !s.out) look(s);
+    for (const q of w.drones) if (q.by !== me.id) look(q);
+    for (const b of w.shots) if (b.by !== me.id) look(b);
+    const e = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const want = me.calm < 1.5 || (fx.intro !== null && fx.now - fx.intro < 2.4) ? 0 : e(400, 720, d) * (1 - e(250, 390, Math.hypot(me.vx, me.vy)));
+    fx.close += (want - fx.close) * (1 - Math.exp(-dt * (want < fx.close ? 2.8 : 1.3)));
+    return 1 + .7 * fx.close;
+  },
   focus(dt) {
     fx.dt = dt; const s = me, e = fx.intro === null ? 1 : Math.min(1, (fx.now - fx.intro) / 2.4), ease = 1 - Math.pow(1 - e, 3);
-    let tx = s.x + Math.max(-110, Math.min(110, s.vx * .3)), ty = s.y + Math.max(-110, Math.min(110, s.vy * .3));
+    const lk = 1 - Math.exp(-dt * 3); fx.look.x += (Math.max(-115, Math.min(115, s.vx * .32)) - fx.look.x) * lk; fx.look.y += (Math.max(-115, Math.min(115, s.vy * .32)) - fx.look.y) * lk;
+    let tx = s.x + fx.look.x, ty = s.y + fx.look.y;
     if (e < 1) { const h = S.homeOf(w, me); if (h) { const [dx, dy] = delta(h.x, h.y, s.x, s.y); tx = h.x + dx * ease; ty = h.y + dy * ease; fx.camT = {x: tx, y: ty}; } }
     if (!fx.camT || Math.hypot(...delta(fx.camT.x, fx.camT.y, s.x, s.y)) > 500) fx.camT = {x: tx, y: ty};
     const k = 1 - Math.exp(-dt * 7), [dx, dy] = delta(fx.camT.x, fx.camT.y, tx, ty); fx.camT.x = S.wrap(fx.camT.x + dx * k, W); fx.camT.y = S.wrap(fx.camT.y + dy * k, H);
@@ -156,9 +184,9 @@ const fx = {
     fx.trails.push({x: S.wrap(s.x - c * r * .9, W), y: S.wrap(s.y - n * r * .9, H), vx: s.vx * .5 - c * 50, vy: s.vy * .5 - n * 50, t: w.t, col: colour(s.id)});
   },
   // too slow a frame for a while (a weak phone): the bloom goes first
-  frame(ms) { fx.ms += (ms - fx.ms) * .1; fx.slow = fx.ms > 26 ? fx.slow + 1 : Math.max(0, fx.slow - 1); if (fx.slow > 90 && fx.bloom) { fx.bloom = false; fx.trails.length = Math.min(fx.trails.length, 80); } },
+  frame(ms) { fx.ms += (ms - fx.ms) * .1; fx.slow = fx.ms > 26 ? fx.slow + 1 : Math.max(0, fx.slow - 1); if (fx.slow > 90 && fx.bloom) { fx.bloom = false; $('vig').style.display = 'none'; fx.trails.length = Math.min(fx.trails.length, 80); } },
 };
-const INTRO = q.get('intro') === '1' || (q.get('intro') !== '0' && !navigator.webdriver); // an automated browser skips the fly-in unless asked
+const INTRO = !still.matches && (q.get('intro') === '1' || (q.get('intro') !== '0' && !navigator.webdriver)); // an automated browser skips the fly-in unless asked
 const small = document.createElement('canvas'), small2 = document.createElement('canvas');
 // a soft glow: the picture squeezed to an eighth, squared (so only the bright parts stay), and laid back over itself, lightened
 function bloom() {
@@ -181,14 +209,43 @@ function drawFlames() {
   }
   g.restore();
 }
+// the near layer: it passes faster than the ship flies, and draws out into a short smear with speed
 function drawDust() {
-  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(190,205,255,.22)';
-  for (const d of dust) { const [x, y] = S.starAt(d, cam, vw, vh); g.beginPath(); g.ellipse(x, y, 1.4 + d.z, 1.4 + d.z, 0, 0, 7); g.fill(); }
+  g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = 'rgba(190,205,255,.22)'; g.lineCap = 'round';
+  const sx = -me.vx * .035, sy = -me.vy * .035, k = still.matches ? 0 : 1;
+  for (const d of dust) { const [x, y] = S.starAt(d, cam, vw, vh); const lx = sx * d.z * k, ly = sy * d.z * k, L = Math.hypot(lx, ly); g.lineWidth = (2.8 + 2 * d.z) / (1 + L / 5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + lx + .01, y + ly); g.stroke(); }
+  g.restore();
+}
+// between the far picture and the stars: thin clouds of colour that drift at their own pace (one small picture, repeated; a weak phone loses it with the glow)
+let cloud = null;
+function drawNebula() {
+  if (!fx.bloom) return;
+  if (!cloud) {
+    const c = document.createElement('canvas'), N = 256; c.width = c.height = N; const a = c.getContext('2d');
+    for (const [x, y, r, col] of [[60, 70, 95, '80,120,255'], [190, 150, 110, '190,70,220'], [110, 225, 80, '40,200,210'], [230, 30, 70, '255,120,90']])
+      for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { const f = a.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); f.addColorStop(0, `rgba(${col},.2)`); f.addColorStop(.5, `rgba(${col},.07)`); f.addColorStop(1, `rgba(${col},0)`); a.fillStyle = f; a.fillRect(0, 0, N, N); }
+    cloud = g.createPattern(c, 'repeat');
+  }
+  const k = 3.4, T = 256 * k, ox = -S.wrap(cam.ux * .17, T), oy = -S.wrap(cam.uy * .17, T);
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .7; g.translate(ox, oy); g.scale(k, k); g.fillStyle = cloud; g.fillRect(-ox / k, -oy / k, vw / k, vh / k); g.restore();
+}
+// at boost the light draws out into lines along the way you are going
+function drawStreaks(dpr) {
+  if (fx.streaks < .02) return;
+  const sp = Math.hypot(me.vx, me.vy) || 1, ux = me.vx / sp, uy = me.vy / sp, W0 = innerWidth, H0 = innerHeight, D = Math.hypot(W0, H0);
+  g.save(); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (let i = 0; i < 22; i++) {
+    const h = (k) => { const v = Math.sin((i + 1) * k) * 43758.5453; return v - Math.floor(v); };
+    let across = (h(12.99) - .5) * D; if (Math.abs(across) < D * .08) across += Math.sign(across || 1) * D * .08; // the middle stays clear for the ship
+    const along = (.5 - (fx.now * (1.1 + h(78.2)) + h(39.4)) % 1) * D * 1.2, x = W0 / 2 + ux * along - uy * across, y = H0 / 2 + uy * along + ux * across, L = (45 + 120 * h(5.7)) * fx.streaks;
+    g.strokeStyle = `rgba(175,210,255,${(.1 + .22 * h(9.1)) * fx.streaks})`; g.lineWidth = 1 + 1.3 * h(3.3);
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x - ux * L, y - uy * L); g.stroke();
+  }
   g.restore();
 }
 const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; e.lastElementChild.textContent = text; };
 
-let cam = null, vw = 0, vh = 0, zoom = 1;
+let cam = null, vw = 0, vh = 0, zoom = 1, base = 1;
 // screen place of a world point, taking the short way round the wrapping arena
 const at = (o) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); return [vw / 2 + dx, vh / 2 + dy]; };
 const seen = (x, y, r) => x > -r && y > -r && x < vw + r && y < vh + r;
@@ -205,12 +262,15 @@ function rockShape(o) {
 function draw() {
   const t00 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1);
   // never so wide a view that fresh rocks would appear on it
-  zoom = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
-  const dt = fx.tick(); zoom *= fx.zoomK(); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, fx.focus(dt));
+  base = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
+  const dt = fx.tick(); fx.moves(dt); zoom = base * fx.closer(dt) * fx.zoomK() * fx.beat(); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, fx.focus(dt));
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr * zoom, 0, 0, dpr * zoom, fx.off.x * dpr, fx.off.y * dpr); g.fillStyle = '#05060f'; g.fillRect(-40, -40, vw + 80, vh + 80);
   art.drawBackdrop(g, cam, vw, vh);
-  for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(...S.starAt(s, cam, vw, vh), 1.5, 1.5); }
+  drawNebula();
+  for (const [i, s] of stars.entries()) { const n = (.8 + s.z * 3.2) / Math.max(1, zoom), [x, y] = S.starAt(s, cam, vw, vh); g.fillStyle = `rgba(170,190,255,${s.z * 1.6 * (still.matches ? 1 : .78 + .22 * Math.sin(fx.now * (1 + i % 3) + i))})`; g.fillRect(x, y, n, n); if (i % 23 === 4) { g.fillRect(x - n * 2.5, y + n * .35, n * 6, n * .3); g.fillRect(x + n * .35, y - n * 2.5, n * .3, n * 6); } }
+  g.save(); if (fx.roll) { g.translate(vw / 2, vh / 2); g.rotate(fx.roll); g.translate(-vw / 2, -vh / 2); // the bank: the world leans, the instruments and the words do not (leaning text also costs a phone half its frames)
+    const r = -fx.roll, write = CanvasRenderingContext2D.prototype.fillText; g.fillText = (t, x, y) => { g.save(); g.translate(x, y); g.rotate(r); write.call(g, t, 0, 0); g.restore(); }; }
   for (const p of w.worlds) drawWorld(p);
   for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && art.drawRock(g, o, w.t, {x, y})) drawCraters(o, x, y); else if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
   game.faces = []; for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60)) drawFace(o, x, y); }
@@ -223,6 +283,8 @@ function draw() {
   for (const s of w.ships) drawShip(s);
   drawDust();
   drawBursts();
+  g.restore(); delete g.fillText;
+  drawStreaks(dpr);
   bloom();
   radar();
   arrows();
@@ -254,7 +316,7 @@ function drawBursts() {
 }
 // the whole arena, top right, centred on you
 function radar() {
-  const R = Math.min(120, vh * .24) * Math.min(1, zoom) / zoom, k = R / W, // no wider on screen than the buttons under it allow
+  const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base) / zoom, k = R / W, // no wider on screen than the buttons under it allow
     ox = vw - R - 8, oy = 8;
   g.fillStyle = 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
   const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
@@ -270,24 +332,35 @@ function arrows() {
   const left = Math.max(30, cards.height ? cards.right + 24 : 0) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
   // south: just above the bottom panel, and never closer than 110 px under the ship
   const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, $('hud').getBoundingClientRect().top - 22)) / zoom;
+  game.edges = [];
+  const edge = (dx, dy) => Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1);
+  // ships and guard ships that are coming but not on the screen yet
+  const out = (o, kind, size) => {
+    const [x, y] = at(o), dx = x - cx, dy = y - cy; if (seen(x, y, -6) || Math.hypot(dx, dy) > 900) return;
+    const k = edge(dx, dy), [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 14), n = size / zoom;
+    poly(ax / zoom, ay / zoom, [[n, 0], [-.6 * n, .75 * n], [-.2 * n, 0], [-.6 * n, -.75 * n]], colour(o.by || o.id), Math.atan2(dy, dx), 'rgba(255,255,255,.85)');
+    game.edges.push({kind, x: ax, y: ay});
+  };
+  for (const s of w.ships) if (s.id !== me.id && s.hp > 0 && !s.out) out(s, 'ship', 12);
+  for (const d of w.drones) if (d.by !== me.id) out(d, 'drone', 8);
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
     let ax = cx + dx * k, ay = cy + dy * k;
     g.font = `800 ${14 / zoom}px system-ui`; g.textAlign = 'center';
     [ax, ay] = aside(ax * zoom, ay * zoom, Math.max(14, g.measureText(p.name).width * zoom / 2)).map((v) => v / zoom);
-    poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]], colour(by), Math.atan2(dy, dx), '#fff');
-    g.fillStyle = colour(by); g.fillText(p.name, ax, ay + 14 + 9 / zoom);
+    poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]].map((v) => v.map((n) => n * base / zoom)), colour(by), Math.atan2(dy, dx), '#fff');
+    g.fillStyle = colour(by); g.fillText(p.name, ax, ay + (14 * base + 9) / zoom);
   }
 }
 // an arrow and its name (screen px) step out from under the cards, the refit buttons and the bottom panel; it still points true
 function aside(x, y, half) {
-  const under = (r) => r.width && x + half > r.left && x - half < r.right && y + 14 * zoom + 12 > r.top && y - 12 < r.bottom;
+  const under = (r) => r.width && x + half > r.left && x - half < r.right && y + 14 * base + 12 > r.top && y - 12 < r.bottom;
   for (const b of $('colonies').children) { const r = b.getBoundingClientRect(); if (under(r)) x = r.right + half + 4; }
   const r = $('hud').getBoundingClientRect();
   if (under(r)) x = x < innerWidth / 2 ? r.left - half - 4 : r.right + half + 4;
   const f = $('fire').getBoundingClientRect(); // last: stepping out from under the panel can step under the button
-  if (under(f)) y = f.top - 14 * zoom - 14;
+  if (under(f)) y = f.top - 14 * base - 14;
   return [x, y];
 }
 const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
@@ -481,7 +554,7 @@ const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b
 const narrow = () => innerWidth <= 500; // a phone held upright
 // the top of the screen is shared: the clock, warnings and the wreck note keep between the cards and the radar
 function stackTop() {
-  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, vh * .24) * Math.min(1, zoom) + 16, innerWidth - $('mute').getBoundingClientRect().left + 6); // the wider of radar and buttons
+  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, innerHeight / base * .24) * Math.min(1, base) + 16, innerWidth - $('mute').getBoundingClientRect().left + 6); // the wider of radar and buttons
   $('note').style.top = narrow() ? Math.max(250, ...[...$('colonies').children].map((b) => Math.min(b.getBoundingClientRect().bottom, $('colonies').getBoundingClientRect().bottom) + 8)) + 'px' : ''; // upright phone: under the cards, not over them
   for (const e of [a, $('clock'), $('note')]) { e.style.left = cards ? cards + 6 + 'px' : ''; e.style.right = cards ? radar + 'px' : ''; }
 }
@@ -542,7 +615,8 @@ addEventListener('contextmenu', (e) => e.preventDefault());
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
-  const m = mouse ? {dx: mouse.stale ? 0 : mouse.x - innerWidth / 2, dy: mouse.stale ? 0 : mouse.y - innerHeight / 2, left: mouse.left, right: mouse.right} : null;
+  const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 : 0; // the aim is taken back out of the camera's lean
+  const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
   return {...S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
@@ -558,6 +632,7 @@ let news = {text: '', until: 0};
 function sounds() {
   for (const e of w.events) {
     const own = e.by === me.id;
+    fx.on(e);
     if (own) fx.kick({hurt: 8, wreck: 14, break: 2.4, carve: 1.2, shot: .5, pop: 2}[e.k] || 0);
     if (own && e.k === 'pay' && w.worlds.some((p) => p.owner === me.id && Math.hypot(...delta(p.x, p.y, me.x, me.y)) < p.r + REACH_DRAW + 2)) fx.punch = Math.min(.06, fx.punch + .02); // cargo comes home
     if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
@@ -603,7 +678,7 @@ if (q.has('online')) {
   net = {ws, joined: false};
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.id) id = m.id;
+    if (m.id) { id = m.id; net.fresh = m.fresh; }
     if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
   ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
@@ -624,8 +699,8 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : '<span class="pill" style="color:#fff;border-color:#4a6fa5">Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.</span>'); return; }
-  requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000); last = now;
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#fff;border-color:#4a6fa5">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.'}</span>`); return; }
+  requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
 }

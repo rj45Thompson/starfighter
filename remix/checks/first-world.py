@@ -10,6 +10,7 @@ def named(pg, name):
     pg.evaluate('spy.length=0'); t = pg.evaluate('game.w.t'); pg.wait_for_function(f'game.w.t > {t + .3}', timeout=60000)
     return [c for c in pg.evaluate('spy') if c['text'].startswith(name)]
 for tag, pg in pages(['phone', 'desk']):
+    pg.evaluate('game.fx.closer = () => 1')  # measured at the plain zoom
     near, far = pg.evaluate(SCENE); pg.evaluate(SPY)
     ok(not named(pg, near), f'{tag}: with nothing aboard there is no arrow')
     pg.evaluate('game.me.bar=4'); got = named(pg, near)

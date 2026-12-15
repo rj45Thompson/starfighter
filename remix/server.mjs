@@ -37,7 +37,7 @@ function reader(socket, onText) {
 }
 
 export function serve({port = 8787, host = '127.0.0.1', bots = 3, seed = Date.now() % 100000} = {}) {
-  const arena = createArena({bots, seed});
+  const arena = createArena({bots, seed, late: true});
   const server = createServer((req, res) => {
     const f = FILES[req.url.split('?')[0]];
     if (!f) { res.writeHead(404); return res.end('not found'); }

@@ -21,8 +21,8 @@ export default {
 export class Arena {
   constructor() { this.arena = null; this.timer = null; this.socks = new Set(); }
 
-  async fetch() {
-    this.arena ||= createArena();
+  async fetch(req) {
+    this.arena ||= createArena({late: !new URL(req.url).searchParams.has('room')}); // the public arena starts late arrivals in a fresh match; a private room does not
     const [client, ws] = Object.values(new WebSocketPair());
     ws.accept();
     const player = this.arena.join((text) => { try { ws.send(text); } catch {} });

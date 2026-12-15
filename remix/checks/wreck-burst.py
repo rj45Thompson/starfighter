@@ -10,6 +10,7 @@ SCENE = """(()=>{const {me,w,S}=game; w.rocks.length=0; w.refill=1e9; w.worlds.f
 KILL = """(()=>{const {me,w,S}=game; me.vx=me.vy=0; const b=w.ships.find(s=>s.bot), d=w.drones[0];
  Object.assign(b,{x:S.wrap(me.x+150,S.W),y:me.y,vx:0,vy:0,hp:0}); Object.assign(d,{x:S.wrap(me.x-150,S.W),y:me.y,vx:0,vy:0,hp:0}); arcs.length=0; return w.t})()"""
 for tag, pg in pages(['phone', 'desk'], 'seed=11&bots=1'):
+    pg.evaluate('game.fx.closer = () => 1')  # measured at the plain zoom
     pg.evaluate(SPY); pg.evaluate(SCENE); pg.wait_for_timeout(300)
     start = pg.evaluate(KILL); pg.wait_for_function(f'game.w.t > {start + 1.5}', timeout=120000)  # game time: a slow machine takes longer
     calls = pg.evaluate('arcs')

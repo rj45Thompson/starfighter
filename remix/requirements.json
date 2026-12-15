@@ -965,6 +965,30 @@
    "state": "done",
    "red_at": "2026-12-15 15:45",
    "done_at": "2026-12-15 15:46"
+  },
+  {
+   "id": "phone-zoom",
+   "title": "phone: close camera when nobody is near, eases out for ships and speed, edge arrows",
+   "check": "python checks/phone-zoom.py",
+   "state": "done",
+   "red_at": "2026-12-15 16:30",
+   "done_at": "2026-12-15 16:32"
+  },
+  {
+   "id": "cam-cool",
+   "title": "a modern camera: depth layers, bank, punch-ins, wreck slow-motion, vignette, boost streaks; less with reduced motion",
+   "check": "python checks/cam-cool.py",
+   "state": "done",
+   "red_at": "2026-12-15 16:34",
+   "done_at": "2026-12-15 16:36"
+  },
+  {
+   "id": "late-join",
+   "title": "arena: joining a match that is well along puts you in a fresh match",
+   "check": "node checks/late-join.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 16:44",
+   "done_at": "2026-12-15 16:45"
   }
  ]
 }
