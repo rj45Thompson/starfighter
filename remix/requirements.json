@@ -539,7 +539,9 @@
    "id": "first-world-pointer",
    "title": "Carrying gems with no world yet, an arrow leads to the nearest free world",
    "check": "py checks/first-world.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 18:48",
+   "done_at": "2026-12-14 18:50"
   },
   {
    "id": "howto-time",

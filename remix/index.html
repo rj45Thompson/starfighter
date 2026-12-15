@@ -142,7 +142,7 @@ function arrows() {
   const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, $('hud').getBoundingClientRect().top - 22)) / zoom;
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
-    const dx = x - cx, dy = y - cy, k = Math.min(1, ((dx > 0 ? right : left) - cx) / (dx || 1e-9), ((dy > 0 ? bottom : top) - cy) / (dy || 1e-9));
+    const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
     const ax = cx + dx * k, ay = cy + dy * k;
     poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]], colour(by), Math.atan2(dy, dx), '#fff');
     g.font = `800 ${11 / zoom}px system-ui`; g.textAlign = 'center'; g.fillStyle = colour(by); g.fillText(p.name, ax, ay + 14 + 9 / zoom);
