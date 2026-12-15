@@ -845,6 +845,22 @@
    "state": "done",
    "red_at": "2026-12-15 12:42",
    "done_at": "2026-12-15 12:46"
+  },
+  {
+   "id": "cinematic-camera",
+   "title": "Camera with life: look-ahead, speed zoom, shake, fly-in on the home world, cargo-home punch",
+   "check": "py checks/look-camera.py",
+   "state": "done",
+   "red_at": "2026-12-15 12:50",
+   "done_at": "2026-12-15 12:51"
+  },
+  {
+   "id": "look-lift",
+   "title": "Livelier picture: engine flames, soft bloom with a weak-phone guard, foreground dust, shaded planets with atmosphere, glowing gems",
+   "check": "py checks/look-camera.py",
+   "state": "done",
+   "red_at": "2026-12-15 12:50",
+   "done_at": "2026-12-15 12:51"
   }
  ]
 }

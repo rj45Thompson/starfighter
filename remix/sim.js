@@ -163,6 +163,7 @@ export function step(w, inputs = {}, dt = DT) {
     if (s.calm >= SHIELD_WAIT) s.shield = Math.min(m.shieldMax, s.shield + m.shieldRegen * dt);
     if (s.calm >= MEND_WAIT) s.hp = Math.min(m.hullMax, s.hp + MEND * dt);
     s.a += (i.aim == null ? (i.turn || 0) : Math.max(-1, Math.min(1, (wrap(i.aim - s.a + Math.PI, 2 * Math.PI) - Math.PI) / (m.turnRate * dt)))) * m.turnRate * dt;
+    s.thr = i.thrust ? 1 : 0; // drawn as an engine flame
     if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
     s.cool = Math.max(0, (s.cool || 0) - dt);
     if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);

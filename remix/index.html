@@ -122,10 +122,69 @@ const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.no
 let w = newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
 let me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
-window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, S, inputs: null};
+window.game = {art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
-const stars = S.stars(260);
+const stars = S.stars(260), dust = S.stars(46).map((d, i) => ({...d, z: 1.12 + (i % 4) * .14}));
+// the camera and the look: it follows with a little delay and looks where the ship is heading, pulls back a touch with speed, kicks on hits and mining,
+// flies in from the home world at the start and punches in when cargo comes home; engine flames, a soft bloom and foreground dust ride on top
+const fx = {
+  bloom: true, trails: [], off: {x: 0, y: 0}, shake: 0, punch: 0, speedK: 0, look: {x: 0, y: 0}, camT: null, intro: null, slow: 0, ms: 0, t0: 0, now: 0,
+  tick() { const t = performance.now() / 1000, dt = Math.min(.06, t - (fx.t0 || t)); fx.t0 = t; fx.now += dt; return dt; },
+  kick(n) { fx.shake = Math.min(18, fx.shake + n); },
+  start() { fx.intro = fx.now; },
+  zoomK() {
+    const sp = Math.min(1, Math.hypot(me.vx, me.vy) / 420), dt = fx.dt || .016;
+    fx.speedK += (sp - fx.speedK) * (1 - Math.exp(-dt * 1.6)); fx.punch *= Math.exp(-dt * 5);
+    const e = fx.intro === null ? 1 : Math.min(1, (fx.now - fx.intro) / 2.4), ease = 1 - Math.pow(1 - e, 3);
+    return (1 - .04 * fx.speedK) * (1 + .3 * (1 - ease)) * (1 + fx.punch);
+  },
+  focus(dt) {
+    fx.dt = dt; const s = me, e = fx.intro === null ? 1 : Math.min(1, (fx.now - fx.intro) / 2.4), ease = 1 - Math.pow(1 - e, 3);
+    let tx = s.x + Math.max(-110, Math.min(110, s.vx * .3)), ty = s.y + Math.max(-110, Math.min(110, s.vy * .3));
+    if (e < 1) { const h = S.homeOf(w, me); if (h) { const [dx, dy] = delta(h.x, h.y, s.x, s.y); tx = h.x + dx * ease; ty = h.y + dy * ease; fx.camT = {x: tx, y: ty}; } }
+    if (!fx.camT || Math.hypot(...delta(fx.camT.x, fx.camT.y, s.x, s.y)) > 500) fx.camT = {x: tx, y: ty};
+    const k = 1 - Math.exp(-dt * 7), [dx, dy] = delta(fx.camT.x, fx.camT.y, tx, ty); fx.camT.x = S.wrap(fx.camT.x + dx * k, W); fx.camT.y = S.wrap(fx.camT.y + dy * k, H);
+    fx.shake *= Math.exp(-dt * 7); const a = fx.now * 61, sh = fx.shake < .15 ? 0 : fx.shake; fx.off.x = Math.sin(a) * sh; fx.off.y = Math.cos(a * 1.31) * sh * .8;
+    return fx.camT;
+  },
+  // the engine flame: a particle every frame while thrusting, hot at the nozzle, gone in half a second
+  flame(s) {
+    if (!s.thr || s.hp <= 0 || fx.trails.length > 260) return;
+    const c = Math.cos(s.a), n = Math.sin(s.a), r = S.CLASSES[s.cls].r;
+    fx.trails.push({x: S.wrap(s.x - c * r * .9, W), y: S.wrap(s.y - n * r * .9, H), vx: s.vx * .5 - c * 50, vy: s.vy * .5 - n * 50, t: w.t, col: colour(s.id)});
+  },
+  // too slow a frame for a while (a weak phone): the bloom goes first
+  frame(ms) { fx.ms += (ms - fx.ms) * .1; fx.slow = fx.ms > 26 ? fx.slow + 1 : Math.max(0, fx.slow - 1); if (fx.slow > 90 && fx.bloom) { fx.bloom = false; fx.trails.length = Math.min(fx.trails.length, 80); } },
+};
+const INTRO = q.get('intro') === '1' || (q.get('intro') !== '0' && !navigator.webdriver); // an automated browser skips the fly-in unless asked
+const small = document.createElement('canvas'), small2 = document.createElement('canvas');
+// a soft glow: the picture squeezed to an eighth, squared (so only the bright parts stay), and laid back over itself, lightened
+function bloom() {
+  if (!fx.bloom) return;
+  const sw = Math.max(16, innerWidth >> 3), sh = Math.max(16, innerHeight >> 3);
+  if (small.width !== sw) { small.width = small2.width = sw; small.height = small2.height = sh; }
+  const a = small.getContext('2d'), b = small2.getContext('2d');
+  a.globalCompositeOperation = 'copy'; a.drawImage(c, 0, 0, sw, sh); b.globalCompositeOperation = 'copy'; b.drawImage(small, 0, 0);
+  a.globalCompositeOperation = 'multiply'; a.drawImage(small2, 0, 0); a.drawImage(small2, 0, 0);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, c.width, c.height); g.restore();
+}
+function drawFlames() {
+  fx.trails = fx.trails.filter((p) => w.t - p.t < .5 && w.t >= p.t);
+  g.save(); g.globalCompositeOperation = 'lighter';
+  for (const p of fx.trails) {
+    const [x, y] = at(p), k = (w.t - p.t) / .5; if (!seen(x, y, 12)) continue;
+    const px = x + p.vx * (w.t - p.t), py = y + p.vy * (w.t - p.t), r = 5.5 * (1 - k) + 1;
+    g.fillStyle = `rgba(255,${210 - 120 * k | 0},${120 - 100 * k | 0},${.55 * (1 - k)})`; g.beginPath(); g.arc(px, py, r, 0, 7); g.fill();
+    g.fillStyle = `rgba(150,200,255,${.28 * (1 - k)})`; g.beginPath(); g.arc(px, py, r * 1.9, 0, 7); g.fill();
+  }
+  g.restore();
+}
+function drawDust() {
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(190,205,255,.22)';
+  for (const d of dust) { const [x, y] = S.starAt(d, cam, vw, vh); g.beginPath(); g.arc(x, y, 1.4 + d.z, 0, 7); g.fill(); }
+  g.restore();
+}
 const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; e.lastElementChild.textContent = text; };
 
 let cam = null, vw = 0, vh = 0, zoom = 1;
@@ -143,24 +202,30 @@ function rockShape(o) {
   return p;
 }
 function draw() {
-  const dpr = Math.min(2, devicePixelRatio || 1);
+  const t00 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1);
   // never so wide a view that fresh rocks would appear on it
-  zoom = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
+  zoom = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
+  const dt = fx.tick(); zoom *= fx.zoomK(); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, fx.focus(dt));
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
-  g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
+  g.setTransform(dpr * zoom, 0, 0, dpr * zoom, fx.off.x * dpr, fx.off.y * dpr); g.fillStyle = '#05060f'; g.fillRect(-40, -40, vw + 80, vh + 80);
   art.drawBackdrop(g, cam, vw, vh);
   for (const s of stars) { g.fillStyle = `rgba(170,190,255,${s.z * 1.6})`; g.fillRect(...S.starAt(s, cam, vw, vh), 1.5, 1.5); }
   for (const p of w.worlds) drawWorld(p);
   for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && art.drawRock(g, o, w.t, {x, y})) drawCraters(o, x, y); else if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
-  for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
+  for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 14)) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(80,255,140,${.16 + .06 * Math.sin(w.t * 6 + x)})`; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.restore(); } if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
   for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 30) && !art.drawDrone(g, d, w.t, {x, y, colour: colour(d.by)})) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
   drawBeams();
+  for (const s of w.ships) fx.flame(s);
+  drawFlames();
   for (const s of w.ships) drawShip(s);
+  drawDust();
   drawBursts();
+  bloom();
   radar();
   arrows();
   hud();
+  fx.frame(performance.now() - t00);
 }
 const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
 function colour(id) {
@@ -233,6 +298,11 @@ function drawWorld(p) {
   const [lit, dark] = LAND[+p.id.slice(1) % LAND.length], fill = g.createRadialGradient(x - p.r * .4, y - p.r * .4, p.r * .1, x, y, p.r);
   fill.addColorStop(0, lit); fill.addColorStop(1, dark); g.fillStyle = fill; g.beginPath(); g.arc(x, y, p.r, 0, 7); g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.09)'; for (let i = -1; i < 2; i++) g.fillRect(x - p.r, y + i * p.r * .42 - 3, p.r * 2, 5 + i * 2); g.restore();
+  }
+  { // night side and a thin atmosphere: lit from the upper left
+    g.save(); g.beginPath(); g.arc(x, y, p.r, 0, 7); g.clip();
+    const sh = g.createRadialGradient(x - p.r * .45, y - p.r * .45, p.r * .25, x, y, p.r * 1.12); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(.55, 'rgba(2,3,14,.16)'); sh.addColorStop(1, 'rgba(2,3,14,.62)'); g.fillStyle = sh; g.fillRect(x - p.r, y - p.r, p.r * 2, p.r * 2); g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter'; const rim = g.createRadialGradient(x, y, p.r * .92, x, y, p.r * 1.2); rim.addColorStop(0, 'rgba(120,170,255,0)'); rim.addColorStop(.3, 'rgba(120,170,255,.3)'); rim.addColorStop(1, 'rgba(120,170,255,0)'); g.fillStyle = rim; g.beginPath(); g.arc(x, y, p.r * 1.2, 0, 7); g.fill(); g.restore();
   }
   if (p.owner) ring(x, y, p.r + 7, 0, 7, colour(p.owner), 3);
   else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
@@ -464,6 +534,8 @@ let news = {text: '', until: 0};
 function sounds() {
   for (const e of w.events) {
     const own = e.by === me.id;
+    if (own) fx.kick({hurt: 8, wreck: 14, break: 2.4, carve: 1.2, shot: .5, pop: 2}[e.k] || 0);
+    if (own && e.k === 'pay' && w.worlds.some((p) => p.owner === me.id && Math.hypot(...delta(p.x, p.y, me.x, me.y)) < p.r + REACH_DRAW + 2)) fx.punch = Math.min(.06, fx.punch + .02); // cargo comes home
     if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
     if (MINE_ONLY.includes(e.k) && !own) continue;
     if (e.k === 'lost') news = {text: e.text, until: w.t + 5};
@@ -487,7 +559,7 @@ let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
 $('start').style.display = started ? 'none' : '';
-function begin() { if (started) return; started = true; mouse = null; audio.wake(); $('start').style.display = 'none'; }
+function begin() { if (started) return; started = true; mouse = null; audio.wake(); if (INTRO) fx.start(); $('start').style.display = 'none'; }
 $('play').addEventListener('click', begin);
 // PLAY ONLINE: the same page in the shared arena
 if (!q.has('online')) { const b = $('play').cloneNode(); b.id = 'online'; b.textContent = 'PLAY ONLINE'; b.addEventListener('click', () => { location.search = '?online=1'; }); $('play').after(b); }
@@ -508,7 +580,7 @@ if (q.has('online')) {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.id) id = m.id;
-    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) net.hint = performance.now() + 7000; net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
   ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
   setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
