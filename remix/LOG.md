@@ -94,3 +94,4 @@
 - online-rematch-clock: the shared arena end screen counts down to the next match; red then green, server/test.mjs passes.
 - settle-to-pay (review finding): letting go over a world you can pay now settles the ship (drag 4.5 instead of 0.5), so a run-up of 150 to 500 px pays instead of overshooting; flyover checks now cross with thrust on. red then green.
 - new-match-calm (review finding): the red hit edge is cleared when the clock goes back (shared arena rematch). red then green.
+- clock-share (review finding): the play-test seeds (1-24 with a captain in the player seat, 200-219) are now a check: 5 of 44 matches end on the clock (10 before settling), 4 to 6 of 40 on three other seed sets. red on the old rules, then green.

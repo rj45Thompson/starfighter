@@ -670,6 +670,30 @@
    "state": "done",
    "red_at": "2026-12-14 21:18",
    "done_at": "2026-12-14 22:24"
+  },
+  {
+   "id": "settle-to-pay",
+   "title": "A captain who flies to a world and lets go settles there long enough to pay",
+   "check": "node checks/settle.mjs",
+   "state": "done",
+   "red_at": "2026-12-14 23:23",
+   "done_at": "2026-12-14 23:24"
+  },
+  {
+   "id": "new-match-calm",
+   "title": "The next match starts without the last one's red screen edge",
+   "check": "py checks/new-match-calm.py",
+   "state": "done",
+   "red_at": "2026-12-14 23:23",
+   "done_at": "2026-12-14 23:25"
+  },
+  {
+   "id": "clock-share",
+   "title": "Fewer than one match in five ends on the clock on any seed set (play test: 11 of 44 on seeds 1-24 and 200-219)",
+   "check": "node checks/pacing.mjs playtest",
+   "state": "done",
+   "red_at": "2026-12-14 23:32",
+   "done_at": "2026-12-14 23:45"
   }
  ]
 }
