@@ -459,6 +459,7 @@ const narrow = () => innerWidth <= 500; // a phone held upright
 // the top of the screen is shared: the clock, warnings and the wreck note keep between the cards and the radar
 function stackTop() {
   const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, vh * .24) * Math.min(1, zoom) + 16, innerWidth - $('mute').getBoundingClientRect().left + 6); // the wider of radar and buttons
+  $('note').style.top = narrow() ? Math.max(250, ...[...$('colonies').children].map((b) => b.getBoundingClientRect().bottom + 8)) + 'px' : ''; // upright phone: under the cards, not over them
   for (const e of [a, $('clock'), $('note')]) { e.style.left = cards ? cards + 6 + 'px' : ''; e.style.right = cards ? radar + 'px' : ''; }
 }
 
