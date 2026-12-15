@@ -1,5 +1,5 @@
 # the clock, warnings and news never lie on the how-to, the refit buttons, the world cards or each other
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done, drawn
 # three worlds with a lab (a wide research card), two being claimed, and a countdown on the clock
 SCENE = """(()=>{const {me,w,S}=game; w.rocks=[]; w.refill=1e9; me.safe=1e9; w.ships[1].safe=1e9;
  w.worlds.slice(0,4).forEach((p,i)=>Object.assign(p,{owner:me.id,pop:3,levels:{lab:1},x:S.wrap(me.x+900+i*9,S.W),y:S.wrap(me.y+900,S.H)})); me.founded=true; w.ships[1].founded=true;
@@ -20,11 +20,11 @@ def overlaps(boxes):
             if min(a['r'], c['r']) - max(a['l'], c['l']) > 2 and min(a['b'], c['b']) - max(a['t'], c['t']) > 2: bad.append(a['kind'] + ' on ' + c['kind'])
     return sorted(set(bad))
 for tag, pg in pages(['phone', 'desk'], 'seed=11&bots=1'):
-    pg.evaluate(SCENE); pg.wait_for_timeout(600)
+    pg.evaluate(SCENE); drawn(pg)
     b = pg.evaluate(BOXES); kinds = {x['kind'] for x in b}
     ok({'clock', 'alert', 'help', 'card'} <= kinds, f'{tag}: clock, two warnings, how-to and cards are up ({sorted(kinds)})')
     ok(not overlaps(b), f'{tag}: none lies on another {overlaps(b)}')
-    pg.evaluate("(()=>{const {me,S}=game; for(const k of S.STATS) me.stat[k]=2})()"); pg.wait_for_timeout(600)
+    pg.evaluate("(()=>{const {me,S}=game; for(const k of S.STATS) me.stat[k]=2})()"); drawn(pg)
     b = pg.evaluate(BOXES)
     ok(any(x['kind'] == 'refit' for x in b) and not overlaps(b), f'{tag}: nor with the refit buttons up {overlaps(b)}')
     ok(all(x['l'] >= 0 and x['r'] <= pg.viewport_size['width'] for x in b), f'{tag}: all of it is on the screen')

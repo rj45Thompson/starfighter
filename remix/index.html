@@ -45,6 +45,10 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #prompt{font-size:12px;font-weight:800;color:#ffd166;text-shadow:0 1px 3px #000;margin-bottom:2px}#prompt:empty{display:none}
 #stats button small{display:block;font:600 10px system-ui,sans-serif;text-transform:none;color:#ffe29a;line-height:1.15}
 #ship{margin-top:2px;font-size:11px;color:#8f9ac4}
+/* computers: no word under 11 px, and larger again on a big monitor */
+@media (min-height:461px) and (max-height:899px){#colonies:has(button:nth-child(6)) .more{display:none}} /* a long column drops its detail lines; a tap still says them */
+@media (min-height:461px) and (min-width:501px){#mute,#pause,#colonies button,#stats button,#stats button small{font-size:11px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:11px}.meter b{font-size:11px}#ship{font-size:12px}#colonies{width:195px}}
+@media (min-height:900px) and (min-width:1500px){#tag,#alert,#clock{font-size:16px}#help{font-size:15px;width:580px}#hud{width:540px}#colonies{width:230px}#mute,#pause{padding:5px 10px}#mute,#pause,#colonies button,#stats button,#stats button small,#tier button{font-size:13px}.meter,#vitals .meter{height:18px}.meter b,#vitals .meter b{font-size:13px;line-height:18px}#ship,#prompt{font-size:14px}#pause{top:calc(min(120px, 24vh) + 46px)}}
 /* phones: no word under 10 px, and buttons a finger can hit */
 @media (max-height:460px),(max-width:500px){#mute,#pause{font-size:10px;min-width:68px;height:40px}#pause{top:calc(min(120px, 24vh) + 58px)}#stats button{min-height:40px}#vitals .meter{height:13px}#vitals .meter b{line-height:13px;font-size:10px}#tier button{min-height:40px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
@@ -84,7 +88,8 @@ function rockShape(o) {
 }
 function draw() {
   const dpr = Math.min(2, devicePixelRatio || 1);
-  zoom = Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
+  // never so wide a view that fresh rocks would appear on it
+  zoom = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, me);
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0); g.fillStyle = '#05060f'; g.fillRect(0, 0, vw, vh);
   art.drawBackdrop(g, cam, vw, vh);
@@ -125,7 +130,8 @@ function drawBursts() {
 }
 // the whole arena, top right, centred on you
 function radar() {
-  const R = Math.min(120, vh * .24), k = R / W, ox = vw - R - 8, oy = 8;
+  const R = Math.min(120, vh * .24) * Math.min(1, zoom) / zoom, k = R / W, // no wider on screen than the buttons under it allow
+    ox = vw - R - 8, oy = 8;
   g.fillStyle = 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
   const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
   for (const o of w.rocks) dot(o, 2, '#7d6a57');
@@ -268,7 +274,7 @@ const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b
 const narrow = () => innerWidth <= 500; // a phone held upright
 // the top of the screen is shared: warnings keep between the cards and the radar, and what is under them moves down
 function stackTop() {
-  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.min(120, vh * .24) * zoom + 16;
+  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.min(120, vh * .24) * Math.min(1, zoom) + 16;
   a.style.left = cards ? cards + 6 + 'px' : ''; a.style.right = cards ? radar + 'px' : '';
   const under = a.textContent ? a.getBoundingClientRect().bottom + 4 : 0;
   $('help').style.top = under > (narrow() ? 90 : 30) ? under + 'px' : ''; $('tier').style.top = under > 56 ? under + 'px' : '';

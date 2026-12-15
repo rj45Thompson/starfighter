@@ -555,7 +555,9 @@
    "id": "big-screen",
    "title": "On a large monitor fresh rocks still appear off screen and words stay a readable size",
    "check": "py checks/big-screen.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 18:51",
+   "done_at": "2026-12-14 18:53"
   },
   {
    "id": "touch-laptop",

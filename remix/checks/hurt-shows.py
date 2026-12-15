@@ -1,5 +1,5 @@
 # being hit shows at the screen's edge: blue for the shield, stronger red for the hull, and a low hull keeps warning
-import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done
+import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done, drawn
 # every look the edge takes, with the game time, so a slow machine cannot miss a short flash
 SPY = """(()=>{window.looks=[]; const e=document.getElementById('hit'); if(!e) return; new MutationObserver(()=>looks.push({t:game.w.t,o:+e.style.opacity,c:e.style.backgroundImage})).observe(e,{attributes:true,attributeFilter:['style']})})()"""
 def after(pg, js, secs):
@@ -10,7 +10,7 @@ now = "(()=>{const e=document.getElementById('hit'); return e && e.offsetParent!
 red = lambda l: 'rgba(255, 60, 40' in l['c']
 blue = lambda l: 'rgba(70, 170, 255' in l['c']
 for tag, pg in pages(['phone', 'desk']):
-    pg.evaluate("(()=>{const {me,w}=game; w.rocks=[]; w.refill=1e9; me.safe=0})()"); pg.wait_for_timeout(300); pg.evaluate(SPY)
+    pg.evaluate("(()=>{const {me,w}=game; w.rocks=[]; w.refill=1e9; me.safe=0})()"); drawn(pg); pg.evaluate(SPY)
     ok(pg.evaluate("!!document.getElementById('hit')") and pg.evaluate(now) == 0, f'{tag}: unhurt, nothing shows')
     start, l = after(pg, 'S.hurt(w, me, 8)', 1.2)
     soft = max([x['o'] for x in l if blue(x)], default=0)
