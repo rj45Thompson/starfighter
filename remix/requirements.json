@@ -765,6 +765,14 @@
    "state": "done",
    "red_at": "2026-12-15 04:39",
    "done_at": "2026-12-15 04:51"
+  },
+  {
+   "id": "settler-varies",
+   "title": "The early-settling captain varies per match, not always bot 3",
+   "check": "node checks/settler-varies.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 04:51",
+   "done_at": "2026-12-15 04:52"
   }
  ]
 }

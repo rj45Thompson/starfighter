@@ -387,6 +387,8 @@ export function addBot(w) {
 }
 const nearest = (list, from, max, fit = () => true) => { let best = null, d = max; for (const o of list) if (fit(o)) { const k = dist(from, o); if (k < d) { d = k; best = o; } } return best; };
 const wish = (p) => !p.levels.battery ? 'battery' : !p.levels.yard ? 'yard' : !p.levels.lab ? 'lab' : 'foundry';
+// which captains settle early: about one in three, a different set each match (it was always bot 3)
+export const settler = (w, s) => (+s.id.slice(3) + w.seed * 7 + (w.seed >> 2)) % 3 === 0;
 export function botInput(w, s) {
   const out = {}, m = stats(s), beat = Math.floor(w.t * 10) % 2;
   if (s.points && beat) { const low = STATS.filter((k) => s.stat[k] < cap(s)).sort((a, b) => s.stat[a] - s.stat[b])[0]; if (low) out.spend = low; }
@@ -398,7 +400,7 @@ export function botInput(w, s) {
   const weak = (s.hp + s.shield) < .6 * (m.hullMax + m.shieldMax);
   const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
   let goal = null, keep = 0, shoot = false, run = false;
-  const trained = CLASSES[s.cls].tier > 1 || +s.id.slice(3) % 3 === 0; // some settle early, the rest arm first
+  const trained = CLASSES[s.cls].tier > 1 || settler(w, s); // some settle early, the rest arm first
   // they call on free worlds first, and go against a defended one only when whole and already refitted
   const dest = trained && (s.bar >= 5 || s.at && s.bar) ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 300) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id) : null) : null;
   if (foe && weak) { goal = foe; run = true; }
