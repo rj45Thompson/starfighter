@@ -627,7 +627,9 @@
    "id": "last-life-warning",
    "title": "With no world left, a standing warning says the next wreck puts you out",
    "check": "py checks/last-life.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-14 21:08",
+   "done_at": "2026-12-14 22:22"
   },
   {
    "id": "flyover-keeps-cargo",

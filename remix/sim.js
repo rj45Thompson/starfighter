@@ -270,7 +270,8 @@ export function nextBuild(p) {
 }
 // what a captain should be warned about now: others paying toward one of its worlds
 export function alerts(w, me) {
-  const out = [];
+  const out = [], s = w.ships.find((q) => q.id === me);
+  if (s?.founded && !s.out && !w.winner && !w.worlds.some((p) => p.owner === me)) out.push('No world left: if your ship is destroyed you are out');
   for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} is claiming ${p.name} ${n}/${price(p)}`);
   return out;
 }
