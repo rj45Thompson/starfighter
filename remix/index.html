@@ -48,7 +48,7 @@ body:not(.touch) #fire,body:not(.touch) #stick,body:not(.touch) #knob{display:no
 #note{position:fixed;left:0;right:0;top:20%;text-align:center;pointer-events:none}
 #note .pill{border-radius:16px;padding:10px 20px;font-size:20px;font-weight:900;color:#ffb199;border-color:#c4563c}
 #note small{display:block;font-size:14px;font-weight:600;color:var(--ink)}
-#start .big{min-width:260px}.credit{margin:0;font-size:14px;padding:3px 10px;border-radius:8px;background:rgba(8,10,28,.8);color:#c9cfe8}.credit a{color:inherit}#go{display:flex;flex-direction:column;align-items:center;gap:8px}
+#start .big{min-width:260px}.credit{margin:0;font-size:14px;padding:1px 10px;border-radius:8px;background:rgba(8,10,28,.8);color:#c9cfe8}.credit a{color:inherit}#go{display:flex;flex-direction:column;align-items:center;gap:8px}
 body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;margin:8px 4px 0;min-height:40px;padding:0 18px;border-radius:10px;font-size:14px;font-weight:900;background:var(--panel);border:1px solid var(--line)}
 #colonies{position:fixed;left:8px;top:28px;width:214px;display:grid;grid-template-columns:100%;gap:3px}
 #colonies button{display:flex;align-items:center;gap:6px;text-align:left;padding:3px 7px 3px 4px;border-radius:10px;font-size:14px;font-weight:800;line-height:16px;min-height:40px;box-sizing:border-box;min-width:0}
@@ -90,7 +90,7 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
 @media (min-height:900px) and (min-width:1500px){body,#colonies button,#stats button,#stats button small,.meter b,#tier button,#tier small,#mute,#pause{font-size:16px}#tag,#alert,#clock{font-size:18px}#hud{width:600px}#colonies{width:260px}.meter{height:22px}.meter b{line-height:22px}#bar{height:20px}#bar b{line-height:20px}#barrow{height:26px}#pause{top:calc(min(120px, 24vh) + 62px)}}
 /* a phone on its side */
 @media (max-height:380px){.sub{display:none}#go{flex-direction:row;gap:12px}#start .big{min-width:200px;min-height:44px}}
-@media (max-height:340px){#start .how .foot,#start .how .keys{font-size:11px;line-height:1.25;margin:0}#start .how>section p{font-size:12px}}
+@media (max-height:340px){.credit{padding:0 8px}#start .how .foot,#start .how .keys{font-size:11px;line-height:1.25;margin:0}#start .how>section p{font-size:12px}}
 @media (max-height:460px){#tag{display:none}#colonies{top:6px;width:178px;gap:2px}#colonies button.wide{padding-top:3px;padding-bottom:3px}#colonies .more,#colonies i{display:none!important}
  #colonies{top:4px}#colonies button{padding:0 4px 0 3px;gap:4px;line-height:15px}#colonies button img{width:26px;height:26px}
  #colonies:has(button:nth-child(5)){grid-template-columns:140px 140px;width:283px}#colonies:has(button:nth-child(5)) button.wide{grid-column:1/-1}
