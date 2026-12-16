@@ -684,14 +684,18 @@ function sounds() {
 // the menu freezes a solo match; a shared arena cannot stop for one player
 let paused = false;
 function pause(on) {
-  paused = on; $('menu').style.display = on ? 'flex' : 'none';
+  paused = on; $('menu').style.display = on ? 'flex' : 'none'; $('restart').textContent = 'Restart';
   if (!on) return;
   for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false;
   $('menu').querySelector('h2').textContent = net ? 'The arena will not wait for you' : 'Paused. Rent still due.';
   $('restart').style.display = net ? 'none' : ''; $('leave').style.display = net ? '' : 'none';
 }
 addEventListener('keydown', (e) => { if (started && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(!paused); });
-$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', () => again()); $('leave').addEventListener('click', () => { location.search = ''; });
+$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', (e) => { // a match worth keeping is asked about once
+  if (w.t > 60 && !w.winner && !me.out && e.target.textContent === 'Restart') e.target.textContent = 'Lose this match? Press again'; else again();
+});
+// back from another app, a solo match is waiting in the menu
+document.addEventListener('visibilitychange', () => { if (document.hidden && started && !net && !paused && !w.winner && !me.out) pause(true); }); $('leave').addEventListener('click', () => { location.search = ''; });
 let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
@@ -737,7 +741,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#fff;border-color:#4a6fa5">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.'}</span>`); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#fff;border-color:#4a6fa5">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : touch ? 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.' : 'Mouse aims, click shoots, W thrusts, E digs. Gems pay for worlds.'}</span>`); return; }
   requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
