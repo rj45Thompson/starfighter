@@ -142,3 +142,4 @@
 - zoom-still (fresh eyes on the phone camera): with prefers-reduced-motion the phone camera still zoomed 1.7x in and out by itself; it stays at the plain zoom now; red then green.
 - back-clear follow-up (full run): moving the cards down put them on the stick at 844x390 and moving the countdown put it on the warning at 412x800; on a sideways phone the button shows on the start, pause and end screens instead, and the countdown sits beside it upright.
 - boom-fire (fresh eyes on a phone): a destroyed ship went off as a flat orange disc with a ring and nine evenly spaced dots; it is smoke, a ragged fireball and hot streaks now, different each time; red then green, screenshot at 844x390.
+- howto-words (fresh eyes on a phone): the how-to read as compressed label-speak ('Rustbucket 1: your ship, its mark. ... No world, no ship: out.'); it says the same things in sentences now and still fits at 844x390 and 568x320; red then green.

@@ -1026,8 +1026,9 @@
    "id": "howto-words",
    "title": "the how-to reads like a person wrote it",
    "check": "python checks/howto-words.py",
-   "state": "red",
-   "red_at": "2026-12-15 18:38"
+   "state": "done",
+   "red_at": "2026-12-15 18:38",
+   "done_at": "2026-12-15 18:41"
   },
   {
    "id": "pill-clear",

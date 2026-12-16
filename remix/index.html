@@ -587,11 +587,11 @@ function stackTop() {
 // the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
-const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Blast sad little rocks, scoop gems, hover over home to cash in. Full bar: one upgrade.</p></section>
-<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Gems not spent on upgrades pay for a world you stay over; payments add up. Labs research, shipyards guard.</p></section>
+const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Blast sad little rocks, scoop gems, hover over home to cash in. A full bar buys an upgrade.</p></section>
+<section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Hover over a world to buy it with spare gems; payments add up. Labs do research, shipyards build guards.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
 <p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with a home world; rivals want it.</p>
-<p class="foot">Rustbucket 1: your ship, its mark. A wreck spills cargo, keeps upgrades and home. No world, no ship: out.</p>
+<p class="foot">Get wrecked and you drop your cargo, not your upgrades. Lose every world and the next wreck puts you out.</p>
 <p class="keys">${on ? 'Left thumb flies, FIRE shoots, LASER digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'} MENU shows this again.</p>`;
 function useTouch(on) {
   if (on === touch) return;
