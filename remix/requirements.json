@@ -1037,6 +1037,26 @@
    "state": "done",
    "red_at": "2026-12-15 18:39",
    "done_at": "2026-12-15 18:41"
+  },
+  {
+   "id": "home-says",
+   "title": "the home label says what the gems build",
+   "check": "node checks/home-says.mjs",
+   "state": "done",
+   "red_at": "2026-12-15 20:07",
+   "done_at": "2026-12-15 20:07"
+  },
+  {
+   "id": "built-says",
+   "title": "a finished building says what was built and what it does",
+   "check": "python checks/built-says.py",
+   "state": "open"
+  },
+  {
+   "id": "spent-says",
+   "title": "a spent upgrade point says what the ship got",
+   "check": "python checks/spent-says.py",
+   "state": "open"
   }
  ]
 }

@@ -146,3 +146,4 @@
 - pill-clear (fresh eyes on a phone): the TAP FOR FULL SCREEN pill sat on the tagline and the CLAIM heading (on the title at 740 and 568 wide); it stays off the start screen, where the first tap asks for full screen anyway; red then green.
 - howto-words follow-up (full run): the ship's mark is back in the sentence about wrecks, and three older checks look for the new wording.
 - howto-words follow-up 2 (full run): the wreck sentence is shorter, so the start screen does not scroll at 568x320.
+- home-says (fresh eyes on a phone, ship or home): the label under home said 'hover to cash in' and never what that buys; it names the building the gems go to, or says all built; red then green.

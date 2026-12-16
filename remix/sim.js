@@ -368,7 +368,7 @@ export function wanted(w, me) {
 }
 // the line under a world: what it costs you before you have paid anything
 export function worldNote(p, me) {
-  if (p.owner === me) return p.home === me ? 'your home: hover to cash in' : '';
+  if (p.owner === me) return p.home !== me ? '' : full(p) ? 'your home: all built' : `your home: gems here build ${BUILDS[(p.levels[p.build] || 0) < MAX_LEVEL ? p.build : nextBuild(p).split(':')[1]].name}`;
   const paid = p.claim[me] || 0;
   return paid ? `${paid}/${price(p)} gems paid` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}`;
 }
