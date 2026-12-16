@@ -127,6 +127,8 @@ body #menu .box,body #end .box{border:12px solid transparent;border-radius:0;bac
 body #mute,body #pause{border-color:transparent;border-radius:0;background:#1b2147;border-image:url(ui/quiet.svg) 14 fill / 6px;box-shadow:none}   /* the border keeps its own width: messages are placed round these two */
 body #mute:hover,body #pause:hover{border-image-source:url(ui/quiet-hover.svg)}
 body #mute:active,body #pause:active{border-image-source:url(ui/quiet-down.svg)}
+body #colonies button,body #stats button,body #tier button{border-color:transparent;border-radius:0;border-image:url(ui/bevel.svg) 14 / 8px;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}   /* the match's cards and upgrade buttons: cut corners and a bolted bevel; their own colours and border widths stay */
+body #colonies button:active,body #stats button:active,body #tier button:active{filter:brightness(.82)}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
