@@ -127,6 +127,12 @@ body.wait #view{visibility:hidden}
 @media (max-height:420px){#view{right:98px;top:calc(min(120px, 24vh) + 64px)}}
 @media (max-height:340px){#view{right:114px;top:calc(min(120px, 24vh) + 14px)}}
 @media (max-width:500px){#view{top:194px}}
+/* the opening shot: nothing on the screen but the ship, two black bars and how to skip it */
+#cine{position:fixed;inset:0;z-index:5;display:none;pointer-events:none}
+#cine i{position:absolute;left:0;right:0;height:7%;background:#000}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
+#cine b{position:absolute;left:0;right:0;bottom:calc(7% + 14px);text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);text-shadow:0 1px 3px #000}
+body.intro #cine{display:block}
+body.intro :is(#hud,#colonies,#mute,#pause,#view,#gun,#tag,#clock,#alert,#note,#stick,#knob,#fire,#laser,#fsBack,#fsPrompt,#hit){visibility:hidden!important}
 /* salvage plates (ui/): the big buttons are bolted hull plates with hover, pressed and disabled states; cards are cut-corner frames */
 body .big{border:8px solid transparent;border-radius:0;background:none;border-image:url(ui/go.svg) 14 fill;box-shadow:none;padding:3px 28px}
 body .big:hover{border-image-source:url(ui/go-hover.svg)}
@@ -148,6 +154,7 @@ body #colonies button:active,body #stats button:active,body #tier button:active{
 <div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
+<div id="cine"><i></i><i></i><b></b></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
 <div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="/CREDITS" target="_blank" rel="noopener">credits</a></p></div>
@@ -225,6 +232,7 @@ const fx = {
   frame(ms) { fx.ms += (ms - fx.ms) * .1; fx.slow = fx.ms > 26 ? fx.slow + 1 : Math.max(0, fx.slow - 1); if (fx.slow > 90 && fx.bloom) { fx.bloom = false; $('vig').style.display = 'none'; fx.trails.length = Math.min(fx.trails.length, 80); } },
 };
 const INTRO = !still.matches && (q.get('intro') === '1' || (q.get('intro') !== '0' && !navigator.webdriver)); // an automated browser skips the fly-in unless asked
+const INTRO3 = !still.matches && (q.get('intro') === '3' || (!q.has('intro') && !navigator.webdriver)); // the opening shot over the 3D ship; where it cannot run, the plain fly-in does
 const small = document.createElement('canvas'), small2 = document.createElement('canvas');
 // a soft glow: the picture squeezed to an eighth, squared (so only the bright parts stay), and laid back over itself, lightened
 function bloom() {
@@ -299,7 +307,8 @@ function rockShape(o) {
 }
 function draw() {
   const t00 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1), three = cams.on();
-  if (v3) v3.show(three);
+  if (intro.fade !== null) { const k = Math.min(1, (fx.now - intro.fade) / .55); c.style.opacity = k; if (k >= 1) { intro.fade = null; c.style.opacity = ''; } }
+  if (v3) v3.show(three || intro.fade !== null);
   if (three) return draw3(t00, dpr);
   // never so wide a view that fresh rocks would appear on it
   base = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
@@ -348,6 +357,44 @@ const cams = {
 game.cams = cams; Object.defineProperty(game, 'v3', {get: () => v3});
 $('view').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cams.set(cams.view === 'b' ? 'a' : 'b', true); });
 addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.repeat && started && !paused) cams.set(cams.view === 'b' ? 'a' : 'b', true); });
+// the opening: close on your ship, round it, and out to whichever camera is on. A tap or a key ends it.
+const intro = {
+  at: null, fade: null,
+  running: () => intro.at !== null,
+  start() {
+    if (!v3 || !v3.loaded(me.cls) || me.hp <= 0) return false;
+    intro.at = fx.now; v3.yaw = me.a;
+    cams.pose = intro.pose; cams.bare = true; document.body.classList.add('intro');
+    $('cine').lastElementChild.textContent = touch ? 'Tap to skip' : 'Click to skip';
+    return true;
+  },
+  end() {
+    if (intro.at === null) return;
+    intro.at = null; cams.pose = null; cams.bare = false; document.body.classList.remove('intro');
+    if (cams.view === 'a') { intro.fade = fx.now; c.style.opacity = 0; }
+  },
+  pose(P0, yaw, size) {
+    const top = cams.view === 'a', t = Math.min(1, (fx.now - intro.at) / (top ? 4 : 3.6)), e = t * t * t * (t * (t * 6 - 15) + 10), mix = (a, b, k = e) => a + (b - a) * k, tall = innerHeight > innerWidth ? 1.5 : 1;
+    if (t >= 1) setTimeout(intro.end);
+    let az, el, far, look, fov;
+    if (top) {
+      fov = mix(34, 50); az = me.a + .85; az += (((Math.PI / 2 - az + 3 * Math.PI) % (2 * Math.PI)) - Math.PI) * e;
+      el = mix(.17, 1.55, Math.pow(e, 1.25)); far = mix(size * 2.7 * tall, innerHeight / base / 2 / Math.tan(25 * Math.PI / 180), Math.pow(e, 1.5));
+      look = P0.look.clone().set(0, 0, 0);
+    } else {
+      const back = Math.hypot(P0.eye.x, P0.eye.z);
+      fov = mix(34, P0.fov); az = me.a + mix(.85, Math.PI);
+      el = mix(.17, Math.atan2(P0.eye.y, back)); far = mix(size * 2.7 * tall, Math.hypot(back, P0.eye.y));
+      look = P0.look.clone().multiplyScalar(e * e);
+    }
+    return {eye: P0.eye.clone().set(Math.cos(az) * Math.cos(el) * far, Math.sin(el) * far, Math.sin(az) * Math.cos(el) * far), look, fov};
+  },
+};
+game.intro = intro;
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, (e) => { // the tap that skips does nothing else: no shot, no menu, no steering
+  if (!intro.running() || fx.now - intro.at < .25) return;
+  e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); intro.end();
+}, true);
 function draw3(t00, dpr) {
   base = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
   const dt = fx.tick(); fx.moves(dt); zoom = 1; vw = innerWidth; vh = innerHeight; cam = S.follow(cam, fx.focus(dt));
@@ -355,7 +402,7 @@ function draw3(t00, dpr) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
   const loose = v3.frame(w, me, {dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra});
   const P = v3.project, inView = (p, far = 1700) => p.front && p.depth < far && p.x > -250 && p.y > -250 && p.x < vw + 250 && p.y < vh + 250;
-  for (const p of w.worlds) world3(p, P, inView);
+  if (!cams.bare) for (const p of w.worlds) world3(p, P, inView);
   for (const o of w.rocks) if (o.holes) { // fresh cuts glow where they were made
     const turn = art.rockLook(o, w.t).turn;
     g.save(); g.globalCompositeOperation = 'lighter';
@@ -398,6 +445,7 @@ function draw3(t00, dpr) {
     g.fillStyle = `rgba(150,200,255,${.2 * (1 - k)})`; g.beginPath(); g.arc(p.x, p.y, r * 1.9, 0, 7); g.fill();
   }
   g.restore();
+  if (cams.bare) { fx.frame(performance.now() - t00); return; }
   for (const s of loose) { const p = P(s.x, s.y); if (!inView(p)) continue; g.save(); g.translate(p.x, p.y); g.scale(p.k, p.k); art.drawShip(g, {...s, a: -Math.PI / 2}, w.t, {x: 0, y: 0, colour: colour(s.id)}); g.restore(); }
   for (const s of w.ships) {
     if (s.hp <= 0 || s.out) continue;
@@ -833,7 +881,8 @@ let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
 $('start').style.display = started ? 'none' : '';
-function begin() { if (started) return; started = true; mouse = null; audio.wake(); if (INTRO) fx.start(); $('start').style.display = 'none'; }
+function begin() { if (started) return; started = true; mouse = null; audio.wake(); if (!(INTRO3 && intro.start()) && INTRO) fx.start(); $('start').style.display = 'none'; }
+if (INTRO3 && !started) cams.load().catch((e) => { console.error(e); cams.loading = null; }); // fetched while the start screen is read
 $('play').addEventListener('click', begin);
 // PLAY ONLINE: the same page in the shared arena
 if (!q.has('online')) { const b = $('play').cloneNode(); b.id = 'online'; b.textContent = 'PLAY ONLINE'; b.addEventListener('click', () => { location.search = '?online=1'; }); $('play').after(b); }
@@ -854,7 +903,7 @@ if (q.has('online')) {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.id) { id = m.id; net.fresh = m.fresh; }
-    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (!(INTRO3 && intro.start()) && INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
   ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
   setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
@@ -875,7 +924,7 @@ function coast(dt) {
 }
 function frame(now) {
   if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#fff;border-color:#4a6fa5">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : touch ? 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.' : 'Mouse aims, click shoots, W thrusts, E digs. Gems pay for worlds.'}</span>`); return; }
-  requestAnimationFrame(frame); acc = paused || !started ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
+  requestAnimationFrame(frame); acc = paused || !started || intro.running() ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
 }

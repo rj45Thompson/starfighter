@@ -1088,6 +1088,12 @@
    "title": "RJ 12-16: A/B camera, top-down or low behind the 3D ship",
    "check": "py -3 checks/cam-ab.py",
    "state": "done"
+  },
+  {
+   "id": "intro-close",
+   "title": "RJ 12-16: PLAY opens close on the 3D ship and pulls out into play",
+   "check": "py -3 checks/intro-close.py",
+   "state": "done"
   }
  ]
 }
