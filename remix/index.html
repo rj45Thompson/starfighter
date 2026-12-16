@@ -104,6 +104,13 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
 @media (max-width:500px){#laser{right:144px;bottom:44px}#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:146px}#colonies{top:196px}#colonies:has(button:nth-child(4)){grid-template-columns:1fr 1fr;width:min(344px,calc(100vw - 16px));max-height:calc(50vh - 244px);min-height:124px;align-content:start;overflow-y:auto;touch-action:pan-y}#colonies:has(button:nth-child(4)) button{min-height:40px}#colonies:has(button:nth-child(4)) .more{display:none!important}#colonies:has(button:nth-child(4)) img{width:24px;height:24px}
  #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
+/* the BACK button from fit.js has the top left corner: the name, the cards and the title make room for it */
+@media (max-width:500px){body:has(#fsBack) #clock{left:calc(max(8px,env(safe-area-inset-left)) + 104px)}}
+body:has(#fsBack) #tag{left:calc(max(8px,env(safe-area-inset-left)) + 112px)}
+@media (min-width:501px) and (min-height:461px){body:has(#fsBack) #colonies{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
+/* a sideways phone has no room for it beside the cards and the stick: there it is on the start, pause and end screens */
+@media (max-height:460px){body:has(#start[style*="none"]):not(:has(#menu[style*="flex"],#end[style*="flex"])) #fsBack{display:none}}
+@media (min-height:461px){body:has(#fsBack) #start{padding-top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
@@ -157,7 +164,7 @@ const fx = {
   },
   // on a phone the camera comes in close while nothing is going on, and backs out for ships, guns, speed and hits
   closer(dt) {
-    if (Math.min(innerWidth, innerHeight) >= 520) return 1;
+    if (still.matches || Math.min(innerWidth, innerHeight) >= 520) return 1;
     let d = 1e9; const look = (o) => d = Math.min(d, S.dist(me, o));
     for (const s of w.ships) if (s.id !== me.id && s.hp > 0 && !s.out) look(s);
     for (const q of w.drones) if (q.by !== me.id) look(q);
@@ -329,7 +336,7 @@ function radar() {
 // an arrow at the screen's edge toward each wanted world that is out of sight, clear of the cards, radar and buttons
 function arrows() {
   const cards = $('colonies').getBoundingClientRect(), cx = vw / 2, cy = vh / 2;
-  const left = Math.max(30, cards.height ? cards.right + 24 : 0) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
+  const left = (cards.height && cards.right + 24 < innerWidth * .42 ? cards.right + 24 : 30) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
   // south: just above the bottom panel, and never closer than 110 px under the ship
   const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, $('hud').getBoundingClientRect().top - 22)) / zoom;
   game.edges = [];
