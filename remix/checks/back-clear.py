@@ -17,5 +17,6 @@ for tag, pg in pages(['phone', 'pt', 'desk'], play=False):
         h = pg.evaluate(HIT, '#colonies button, #tag, #clock'); ok(not h, f'{tag}, {n} worlds: not on a card {h}')
     pg.screenshot(path=f'C:/Users/r_jay/AppData/Local/Temp/claude/s/294370288184/scratchpad/back-{tag}.png')
     pg.click('#pause'); drawn(pg)
+    ok(pg.is_visible('#fsBack'), f'{tag}: the BACK button is on the pause screen')
     h = pg.evaluate(HIT, '#menu .title'); ok(not h, f'{tag}: not on the pause title {h}')
 done()

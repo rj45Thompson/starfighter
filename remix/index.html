@@ -105,9 +105,11 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
  #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
 /* the BACK button from fit.js has the top left corner: the name, the cards and the title make room for it */
-@media (max-width:500px){body:has(#fsBack) #clock{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
+@media (max-width:500px){body:has(#fsBack) #clock{left:calc(max(8px,env(safe-area-inset-left)) + 104px)}}
 body:has(#fsBack) #tag{left:calc(max(8px,env(safe-area-inset-left)) + 112px)}
-@media (min-width:501px){body:has(#fsBack) #colonies{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
+@media (min-width:501px) and (min-height:461px){body:has(#fsBack) #colonies{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
+/* a sideways phone has no room for it beside the cards and the stick: there it is on the start, pause and end screens */
+@media (max-height:460px){body:has(#start[style*="none"]):not(:has(#menu[style*="flex"],#end[style*="flex"])) #fsBack{display:none}}
 @media (min-height:461px){body:has(#fsBack) #start{padding-top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
