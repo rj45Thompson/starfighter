@@ -114,6 +114,19 @@ body:has(#fsBack) #tag{left:calc(max(8px,env(safe-area-inset-left)) + 112px)}
 @media (max-height:460px){body:has(#start[style*="none"]):not(:has(#menu[style*="flex"],#end[style*="flex"])) #fsBack{display:none}}
 @media (min-height:461px){body:has(#fsBack) #start{padding-top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
 
+/* the A/B camera switch: the same plate as SOUND and MENU */
+#view{position:fixed;right:8px;top:calc(min(120px, 24vh) + 114px);min-width:84px;height:44px;box-sizing:border-box;padding:0;display:grid;grid-template-columns:1fr 1fr;align-content:center;align-items:center;justify-items:center;border:2px solid transparent;border-image:url(ui/quiet.svg) 14 fill / 6px;background:#1b2147}
+#view small{grid-column:1/-1;font-size:13px;font-weight:800;letter-spacing:.04em;line-height:15px;color:var(--soft)}
+#view b{font-size:13px;font-weight:900;letter-spacing:.04em;line-height:17px;color:#7d88b8;width:calc(100% - 8px);text-align:center}
+#view b.on{color:#1c0d02;background:var(--gold);clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 5px,100% calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,0 calc(100% - 5px),0 5px)}
+#view:hover{border-image-source:url(ui/quiet-hover.svg)}
+#view:active{border-image-source:url(ui/quiet-down.svg)}
+#view:focus-visible{outline:2px solid #7fe7ff;outline-offset:2px}
+body.wait #view{visibility:hidden}
+@media (min-height:900px) and (min-width:1500px){#view{top:calc(min(120px, 24vh) + 112px)}}
+@media (max-height:420px){#view{right:98px;top:calc(min(120px, 24vh) + 64px)}}
+@media (max-height:340px){#view{right:114px;top:calc(min(120px, 24vh) + 14px)}}
+@media (max-width:500px){#view{top:194px}}
 /* salvage plates (ui/): the big buttons are bolted hull plates with hover, pressed and disabled states; cards are cut-corner frames */
 body .big{border:8px solid transparent;border-radius:0;background:none;border-image:url(ui/go.svg) 14 fill;box-shadow:none;padding:3px 28px}
 body .big:hover{border-image-source:url(ui/go-hover.svg)}
@@ -131,7 +144,7 @@ body #colonies button,body #stats button,body #tier button{border-color:transpar
 body #colonies button:active,body #stats button:active,body #tier button:active{filter:brightness(.82)}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
-<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
+<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button>
 <div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
@@ -272,7 +285,7 @@ const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.widt
 
 let cam = null, vw = 0, vh = 0, zoom = 1, base = 1;
 // screen place of a world point, taking the short way round the wrapping arena
-const at = (o) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); return [vw / 2 + dx, vh / 2 + dy]; };
+let at = (o) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); return [vw / 2 + dx, vh / 2 + dy]; };
 const seen = (x, y, r) => x > -r && y > -r && x < vw + r && y < vh + r;
 function poly(x, y, pts, fill, a = 0, stroke) {
   g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath();
@@ -285,7 +298,9 @@ function rockShape(o) {
   return p;
 }
 function draw() {
-  const t00 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1);
+  const t00 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1), three = cams.on();
+  if (v3) v3.show(three);
+  if (three) return draw3(t00, dpr);
   // never so wide a view that fresh rocks would appear on it
   base = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
   const dt = fx.tick(); fx.moves(dt); zoom = base * fx.closer(dt) * fx.zoomK() * fx.beat(); vw = innerWidth / zoom; vh = innerHeight / zoom; cam = S.follow(cam, fx.focus(dt));
@@ -314,6 +329,117 @@ function draw() {
   arrows();
   hud();
   fx.frame(performance.now() - t00);
+}
+// camera B: the arena through view3d.js (the Meshy models themselves), with the light, words and bars laid over it here
+let v3 = null;
+const cams = {
+  view: 'a', loading: null,
+  on: () => !!(v3 && v3.loaded(me.cls) && (cams.view === 'b' || cams.pose)),
+  pose: null, // a camera move that owns the picture for a while (the intro, the gun)
+  load() {
+    return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c)).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => v3 = x));
+  },
+  set(to, save) {
+    cams.view = to; if (save) localStorage.emberCam = to;
+    for (const b of $('view').querySelectorAll('b')) b.classList.toggle('on', b.dataset.v === to);
+    if (to === 'b') cams.load().then(() => cams.view === 'b' && !v3.loaded(me.cls) && v3.want(me.cls)).catch((e) => { console.error(e); cams.loading = null; cams.set('a', false); news = {text: 'The 3D camera did not load on this device. Staying on the top view.', until: w.t + 5}; });
+  },
+};
+game.cams = cams; Object.defineProperty(game, 'v3', {get: () => v3});
+$('view').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cams.set(cams.view === 'b' ? 'a' : 'b', true); });
+addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.repeat && started && !paused) cams.set(cams.view === 'b' ? 'a' : 'b', true); });
+function draw3(t00, dpr) {
+  base = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
+  const dt = fx.tick(); fx.moves(dt); zoom = 1; vw = innerWidth; vh = innerHeight; cam = S.follow(cam, fx.focus(dt));
+  if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
+  const loose = v3.frame(w, me, {dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra});
+  const P = v3.project, inView = (p, far = 1700) => p.front && p.depth < far && p.x > -250 && p.y > -250 && p.x < vw + 250 && p.y < vh + 250;
+  for (const p of w.worlds) world3(p, P, inView);
+  for (const o of w.rocks) if (o.holes) { // fresh cuts glow where they were made
+    const turn = art.rockLook(o, w.t).turn;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    for (const h of o.holes) {
+      const a = turn - art.rockLook(o, h.t).turn, ca = Math.cos(a), sa = Math.sin(a), p = P(S.wrap(o.x + (h.x * ca - h.y * sa) * 1.05, W), S.wrap(o.y + (h.x * sa + h.y * ca) * 1.05, H), o.r * .25); if (!inView(p)) continue;
+      const hot = Math.max(.25, 1 - (w.t - h.t) / 1.8), r = h.r * 1.7 * p.k, f = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      f.addColorStop(0, `rgba(255,190,90,${.75 * hot})`); f.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = f; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+    }
+    g.restore();
+  }
+  for (const q of w.gems) {
+    const p = P(q.x, q.y); if (!inView(p, 1400)) continue;
+    const k = Math.min(p.k, 7);
+    g.save(); g.translate(p.x, p.y); g.scale(k, k); art.drawGem(g, q, w.t, {x: 0, y: 0}); g.restore();
+  }
+  for (const b of w.shots) {
+    const p = P(b.x, b.y), z = P(S.wrap(b.x + b.vx * .01, W), S.wrap(b.y + b.vy * .01, H)); if (!inView(p) || !z.front) continue;
+    const k = Math.min(p.k, 2.8);
+    g.save(); g.globalCompositeOperation = 'lighter'; g.translate(p.x, p.y); g.scale(k, k); art.drawShot(g, {vx: z.x - p.x, vy: z.y - p.y}, w.t, {x: 0, y: 0, colour: colour(b.by)}); g.restore();
+  }
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+  for (const s of w.ships) {
+    if (!s.beam || s.hp <= 0) continue;
+    const n = S.CLASSES[s.cls].r * .9, L = s.beam.len, a = P(S.wrap(s.x + Math.cos(s.a) * n, W), S.wrap(s.y + Math.sin(s.a) * n, H)), z = P(S.wrap(s.x + Math.cos(s.a) * L, W), S.wrap(s.y + Math.sin(s.a) * L, H));
+    if (!a.front || !z.front) continue;
+    const k = Math.min(3.5, (a.k + z.k) / 2), f = .85 + .15 * Math.sin(w.t * 45);
+    for (const [wd, col] of [[15 * f, 'rgba(255,110,40,.16)'], [7 * f, 'rgba(255,170,80,.38)'], [2.6, 'rgba(255,246,214,.95)']]) { g.strokeStyle = col; g.lineWidth = wd * k; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(z.x, z.y); g.stroke(); }
+    if (s.beam.hit) { const r = 26 * f * z.k, gl = g.createRadialGradient(z.x, z.y, 0, z.x, z.y, r); gl.addColorStop(0, 'rgba(255,240,200,.95)'); gl.addColorStop(.35, 'rgba(255,140,50,.5)'); gl.addColorStop(1, 'rgba(255,90,20,0)'); g.fillStyle = gl; g.beginPath(); g.arc(z.x, z.y, r, 0, 7); g.fill(); }
+  }
+  for (const s of w.ships) if (s !== me) fx.flame(s);
+  if (me.thr && me.hp > 0 && !me.out) { // your own drive: a glow at the nozzles (a trail would fly into the lens)
+    const n = (v3.SIZE[me.cls] || 20) * .8, p = P(S.wrap(me.x - Math.cos(me.a) * n, W), S.wrap(me.y - Math.sin(me.a) * n, H));
+    if (p.front) { const r = 17 * p.k * (.9 + .1 * Math.sin(fx.now * 40)), f = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); f.addColorStop(0, 'rgba(255,240,210,.85)'); f.addColorStop(.3, 'rgba(255,150,60,.45)'); f.addColorStop(1, 'rgba(120,170,255,0)'); g.fillStyle = f; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); }
+  }
+  fx.trails = fx.trails.filter((p) => w.t - p.t < .5 && w.t >= p.t);
+  for (const t of fx.trails) {
+    const k = (w.t - t.t) / .5, p = P(S.wrap(t.x + t.vx * (w.t - t.t), W), S.wrap(t.y + t.vy * (w.t - t.t), H)); if (!inView(p, 1400) || p.depth < 30) continue;
+    const r = (5 * (1 - k) + 1) * Math.min(p.k, 2.2);
+    g.fillStyle = `rgba(255,${210 - 120 * k | 0},${120 - 100 * k | 0},${.4 * (1 - k)})`; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+    g.fillStyle = `rgba(150,200,255,${.2 * (1 - k)})`; g.beginPath(); g.arc(p.x, p.y, r * 1.9, 0, 7); g.fill();
+  }
+  g.restore();
+  for (const s of loose) { const p = P(s.x, s.y); if (!inView(p)) continue; g.save(); g.translate(p.x, p.y); g.scale(p.k, p.k); art.drawShip(g, {...s, a: -Math.PI / 2}, w.t, {x: 0, y: 0, colour: colour(s.id)}); g.restore(); }
+  for (const s of w.ships) {
+    if (s.hp <= 0 || s.out) continue;
+    const m = S.stats(s), size = v3.SIZE[s.cls] || 20, p = P(s.x, s.y, size * .75); if (!inView(p)) continue;
+    if (s !== me) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, p.y - 12); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
+    if (s.safe > 0 && s.safe < 1e6 || s.shield < m.shieldMax && s.calm < .4) { const q = P(s.x, s.y); g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.28)' : 'rgba(90,180,255,.75)'; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, size * 1.45 * q.k, size * .95 * q.k, 0, 0, 7); g.stroke(); }
+  }
+  if (me.hp > 0 && !me.out && !cams.pose) { // where your bolts go
+    const p = P(S.wrap(me.x + Math.cos(me.a) * 300, W), S.wrap(me.y + Math.sin(me.a) * 300, H));
+    if (p.front) { g.strokeStyle = 'rgba(127,231,255,.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x, p.y, 13, 0, 7); for (const [x, y] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { g.moveTo(p.x + x * 8, p.y + y * 8); g.lineTo(p.x + x * 21, p.y + y * 21); } g.stroke(); }
+  }
+  bursts = bursts.filter((b) => w.t >= b.t && w.t - b.t < BURST);
+  for (const b of bursts) { const p = P(b.x, b.y); if (inView(p)) fireball(g, p.x, p.y, b.r * Math.min(p.k, 5), (w.t - b.t) / BURST, Math.abs(b.x * 7.3 + b.y) % 200 + 1); }
+  if (!cams.bare) {
+    radar();
+    const flat = at; at = (o) => { const p = P(o.x, o.y); return [p.x, p.y]; }; arrows(); at = flat;
+  }
+  hud();
+  fx.frame(performance.now() - t00);
+  if (fx.ms > 30) v3.lighter();
+}
+function world3(p, P, inView) {
+  const c0 = P(p.x, p.y); if (!inView(c0, 1500)) return;
+  const circle = (r, from, to, stroke, width) => {
+    g.strokeStyle = stroke; g.lineWidth = width; g.beginPath(); let down = false;
+    for (let i = 0, n = 48; i <= n; i++) {
+      const a = from + (to - from) * i / n, q = P(S.wrap(p.x + Math.cos(a) * r, W), S.wrap(p.y + Math.sin(a) * r, H));
+      if (!q.front || q.depth < 25) { down = false; continue; }
+      if (down) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); down = true;
+    }
+    g.stroke();
+  };
+  if (p.owner) circle(p.r + 10, 0, 6.283, colour(p.owner), 2.5);
+  else { g.setLineDash([4, 6]); circle(p.r + REACH_DRAW, 0, 6.283, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
+  const lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
+  if (lead) circle(p.r + 16, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
+  if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points)) circle(p.r + 4, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3);
+  const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front) return;
+  const size = Math.max(11, Math.min(17, 13 * Math.sqrt(top.k / 3)));
+  g.font = `800 ${size}px system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
+  g.fillText(p.name, top.x, top.y - size * 1.2);
+  if (top.depth < 900) g.fillText(S.worldNote(p, me.id), top.x, top.y);
 }
 const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
 function colour(id) {
@@ -550,7 +676,7 @@ function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !me.bot ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots, LASER digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !me.bot ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots, LASER digs. Scoop gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
@@ -649,12 +775,20 @@ $('fire').addEventListener('pointerdown', (e) => { e.preventDefault(); fireId = 
 $('laser').addEventListener('pointerdown', (e) => { e.preventDefault(); laserId = e.pointerId; $('laser').classList.add('on'); });
 addEventListener('keydown', (e) => { if (mouse && /^(KeyA|KeyD|ArrowLeft|ArrowRight)$/.test(e.code)) mouse.stale = true; });
 addEventListener('contextmenu', (e) => e.preventDefault());
+// behind the ship, left and right steer and up is forward: the thumb and the mouse steer by how far they lean
+const lean = (x, dead) => { const a = Math.abs(x); return a < dead ? 0 : Math.sign(x) * Math.min(1, ((a - dead) / (1 - dead)) ** 1.35); };
+function steer3() {
+  const out = S.controls({keys, fire: fireId !== null, laser: laserId !== null, mouse: mouse && {dx: 0, dy: 0, left: mouse.left, right: mouse.right}});
+  if (stick) { if (!out.turn) out.turn = lean(stick.x, .12); if (-stick.y > .3) out.thrust = 1; }
+  else if (mouse && !mouse.stale && !out.turn) out.turn = lean((mouse.x - innerWidth / 2) / (innerWidth * .3), .06);
+  return out;
+}
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
   const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 : 0; // the aim is taken back out of the camera's lean
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
-  return {...S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m}), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...(cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
@@ -745,5 +879,6 @@ function frame(now) {
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
 }
+{ const asked = q.get('cam'), ok = asked === 'a' || asked === 'b'; cams.set(ok ? asked : localStorage.emberCam === 'b' ? 'b' : 'a', ok); } // ?cam=a / ?cam=b, else the last one used
 requestAnimationFrame(frame);
 </script></body></html>

@@ -1082,6 +1082,12 @@
    "check": "python checks/win-truth.py",
    "state": "done",
    "done_at": "2026-12-16 02:25"
+  },
+  {
+   "id": "cam-ab",
+   "title": "RJ 12-16: A/B camera, top-down or low behind the 3D ship",
+   "check": "py -3 checks/cam-ab.py",
+   "state": "done"
   }
  ]
 }

@@ -59,3 +59,11 @@ For `?online=1`, `server.mjs` serves only the files it lists: it needs `/art.js`
 
 `node checks/art-files.mjs` (both sets complete, under 4 MB, every sprite traced to a CC0 page)
 `node checks/art-draw.mjs` (sizes by class, rock frames, steady looks, fallback)
+
+## Camera B (the 3D view)
+
+`view3d.js` draws the same match through a low camera behind the ship, with three.js r182 (MIT, `3d/lib/`, its LICENSE beside it).
+`3d/*.glb` are web-sized copies of the same CC0 Meshy models the sprites above were rendered from (ships `cinder` `kite` `maul`
+`heron` `bastion`, `drone`, `rock0` `rock1` `rock2`): decimated and re-baked in Blender, WebP textures, about 7 MB in all, and
+fetched only when camera B, the intro or the gun needs them. `3d/sky-*.webp` are the nebula and galaxy pictures already in this
+repo (`../assets/gen/`, made by `../assets/gen_art.py`), at 768 px.
