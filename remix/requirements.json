@@ -1013,6 +1013,28 @@
    "state": "done",
    "red_at": "2026-12-15 17:39",
    "done_at": "2026-12-15 17:40"
+  },
+  {
+   "id": "boom-fire",
+   "title": "an explosion is a fireball, not a flat orange disc with dots",
+   "check": "python checks/boom-fire.py",
+   "state": "done",
+   "red_at": "2026-12-15 18:38",
+   "done_at": "2026-12-15 18:40"
+  },
+  {
+   "id": "howto-words",
+   "title": "the how-to reads like a person wrote it",
+   "check": "python checks/howto-words.py",
+   "state": "red",
+   "red_at": "2026-12-15 18:38"
+  },
+  {
+   "id": "pill-clear",
+   "title": "the full-screen pill covers nothing on the start screen",
+   "check": "python checks/pill-clear.py",
+   "state": "red",
+   "red_at": "2026-12-15 18:39"
   }
  ]
 }
