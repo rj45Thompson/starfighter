@@ -536,7 +536,18 @@ function match() {
   }
 }
 let match0 = null; // a new match starts with no old message
+// a spent point says what the ship got (read off the stats, so it works online too)
+const GOT = {shield: ['shieldMax', (n) => `shield holds ${n}% more`], energy: ['energyMax', (n) => `energy tank ${n}% bigger`], speed: ['accel', (n) => `engine pushes ${n}% harder`], turn: ['turnRate', (n) => `turns ${n}% quicker`], damage: ['damage', (n) => `hits ${n}% harder`], fire: ['cooldown', (n) => `shoots ${n}% faster`]};
+let had = null;
+function spent() {
+  if (had && had.seed === w.seed && had.cls === me.cls) for (const k in GOT) if (me.stat[k] === had.stat[k] + 1) {
+    const [f, words] = GOT[k], a = S.stats({...me, stat: had.stat})[f], b = S.stats(me)[f];
+    news = {text: `${S.CLASSES[me.cls].name}: ${words(Math.round(100 * ((f === 'cooldown' ? a / b : b / a) - 1)))}`, until: w.t + 3};
+  }
+  had = {seed: w.seed, cls: me.cls, stat: {...me.stat}};
+}
 function hud() {
+  spent();
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));

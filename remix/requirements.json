@@ -1058,7 +1058,9 @@
    "id": "spent-says",
    "title": "a spent upgrade point says what the ship got",
    "check": "python checks/spent-says.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-15 20:08",
+   "done_at": "2026-12-15 20:09"
   }
  ]
 }
