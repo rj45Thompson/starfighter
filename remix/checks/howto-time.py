@@ -4,5 +4,5 @@ for tag, pg in pages(['phone', 'desk'], play=False):
     text = pg.inner_text('#help'); ok(pg.is_visible('#help') and 'MENU shows this again' in text, f'{tag}: it is there and says where to find it again')
     pg.wait_for_timeout(3000); ok(pg.is_visible('#help') and pg.evaluate('game.w.t') == 0, f'{tag}: {len(text.split())} words, and nothing takes them away or starts the match')
     play(pg); ok(not pg.is_visible('#help'), f'{tag}: PLAY puts it away')
-    pg.click('#pause'); ok(pg.is_visible('#menu .how') and 'MENU shows this again' in pg.inner_text('#menu .how'), f'{tag}: the menu has it')
+    pg.click('#pause'); ok(pg.is_visible('#menu .how') and '4 of the 7 worlds' in pg.inner_text('#menu .how'), f'{tag}: the menu has it')
 done()

@@ -8,7 +8,7 @@ for tag, pg in pages(['phone', 'desk'], play=False):
     pg.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / f'ember-howto-{tag}.png'))
     play(pg)
     pg.evaluate("(()=>{const {me,w}=game; me.safe=1e9; w.rocks=[]; w.refill=1e9; Object.assign(w.worlds[0],{owner:me.id,pop:3,levels:{lab:1}})})()"); drawn(pg)
-    marks = lambda: pg.evaluate("[...document.querySelectorAll('#colonies button')].map(b=>{const e=b.querySelector('.tap'); return !!e && e.getClientRects().length>0 && /tap/i.test(e.textContent)})")
+    marks = lambda: pg.evaluate("[...document.querySelectorAll('#colonies button')].map(b=>{const e=b.querySelector('.tap'); return !!e && e.getClientRects().length>0 && /tap|click/i.test(e.textContent)})")
     ok(len(marks()) == 2 and all(marks()), f'{tag}: the world and research cards show they can be tapped {marks()}')
     pg.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / f'ember-tap-{tag}.png'))
     pg.evaluate("game.w.worlds[0].levels={foundry:3,battery:3,lab:3,yard:3}"); drawn(pg)

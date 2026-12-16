@@ -498,7 +498,7 @@ function colonies() {
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
     const text = S.cardText(p), [now] = text.now.split(' (');
     const share = done ? 100 : Math.floor(100 * p.stock / S.cost(p));
-    html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${now} ${share}%`}</span><span class="bar" style="--f:${share}%"></span>${done ? '' : `<span class="more">next: ${text.next.split(' (')[0]}</span>`}${built ? `<span class="more">${built.replaceAll(', ', ' \u00b7 ')}</span>` : ''}${done ? '' : '<em class="tap">tap</em>'}`);
+    html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${now} ${share}%`}</span><span class="bar" style="--f:${share}%"></span>${done ? '' : `<span class="more">next: ${text.next.split(' (')[0]}</span>`}${built ? `<span class="more">${built.replaceAll(', ', ' \u00b7 ')}</span>` : ''}${done ? '' : `<em class="tap">${touch ? 'tap' : 'click'}</em>`}`);
     cards[n].title = done ? 'All built' : `Now ${text.now}. Tap for ${text.next}`; // the long words, on hover and in the news after a tap
   });
 }
@@ -510,7 +510,7 @@ function research() {
   if (!rate && !me.tech.length) { lab.remove(); return; }
   if (box.firstChild !== lab) box.prepend(lab);
   const t = S.TECH[me.studying];
-  html(lab.lastChild, `${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}${me.tech.length ? `<i class="more"> &middot; ${me.tech.length} learned</i>` : ''}</span>${t ? '<em class="tap">tap</em>' : ''}`);
+  html(lab.lastChild, `${t ? `${t.name} ${Math.floor(100 * me.science / t.cost)}%` : me.tech.length === Object.keys(S.TECH).length ? 'all learned' : 'research idle'}<span>${t ? t.about : ''}${me.tech.length ? `<i class="more"> &middot; ${me.tech.length} learned</i>` : ''}</span>${t ? `<em class="tap">${touch ? 'tap' : 'click'}</em>` : ''}`);
 }
 const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id)?.name || w.winnerName || 'A captain'; // they may have left
 const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
@@ -531,7 +531,7 @@ function match() {
     html($('end').querySelector('b'), 'You arrived for the credits.');
     html($('end').querySelector('span'), `${who(w.winner)} won before you got here. You play in the next match. Stretch.`);
   } else if (w.winner) {
-    html($('end').querySelector('b'), w.winner === me.id ? 'You own everything now. You are still broke.' : `${who(w.winner)} wins. You may keep the rock.`);
+    html($('end').querySelector('b'), w.winner === me.id ? `You ${((n) => n === 7 ? 'own everything now' : n > 3 ? 'own most of it now' : 'win')(w.worlds.slice(0, 7).filter((p) => p.owner === me.id).length)}. You are still broke.` : `${who(w.winner)} wins. You may keep the rock.`);
     html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes. The paperwork is a nightmare.', last: 'The last captain with a world. The rest are renting.', time: 'Twenty minutes of this. Most worlds wins; wrecks break ties.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
 }
@@ -600,16 +600,16 @@ function stackTop() {
 // the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
-const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>Blast sad little rocks, scoop gems, hover over home to cash in. A full bar buys an upgrade.</p></section>
+const HOW = (on, menu) => `<section><header><em class="art gem"></em>Mine</header><p>Blast sad little rocks, scoop gems, hover over home to cash in. A full bar buys an upgrade.</p></section>
 <section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Hover over a world to buy it with spare gems; payments add up. Labs do research, shipyards build guards.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
 <p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with a home world; rivals want it.</p>
 <p class="foot">A wreck spills cargo; Rustbucket 1 keeps upgrades and mark. Lose every world and the next wreck puts you out.</p>
-<p class="keys">${on ? 'Left thumb flies, FIRE shoots, LASER digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'} MENU shows this again.</p>`;
+<p class="keys">${on ? 'Left thumb flies, FIRE shoots, LASER digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'}${menu ? '' : ' MENU shows this again.'}</p>`;
 function useTouch(on) {
   if (on === touch) return;
   touch = on; document.body.classList.toggle('touch', on);
-  $('help').innerHTML = HOW(on); $('menu').querySelector('.how').innerHTML = HOW(on);
+  $('help').innerHTML = HOW(on); $('menu').querySelector('.how').innerHTML = HOW(on, true);
   $('tier').dataset.for = ''; // the refit buttons name their keys only where there are keys
 }
 useTouch(coarse);

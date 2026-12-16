@@ -1061,6 +1061,27 @@
    "state": "done",
    "red_at": "2026-12-15 20:08",
    "done_at": "2026-12-15 20:09"
+  },
+  {
+   "id": "tap-word",
+   "title": "the cards say click to a mouse player",
+   "check": "python checks/tap-word.py",
+   "state": "done",
+   "done_at": "2026-12-16 02:25"
+  },
+  {
+   "id": "menu-not-itself",
+   "title": "the pause menu does not point at itself",
+   "check": "python checks/menu-not-itself.py",
+   "state": "done",
+   "done_at": "2026-12-16 02:25"
+  },
+  {
+   "id": "win-truth",
+   "title": "a win says as much as was won",
+   "check": "python checks/win-truth.py",
+   "state": "done",
+   "done_at": "2026-12-16 02:25"
   }
  ]
 }

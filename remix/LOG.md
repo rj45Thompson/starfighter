@@ -149,3 +149,4 @@
 - home-says (fresh eyes on a phone, ship or home): the label under home said 'hover to cash in' and never what that buys; it names the building the gems go to, or says all built; red then green.
 - built-says (fresh eyes on a phone): a finished building changed nothing you could see on a phone; a line says what was built, its level and what it does; red then green.
 - spent-says (fresh eyes on a phone): after spending an upgrade point the buttons vanished and nothing said what the ship got; a line says it in numbers ('hits 15% harder'); red then green, screenshots at 844x390 and 1280x640.
+- tap-word, menu-not-itself, win-truth (fresh eyes, phone and desktop): a mouse player's cards said tap, the pause menu said 'MENU shows this again', and a 4-of-7 win said 'You own everything now'; all three say what is true; red then green, screenshots at 844x390 and 412x800.
