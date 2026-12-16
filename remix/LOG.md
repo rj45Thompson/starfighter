@@ -145,3 +145,4 @@
 - howto-words (fresh eyes on a phone): the how-to read as compressed label-speak ('Rustbucket 1: your ship, its mark. ... No world, no ship: out.'); it says the same things in sentences now and still fits at 844x390 and 568x320; red then green.
 - pill-clear (fresh eyes on a phone): the TAP FOR FULL SCREEN pill sat on the tagline and the CLAIM heading (on the title at 740 and 568 wide); it stays off the start screen, where the first tap asks for full screen anyway; red then green.
 - howto-words follow-up (full run): the ship's mark is back in the sentence about wrecks, and three older checks look for the new wording.
+- howto-words follow-up 2 (full run): the wreck sentence is shorter, so the start screen does not scroll at 568x320.

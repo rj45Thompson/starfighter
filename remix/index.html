@@ -593,7 +593,7 @@ const HOW = (on) => `<section><header><em class="art gem"></em>Mine</header><p>B
 <section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Hover over a world to buy it with spare gems; payments add up. Labs do research, shipyards build guards.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
 <p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with a home world; rivals want it.</p>
-<p class="foot">Wrecked, your Rustbucket 1 spills cargo but keeps its upgrades and mark. Lose every world and the next wreck puts you out.</p>
+<p class="foot">A wreck spills cargo; Rustbucket 1 keeps upgrades and mark. Lose every world and the next wreck puts you out.</p>
 <p class="keys">${on ? 'Left thumb flies, FIRE shoots, LASER digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'} MENU shows this again.</p>`;
 function useTouch(on) {
   if (on === touch) return;
