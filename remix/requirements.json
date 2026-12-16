@@ -1094,6 +1094,12 @@
    "title": "RJ 12-16: PLAY opens close on the 3D ship and pulls out into play",
    "check": "py -3 checks/intro-close.py",
    "state": "done"
+  },
+  {
+   "id": "gunner",
+   "title": "RJ 12-16: gunner mode, the ship flies itself while you shoot",
+   "check": "py -3 checks/gunner.py",
+   "state": "done"
   }
  ]
 }

@@ -127,6 +127,17 @@ body.wait #view{visibility:hidden}
 @media (max-height:420px){#view{right:98px;top:calc(min(120px, 24vh) + 64px)}}
 @media (max-height:340px){#view{right:114px;top:calc(min(120px, 24vh) + 14px)}}
 @media (max-width:500px){#view{top:194px}}
+/* the gunner's seat: its button is a fire plate under the camera switch */
+#gun{position:fixed;right:8px;top:calc(min(120px, 24vh) + 164px);min-width:84px;height:44px;box-sizing:border-box;padding:0;border:6px solid transparent;border-image:url(ui/go.svg) 14 fill / 6px;background:none;color:#1c0d02;font-size:14px;font-weight:900;letter-spacing:.06em}
+#gun:hover{border-image-source:url(ui/go-hover.svg)}
+#gun:active{border-image-source:url(ui/go-down.svg)}
+#gun:focus-visible{outline:2px solid #7fe7ff;outline-offset:2px}
+body.wait #gun,body.shared #gun{display:none}
+body.gunning :is(#laser,#stick,#knob){display:none!important}
+@media (min-height:900px) and (min-width:1500px){#gun{top:calc(min(120px, 24vh) + 162px)}}
+@media (max-height:420px){#gun{right:188px;top:calc(min(120px, 24vh) + 64px)}}
+@media (max-height:340px){#gun{right:114px;top:calc(min(120px, 24vh) + 62px);height:42px}}
+@media (max-width:500px){#gun{top:242px}}
 /* the opening shot: nothing on the screen but the ship, two black bars and how to skip it */
 #cine{position:fixed;inset:0;z-index:5;display:none;pointer-events:none}
 #cine i{position:absolute;left:0;right:0;height:7%;background:#000}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
@@ -150,7 +161,7 @@ body #colonies button,body #stats button,body #tier button{border-color:transpar
 body #colonies button:active,body #stats button:active,body #tier button:active{filter:brightness(.82)}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
-<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button>
+<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
 <div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
@@ -395,9 +406,110 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, (e) => { // th
   if (!intro.running() || fx.now - intro.at < .25) return;
   e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); intro.end();
 }, true);
+// the gunner's seat: you swing a gun on the ship's back and the ship flies itself. Solo only: the shared arena's server does not know the gun.
+const gun = {
+  on: false, aim: 0, shot: 0, lock: null, drag: null, fireX: 0,
+  enter() {
+    if (gun.on || q.has('online') || !started || me.out || w.winner) return;
+    $('gun').textContent = '...';
+    cams.load().then(() => Promise.all([v3.want(me.cls), v3.want('drone')])).then(() => {
+      gun.on = true; gun.aim = gun.shot = me.a; gun.drag = null; gun.mx = null; stick = null; placeStick(...home());
+      cams.pose = gun.pose; cams.extra = gun.mount; document.body.classList.add('gunning'); $('gun').textContent = 'PILOT';
+      news = {text: touch ? 'Drag to aim, hold FIRE. The ship flies itself.' : 'Move the mouse to aim, hold click to fire. The ship flies itself.', until: w.t + 5};
+    }).catch((e) => { console.error(e); cams.loading = v3 ? cams.loading : null; $('gun').textContent = 'GUNNER'; news = {text: 'The gun did not load on this device.', until: w.t + 5}; });
+  },
+  leave() {
+    if (!gun.on) return;
+    gun.on = false; cams.pose = null; cams.extra = null; gun.lock = null; document.body.classList.remove('gunning'); $('gun').textContent = 'GUNNER';
+    if (v3) v3.yaw = me.a;
+  },
+  pose(P0, yaw, size) {
+    const tall = innerHeight > innerWidth ? 1 : 0, back = size * 1.75 + 14, c = Math.cos(gun.aim), n = Math.sin(gun.aim);
+    return {eye: P0.eye.clone().set(-c * back * (tall ? 1.35 : 1), size * 1.02 + 12, -n * back * (tall ? 1.35 : 1)), look: P0.look.clone().set(c * 230, -4, n * 230), fov: tall ? 76 : 58};
+  },
+  mount({take, size}) {
+    if (me.hp <= 0) return;
+    const m = take('drone'); if (!m) return;
+    const kick = Math.min(1, (me.cool || 0) * 5) * size * .1;
+    m.position.set(-Math.cos(gun.aim) * kick, size * .5, -Math.sin(gun.aim) * kick); m.rotation.set(0, -gun.aim, 0); m.scale.setScalar(size * .46); m.userData.inner.rotation.y = 0;
+  },
+  // a target close to where the gun points is led; ships first, then guard ships, then rocks
+  seek() {
+    let best = null, score = 1e9;
+    const v = S.CLASSES[me.cls].guns[0][3], look = (o, r, rank) => {
+      const [dx, dy] = delta(me.x, me.y, o.x, o.y), d = Math.hypot(dx, dy); if (d > 620 || d < 1) return;
+      const t = d / v, a = Math.atan2(dy + ((o.vy || 0) - me.vy) * t, dx + ((o.vx || 0) - me.vx) * t), off = Math.abs(S.wrap(a - gun.aim + Math.PI, 2 * Math.PI) - Math.PI);
+      if (off > .1 + Math.atan2(r, d)) return;
+      const k = rank * 10 + off + d / 2000; if (k < score) { score = k; best = {o, a}; }
+    };
+    for (const s of w.ships) if (s !== me && s.hp > 0 && !s.out) look(s, S.CLASSES[s.cls].r, 0);
+    for (const d of w.drones) if (d.by !== me.id) look(d, 9, 1);
+    for (const o of w.rocks) look(o, o.r * .6, 2);
+    gun.lock = best && best.o; gun.shot = best ? best.a : gun.aim;
+  },
+  // the autopilot: round a ship that is near, after loose gems, up to a rock, home with a full hold, and never into a rock
+  fly() {
+    const to = (o) => { const [dx, dy] = delta(me.x, me.y, o.x, o.y); return {d: Math.hypot(dx, dy), a: Math.atan2(dy, dx), o}; };
+    const nearest = (list) => list.reduce((b, o) => { const t = to(o); return !b || t.d < b.d ? t : b; }, null);
+    const foe = nearest(w.ships.filter((s) => s !== me && s.hp > 0 && !s.out)), gem = nearest(w.gems), rock = nearest(w.rocks), base = S.homeOf(w, me);
+    let head = me.a, top = 150;
+    if (foe && foe.d < 520) { head = foe.a + (foe.d < 270 ? 2.1 : 1.3); top = 190; }
+    else if (me.bar >= S.hold(me) && base) { const h = to(base); head = h.a; top = h.d < base.r + 40 ? 0 : 190; }
+    else if (gem && gem.d < 650) { head = gem.a; top = 130; }
+    else if (rock) { head = rock.d > rock.o.r + 250 ? rock.a : rock.a + 1.5; top = 120; }
+    for (const o of w.rocks) {
+      const t = to(o); if (t.d > o.r + 130) continue;
+      const off = S.wrap(t.a - head + Math.PI, 2 * Math.PI) - Math.PI;
+      if (Math.abs(off) < 1.25) head = t.a - (off < 0 ? -1.6 : 1.6);
+    }
+    return {aim: head, thrust: Math.hypot(me.vx, me.vy) < top && Math.abs(S.wrap(head - me.a + Math.PI, 2 * Math.PI) - Math.PI) < 1.3 ? 1 : 0};
+  },
+  input() {
+    gun.seek();
+    return {...gun.fly(), gun: gun.shot, fire: keys.Space || fireId !== null || mouse?.left ? 1 : 0, laser: 0};
+  },
+  tick(dt) {
+    if (me.out || w.winner) return gun.leave();
+    if (paused) return;
+    let v = ((keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0)) * 2.4;
+    if (mouse && !touch) { const x = mouse.x / innerWidth; if (x < .06) v -= 2.2; else if (x > .94 && mouse.y > innerHeight * .55) v += 2.2; }
+    gun.aim += v * dt;
+  },
+  sight(P) {
+    const p = P(S.wrap(me.x + Math.cos(gun.aim) * 300, W), S.wrap(me.y + Math.sin(gun.aim) * 300, H)); if (!p.front) return;
+    g.save(); g.lineCap = 'round';
+    g.strokeStyle = gun.lock ? '#ffd166' : 'rgba(127,231,255,.9)'; g.lineWidth = 2;
+    g.beginPath(); g.arc(p.x, p.y, 26, 0, 7);
+    for (const [x, y] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { g.moveTo(p.x + x * 16, p.y + y * 16); g.lineTo(p.x + x * 40, p.y + y * 40); }
+    g.stroke(); g.fillStyle = g.strokeStyle; g.fillRect(p.x - 2, p.y - 2, 4, 4);
+    if (gun.lock) {
+      const t = P(gun.lock.x, gun.lock.y);
+      if (t.front) { const r = Math.max(24, Math.min(150, (gun.lock.r || 20) * 1.25 * t.k)), l = r * .38; g.beginPath(); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(t.x + x * r, t.y + y * (r - l)); g.lineTo(t.x + x * r, t.y + y * r); g.lineTo(t.x + x * (r - l), t.y + y * r); } g.stroke(); }
+    }
+    g.font = '800 12px system-ui'; g.textAlign = 'center'; g.fillStyle = 'rgba(196,205,245,.85)'; g.fillText('AUTOPILOT', p.x, p.y + 58);
+    g.restore();
+  },
+};
+game.gun = gun;
+$('gun').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); gun.on ? gun.leave() : gun.enter(); });
+$('view').addEventListener('pointerdown', () => gun.leave());
+addEventListener('keydown', (e) => { if (e.repeat || !started || paused) return; if (e.code === 'KeyV') gun.on ? gun.leave() : gun.enter(); if (e.code === 'KeyC') gun.leave(); });
+addEventListener('pointerdown', (e) => {
+  if (!gun.on || e.pointerType === 'mouse') return;
+  if (e.target === c && !gun.drag) gun.drag = {id: e.pointerId, x: e.clientX};
+}, true);
+addEventListener('pointerdown', (e) => { if (e.target === $('fire')) gun.fireX = e.clientX; }, true);
+addEventListener('pointermove', (e) => {
+  if (!gun.on || paused) return;
+  if (e.pointerType === 'mouse') { gun.aim += (e.clientX - (gun.mx ?? e.clientX)) * .0034; gun.mx = e.clientX; return; }
+  if (gun.drag && e.pointerId === gun.drag.id) { gun.aim += (e.clientX - gun.drag.x) * .0065; gun.drag.x = e.clientX; }
+  else if (e.pointerId === fireId) { gun.aim += (e.clientX - gun.fireX) * .0065; gun.fireX = e.clientX; } // the firing thumb aims too
+});
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, (e) => { if (gun.drag && e.pointerId === gun.drag.id) gun.drag = null; });
 function draw3(t00, dpr) {
   base = Math.max(Math.max(.6, Math.min(1.1, innerHeight / 620, innerWidth / 600)), innerWidth / 1800, innerHeight / 1140);
   const dt = fx.tick(); fx.moves(dt); zoom = 1; vw = innerWidth; vh = innerHeight; cam = S.follow(cam, fx.focus(dt));
+  if (gun.on) gun.tick(dt);
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
   const loose = v3.frame(w, me, {dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra});
@@ -453,6 +565,7 @@ function draw3(t00, dpr) {
     if (s !== me) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, p.y - 12); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
     if (s.safe > 0 && s.safe < 1e6 || s.shield < m.shieldMax && s.calm < .4) { const q = P(s.x, s.y); g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.28)' : 'rgba(90,180,255,.75)'; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, size * 1.45 * q.k, size * .95 * q.k, 0, 0, 7); g.stroke(); }
   }
+  if (gun.on && me.hp > 0) gun.sight(P);
   if (me.hp > 0 && !me.out && !cams.pose) { // where your bolts go
     const p = P(S.wrap(me.x + Math.cos(me.a) * 300, W), S.wrap(me.y + Math.sin(me.a) * 300, H));
     if (p.front) { g.strokeStyle = 'rgba(127,231,255,.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x, p.y, 13, 0, 7); for (const [x, y] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { g.moveTo(p.x + x * 8, p.y + y * 8); g.lineTo(p.x + x * 21, p.y + y * 21); } g.stroke(); }
@@ -804,7 +917,7 @@ placeStick(...home()); addEventListener('resize', () => stick || placeStick(...h
 const point = (e) => mouse = {stale: !!mouse?.stale && !e.buttons && e.clientX === mouse.x && e.clientY === mouse.y, x: e.clientX, y: e.clientY, left: !!(e.buttons & 1) && (e.target === c || !!mouse?.left), right: !!(e.buttons & 2)};
 c.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse') { point(e); return; }
-  if (!stick && e.clientX < innerWidth / 2) { stick = {id: e.pointerId, bx: e.clientX, by: e.clientY, x: 0, y: 0}; placeStick(e.clientX, e.clientY); }
+  if (!stick && !gun.on && e.clientX < innerWidth / 2) { stick = {id: e.pointerId, bx: e.clientX, by: e.clientY, x: 0, y: 0}; placeStick(e.clientX, e.clientY); }
 });
 addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') { point(e); return; }
@@ -836,7 +949,7 @@ function control() {
   const next = S.CLASSES[me.cls].next;
   const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 : 0; // the aim is taken back out of the camera's lean
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
-  return {...(cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...(gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
@@ -895,7 +1008,7 @@ const ARENA = 'wss://ember-reach-arena.tami-play.workers.dev';
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const arenaUrl = () => ((LOCAL ? q.get('server') : ARENA) || `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`) + '/play' + (q.has('room') ? '?room=' + encodeURIComponent(q.get('room').toUpperCase()) : '');
 let net = null;
-if (q.has('online')) document.body.classList.add('wait');
+if (q.has('online')) document.body.classList.add('wait', 'shared');
 $('note').addEventListener('click', (e) => { if (e.target.id === 'solo') location.search = ''; if (e.target.id === 'retry') location.reload(); });
 if (q.has('online')) {
   const ws = new WebSocket(arenaUrl()); let id = null;

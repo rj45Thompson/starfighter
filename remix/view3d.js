@@ -133,7 +133,7 @@ export async function make(S, art, before) {
     for (const d of w.drones) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
       const m = take('drone', o.colour(d.by)); if (!m) continue;
-      m.position.set(dx, 0, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.drone); m.userData.inner.rotation.y = Math.PI;
+      m.position.set(dx, 0, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.drone); m.userData.inner.rotation.y = 0; // the cannon is the one model whose front is +x
     }
     for (const rk of w.rocks) {
       const [dx, dy] = S.delta(O.x, O.y, rk.x, rk.y); if (Math.hypot(dx, dy) > FAR) continue;
