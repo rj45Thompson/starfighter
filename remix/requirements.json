@@ -1034,8 +1034,9 @@
    "id": "pill-clear",
    "title": "the full-screen pill covers nothing on the start screen",
    "check": "python checks/pill-clear.py",
-   "state": "red",
-   "red_at": "2026-12-15 18:39"
+   "state": "done",
+   "red_at": "2026-12-15 18:39",
+   "done_at": "2026-12-15 18:41"
   }
  ]
 }
