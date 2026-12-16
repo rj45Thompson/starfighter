@@ -113,6 +113,20 @@ body:has(#fsBack) #tag{left:calc(max(8px,env(safe-area-inset-left)) + 112px)}
 /* a sideways phone has no room for it beside the cards and the stick: there it is on the start, pause and end screens */
 @media (max-height:460px){body:has(#start[style*="none"]):not(:has(#menu[style*="flex"],#end[style*="flex"])) #fsBack{display:none}}
 @media (min-height:461px){body:has(#fsBack) #start{padding-top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
+
+/* salvage plates (ui/): the big buttons are bolted hull plates with hover, pressed and disabled states; cards are cut-corner frames */
+body .big{border:8px solid transparent;border-radius:0;background:none;border-image:url(ui/go.svg) 14 fill;box-shadow:none;padding:3px 28px}
+body .big:hover{border-image-source:url(ui/go-hover.svg)}
+body .big:active{border-image-source:url(ui/go-down.svg)}
+body .big.quiet{background:none;border-image-source:url(ui/quiet.svg);color:#e9edff}
+body .big.quiet:hover{border-image-source:url(ui/quiet-hover.svg)}
+body .big.quiet:active,body .big:disabled{border-image-source:url(ui/quiet-down.svg)}
+body .big:focus-visible,body #mute:focus-visible,body #pause:focus-visible{outline:2px solid #7fe7ff;outline-offset:2px}
+body .how>section{border:10px solid transparent;border-radius:0;background:#141b3de8 padding-box;border-image:url(ui/card.svg) 16 fill;box-shadow:none;padding:0 3px}
+body #menu .box,body #end .box{border:12px solid transparent;border-radius:0;background:#141b3de8 padding-box;border-image:url(ui/card.svg) 16 fill;box-shadow:none}
+body #mute,body #pause{border-color:transparent;border-radius:0;background:#1b2147;border-image:url(ui/quiet.svg) 14 fill / 6px;box-shadow:none}   /* the border keeps its own width: messages are placed round these two */
+body #mute:hover,body #pause:hover{border-image-source:url(ui/quiet-hover.svg)}
+body #mute:active,body #pause:active{border-image-source:url(ui/quiet-down.svg)}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button>
