@@ -3,7 +3,7 @@ import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); fro
 import tempfile
 for tag, pg in pages(['phone', 'desk'], play=False):
     how = pg.inner_text('#help').lower()
-    ok('labs research' in how and 'shipyards guard' in how, f'{tag}: the how-to says labs research and shipyards guard')
+    ok('labs do research' in how and 'shipyards build guards' in how, f'{tag}: the how-to says labs research and shipyards guard')
     ok(len(how.split()) <= 120, f'{tag}: still short ({len(how.split())} words)')
     pg.screenshot(path=str(pathlib.Path(tempfile.gettempdir()) / f'ember-howto-{tag}.png'))
     play(pg)
