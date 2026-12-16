@@ -147,3 +147,4 @@
 - howto-words follow-up (full run): the ship's mark is back in the sentence about wrecks, and three older checks look for the new wording.
 - howto-words follow-up 2 (full run): the wreck sentence is shorter, so the start screen does not scroll at 568x320.
 - home-says (fresh eyes on a phone, ship or home): the label under home said 'hover to cash in' and never what that buys; it names the building the gems go to, or says all built; red then green.
+- built-says (fresh eyes on a phone): a finished building changed nothing you could see on a phone; a line says what was built, its level and what it does; red then green.

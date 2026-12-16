@@ -325,7 +325,7 @@ function colony(w, p, dt) {
   if ((p.levels[p.build] || 0) >= MAX_LEVEL) p.build = Object.keys(BUILDS).find((k) => (p.levels[k] || 0) < MAX_LEVEL) || p.build;
   if ((p.levels[p.build] || 0) < MAX_LEVEL) {
     p.stock += industry(p) * dt;
-    if (p.stock >= cost(p)) { p.stock -= cost(p); p.levels[p.build] = (p.levels[p.build] || 0) + 1; if (p.build === 'yard') launch(w, p); say(w, 'built', p, p.owner); }
+    if (p.stock >= cost(p)) { p.stock -= cost(p); p.levels[p.build] = (p.levels[p.build] || 0) + 1; if (p.build === 'yard') launch(w, p); w.events.push({k: 'built', x: p.x, y: p.y, by: p.owner, text: `${p.name} built ${BUILDS[p.build].name} ${p.levels[p.build]}: ${BUILDS[p.build].about}`}); }
   }
   const guns = p.levels.battery || 0;
   p.cool = Math.max(0, p.cool - dt);

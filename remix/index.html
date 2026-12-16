@@ -664,7 +664,7 @@ function sounds() {
     if (own && e.k === 'pay' && w.worlds.some((p) => p.owner === me.id && Math.hypot(...delta(p.x, p.y, me.x, me.y)) < p.r + REACH_DRAW + 2)) fx.punch = Math.min(.06, fx.punch + .02); // cargo comes home
     if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
     if (MINE_ONLY.includes(e.k) && !own) continue;
-    if (e.k === 'lost') news = {text: e.text, until: w.t + 5};
+    if (e.k === 'lost' || e.k === 'built') news = {text: e.text, until: w.t + (e.k === 'lost' ? 5 : 3.5)};
     if (e.k === 'countdown' && own) continue; // your own countdown is on the clock
     const k = own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
     audio.play(k, own || EVERYWHERE.includes(e.k) ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600));

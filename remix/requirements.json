@@ -1050,7 +1050,9 @@
    "id": "built-says",
    "title": "a finished building says what was built and what it does",
    "check": "python checks/built-says.py",
-   "state": "open"
+   "state": "done",
+   "red_at": "2026-12-15 20:08",
+   "done_at": "2026-12-15 20:08"
   },
   {
    "id": "spent-says",
