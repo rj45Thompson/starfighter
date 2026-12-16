@@ -150,3 +150,4 @@
 - built-says (fresh eyes on a phone): a finished building changed nothing you could see on a phone; a line says what was built, its level and what it does; red then green.
 - spent-says (fresh eyes on a phone): after spending an upgrade point the buttons vanished and nothing said what the ship got; a line says it in numbers ('hits 15% harder'); red then green, screenshots at 844x390 and 1280x640.
 - tap-word, menu-not-itself, win-truth (fresh eyes, phone and desktop): a mouse player's cards said tap, the pause menu said 'MENU shows this again', and a 4-of-7 win said 'You own everything now'; all three say what is true; red then green, screenshots at 844x390 and 412x800.
+- no-faces (RJ 12-16: the smiley faces on the asteroids are not funny, remove them): the painted eyes, brows and mouths are gone; checks/no-faces.py replaces sad-rocks.py, red on the old page then green; looked at it at 1280x720 and 844x390.
