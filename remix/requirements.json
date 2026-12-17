@@ -1119,6 +1119,7 @@
    "check": "py -3 checks/hunt-1217.py",
    "state": "done"
   },
-  {"id": "turret-clip", "title": "Gunner: the turret stands clear of every hull, on a pedestal, and the hull does not bank into it", "check": "py -3 checks/turret-clip.py", "state": "done"}
+  {"id": "turret-clip", "title": "Gunner: the turret stands clear of every hull, on a pedestal, and the hull does not bank into it", "check": "py -3 checks/turret-clip.py", "state": "done"},
+  {"id": "turret-ftue", "title": "Gunner FTUE: the button flashes until tried; aim and fire in two words, each gone once done", "check": "py -3 checks/turret-ftue.py", "state": "done"}
  ]
 }
