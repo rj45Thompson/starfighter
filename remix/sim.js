@@ -102,6 +102,52 @@ const full = (p) => Object.keys(BUILDS).every((k) => (p.levels[k] || 0) >= MAX_L
 export const maxPop = (p) => 3 + Math.floor((p.r - 34) / 5) + (has(p, 'terraces') ? 2 : 0);
 export const industry = (p) => .5 * p.pop * (1 + .35 * (p.levels.foundry || 0)) * (has(p, 'quickforge') ? 4 / 3 : 1);
 export const cost = (p, k = p.build) => BUILDS[k].cost * 3 * ((p.levels[k] || 0) + 1);
+// the planet as a base (solo; the page sets w.rts): gems flown home are banked, and everything is bought with them on your world.
+// Engineering Bay first (it sells the ship upgrades), Gun Tower for rent day, Shipyard for guard ships and new hulls, and the planet's own stage opens the next tier.
+export const BASE = {
+  bay: {name: 'Engineering Bay', about: 'unlocks ship upgrades', price: [12], needs: null},
+  tower: {name: 'Gun Tower', about: 'shoots repo men and raiders', price: [18, 35, 60], needs: 'bay', key: 'battery'},
+  yard: {name: 'Shipyard', about: 'a guard ship, and bigger ships to buy', price: [28, 45, 70], needs: 'bay', key: 'yard'},
+  planet: {name: 'Upgrade planet', about: 'opens the next tier', price: [40, 90], needs: ['bay', 'yard']},
+};
+export const STAGES = ['Outpost', 'Town', 'City'];
+export const UP = [6, 10, 16, 24], HULL = {2: 40, 3: 90}, GUARD_BACK = 25;
+export const baseOf = (w, s) => homeOf(w, s) || w.worlds.find((p) => p.owner === s.id) || null;
+export const stage = (p) => p?.levels.stage || 1;
+// what is for sale right now, in the order it is shown; why says what is in the way (null: it can be bought)
+export function shop(w, s) {
+  const p = baseOf(w, s), out = [], bank = s.bank || 0;
+  if (!p) return out;
+  const L = p.levels, st = stage(p), add = (id, o) => out.push({id, ...o, why: o.done ? 'done' : o.lock || (bank < o.cost ? `${o.cost - bank} more gems` : null)});
+  const have = (k) => k === 'bay' ? L.bay || 0 : L[BASE[k].key] || 0;
+  for (const k of ['bay', 'tower', 'yard']) {
+    const b = BASE[k], n = have(k), top = b.price.length, done = n >= top;
+    add(k, {group: 'build', name: b.name, about: b.about, level: n, top, done, cost: b.price[Math.min(n, top - 1)],
+      lock: b.needs && !L.bay ? 'build the Engineering Bay first' : !done && n >= st ? `needs a ${STAGES[n]}` : null});
+  }
+  add('planet', {group: 'build', name: st < 3 ? `Grow into a ${STAGES[st]}` : STAGES[2], about: BASE.planet.about, level: st, top: 3, done: st >= 3, cost: BASE.planet.price[Math.min(st - 1, 1)],
+    lock: !L.bay ? 'build the Engineering Bay first' : st === 2 && !L.yard ? 'build a Shipyard first' : null});
+  for (const k of STATS) {
+    const n = s.stat[k], top = cap(s);
+    add('up:' + k, {group: 'ship', name: k[0].toUpperCase() + k.slice(1), level: n, top, done: n >= top, cost: UP[Math.min(n, 3)] * CLASSES[s.cls].tier, lock: L.bay ? null : 'needs the Engineering Bay'});
+  }
+  for (const id of CLASSES[s.cls].next) {
+    const c = CLASSES[id];
+    add('ship:' + id, {group: 'hull', name: c.name, about: c.about, done: false, cost: HULL[c.tier], lock: !L.yard ? 'needs a Shipyard' : st < c.tier ? `needs a ${STAGES[c.tier - 1]}` : null});
+  }
+  return out;
+}
+export function buy(w, s, id) {
+  const it = shop(w, s).find((q) => q.id === id), p = baseOf(w, s);
+  if (!it || it.why || s.hp <= 0) return false;
+  s.bank -= it.cost;
+  if (id.startsWith('up:')) s.stat[id.slice(3)]++;
+  else if (id.startsWith('ship:')) { s.cls = id.slice(5); refill(s); }
+  else if (id === 'planet') { p.levels.stage = stage(p) + 1; p.r += 7; }
+  else { const k = id === 'bay' ? 'bay' : BASE[id].key; p.levels[k] = (p.levels[k] || 0) + 1; if (id === 'yard') launch(w, p); }
+  w.events.push({k: 'built', x: p.x, y: p.y, by: s.id, what: id, text: id.startsWith('up:') ? `${it.name} upgraded` : id.startsWith('ship:') ? `You fly a ${it.name} now` : id === 'planet' ? `${p.name} is a ${STAGES[stage(p) - 1]} now` : `${it.name} ${p.levels[id === 'bay' ? 'bay' : BASE[id].key]} is up on ${p.name}`});
+  return true;
+}
 export function newWorld(seed = 1) {
   const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: [], drones: [], nd: 0, events: []};
   for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));
@@ -154,6 +200,7 @@ export function step(w, inputs = {}, dt = DT) {
     s.held = i.spend || null;
     if (i.evolve) evolve(w, s, i.evolve);
     if (i.build) order(w, s, i.build);
+    if (i.make && w.rts && !s.bot) buy(w, s, i.make);
     if (i.rally && !s.rallyHeld) s.rally = !s.rally;
     s.rallyHeld = !!i.rally;
     if (i.research && i.research !== s.studying && open(s).includes(i.research)) s.studying = i.research;
@@ -288,10 +335,10 @@ export const DWELL = 1; // passing over is not paying with points
 // a ship in reach of a world that is not its own unloads its bar there, gem by gem, until the claim is paid
 function stepWorlds(w, dt) {
   for (const s of w.ships) {
-    const p = s.hp > 0 && w.worlds.find((q) => (q.owner !== s.id || s.bar && !s.bot && !full(q)) && dist(q, s) < q.r + REACH);
+    const p = s.hp > 0 && w.worlds.find((q) => (q.owner !== s.id || s.bar && !s.bot && (w.rts || !full(q))) && dist(q, s) < q.r + REACH);
     s.over = p && p.id === s.at ? s.over + dt : 0; s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
     if (!p || s.unload || s.over < DWELL) continue; // crossing a world costs nothing
-    if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = .1; p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
+    if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = w.rts ? .06 : .1; if (w.rts && !s.bot) s.bank = (s.bank || 0) + 1; else p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
     if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
     if (!s.bar) continue;
     s.bar--; s.unload = s.bot && w.gentle ? .2 : .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
@@ -320,14 +367,19 @@ function fade(w, p) {
   }
 }
 // a world changes hands: half its people are left, the buildings stand
-function take(p, s) { p.home = null; p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; p.levels.yard = 0; s.founded = true; }
+function take(p, s) { p.home = null; p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; p.levels.yard = 0; delete p.levels.bay; delete p.levels.stage; s.founded = true; }
 function colony(w, p, dt) {
   p.tech = w.ships.find((s) => s.id === p.owner)?.tech || [];
   p.pop = Math.min(maxPop(p), p.pop + dt / 25);
+  if (w.rts && w.ships.some((s) => s.id === p.owner && !s.bot)) { // your worlds build what you buy, nothing by themselves; a lost guard ship is replaced
+    const short = (p.levels.yard || 0) - w.drones.filter((d) => d.home === p.id && !d.repo).length;
+    if (short > 0 && (p.refit = (p.refit ?? GUARD_BACK) - dt) <= 0) { launch(w, p); p.refit = GUARD_BACK; }
+  } else {
   if ((p.levels[p.build] || 0) >= MAX_LEVEL) p.build = Object.keys(BUILDS).find((k) => (p.levels[k] || 0) < MAX_LEVEL) || p.build;
   if ((p.levels[p.build] || 0) < MAX_LEVEL) {
     p.stock += industry(p) * dt;
     if (p.stock >= cost(p)) { p.stock -= cost(p); p.levels[p.build] = (p.levels[p.build] || 0) + 1; if (p.build === 'yard') launch(w, p); w.events.push({k: 'built', x: p.x, y: p.y, by: p.owner, text: `${p.name} built ${BUILDS[p.build].name} ${p.levels[p.build]}: ${BUILDS[p.build].about}`}); }
+  }
   }
   const guns = p.levels.battery || 0;
   p.cool = Math.max(0, p.cool - dt);
@@ -369,7 +421,8 @@ export function wanted(w, me) {
   return out;
 }
 // the line under a world: what it costs you before you have paid anything
-export function worldNote(p, me) {
+export function worldNote(p, me, rts = false) {
+  if (rts && p.owner === me) return p.home === me ? `your ${STAGES[stage(p)-1].toLowerCase()}: bring gems here` : 'yours: gems here are banked';
   if (p.owner === me) return p.home !== me ? '' : full(p) ? 'your home: all built' : `your home: gems here build ${BUILDS[(p.levels[p.build] || 0) < MAX_LEVEL ? p.build : nextBuild(p).split(':')[1]].name}`;
   const paid = p.claim[me] || 0;
   return paid ? `${paid}/${price(p)} gems paid` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}`;
@@ -397,7 +450,7 @@ function stepDrones(w, dt) {
     }
     const p = w.worlds.find((q) => q.id === d.home);
     if (p?.owner !== d.by) return false;
-    if (d.hp <= 0) { say(w, 'pop', d, d.by, 9); p.levels.yard = Math.max(0, (p.levels.yard || 0) - 1); return false; }
+    if (d.hp <= 0) { say(w, 'pop', d, d.by, 9); if (!w.rts || w.ships.find((s) => s.id === d.by)?.bot) p.levels.yard = Math.max(0, (p.levels.yard || 0) - 1); return false; }
     return true;
   });
   w.drones.forEach((d, n) => {
@@ -499,7 +552,7 @@ function stepGems(w, dt) {
 }
 // a bigger ship has a bigger hold, so each of its points costs more gems (and it carries more to a world)
 export const hold = (s) => CLASSES[s.cls].hold;
-function collect(w, s) { say(w, 'gem', s, s.id); if (++s.bar >= hold(s)) { s.bar = 0; s.points++; say(w, 'point', s, s.id); } }
+function collect(w, s) { say(w, 'gem', s, s.id); if (w.rts && !s.bot) { s.bar++; return; } if (++s.bar >= hold(s)) { s.bar = 0; s.points++; say(w, 'point', s, s.id); } }
 
 // computer captains: they see the same world and press the same controls, nothing more
 const NAMES = ['Vesk', 'Orla', 'Tamsin', 'Brannoc', 'Iyo', 'Sefa', 'Quill', 'Maro'];

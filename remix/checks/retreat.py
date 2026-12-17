@@ -9,7 +9,7 @@ for tag, pg in pages(['desk', 'side', 'phone', 's740', 's667', 's568', 'tall', '
     if not has: continue
     drawn(pg)
     r = pg.evaluate("""(()=>{const b=document.getElementById('retreat'),r=b.getBoundingClientRect();return {w:r.width,h:r.height,x:r.x,y:r.y,in:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,top:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
-      over:['mute','pause','view','gun','fire','laser','hud','stick'].filter(id=>{const e=document.getElementById(id),q=e.getBoundingClientRect();return q.width&&getComputedStyle(e).display!='none'&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom})}})()""")
+      over:['mute','pause','view','gun','fire','laser','vitals','barrow','build','stick'].filter(id=>{const e=document.getElementById(id),q=e.getBoundingClientRect();return q.width&&getComputedStyle(e).display!='none'&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom})}})()""")
     ok(r['in'] and r['top'] and r['w'] >= 44 and r['h'] >= 44 and not r['over'], f'{tag}: on the screen, thumb-sized, on nothing else {r}')
     if tag not in ('desk', 'side'): continue
     pg.evaluate("window.safe = setInterval(() => { game.me.safe = 1e9; game.me.hp = 999; game.w.rocks = []; game.w.refill = 1e9; game.me.energy = 999; }, 30)")

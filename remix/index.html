@@ -162,6 +162,7 @@ body.gunning #laser,body.gunning:not(.retreating) :is(#stick,#knob){display:none
 body.touch #retreat small{display:none}
 body.touch #retreat{top:auto;right:212px;bottom:86px;height:50px}
 @media (max-width:500px){body.touch #retreat{right:134px;bottom:106px;height:48px}}
+@media (max-height:340px){body.touch #retreat{bottom:136px}}
 @media (max-width:370px){body.touch #retreat{width:78px;font-size:12px;letter-spacing:0}}
 @media (min-height:900px) and (min-width:1500px){body:not(.touch) #retreat{top:calc(min(120px, 24vh) + 212px)}}
 @media (max-height:420px){body:not(.touch) #retreat{right:278px;top:calc(min(120px, 24vh) + 64px)}}
@@ -170,6 +171,33 @@ body.wait #retreat,body.shared #retreat,body.out #retreat{display:none}
 @keyframes retreatflash{50%{filter:brightness(1.5) drop-shadow(0 0 10px #ff3b30);transform:scale(1.1)}}
 #retreathint{position:fixed;z-index:3;display:none;pointer-events:none;box-sizing:border-box;width:max-content;padding:4px 10px;color:#fff;font-size:13px;line-height:16px;font-weight:900;letter-spacing:.07em;border:6px solid transparent;border-image:url(ui/alarm.svg) 14 fill / 6px}
 @media (prefers-reduced-motion:reduce){#retreat.flash{animation:none;filter:brightness(1.3) drop-shadow(0 0 8px #ff3b30)}}
+/* the base: a BUILD plate on top of the vitals, and the shop it opens */
+body.rts :is(#stats,#tier,#prompt,#later){display:none!important}
+#build{display:none;align-self:center;pointer-events:auto;min-width:176px;height:46px;box-sizing:border-box;padding:0 14px;border:6px solid transparent;border-image:url(ui/go.svg) 14 fill / 6px;background:none;color:#1c0d02;font-size:15px;font-weight:900;letter-spacing:.08em;align-items:center;justify-content:center;gap:8px;touch-action:none}
+body.rts #build.has{display:flex}
+#build:hover{border-image-source:url(ui/go-hover.svg)}#build:active{border-image-source:url(ui/go-down.svg)}
+#build:focus-visible{outline:2px solid #7fe7ff;outline-offset:2px}
+#build i,#base .gemi{display:inline-block;width:12px;height:16px;background:#35e08a;clip-path:polygon(50% 0,100% 30%,100% 70%,50% 100%,0 70%,0 30%);vertical-align:-2px}
+#build.can{animation:buildcan 1.2s ease-in-out infinite}
+@keyframes buildcan{50%{filter:brightness(1.35) drop-shadow(0 0 9px #ffd166);transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){#build.can{animation:none;filter:brightness(1.2) drop-shadow(0 0 7px #ffd166)}}
+#base{position:fixed;inset:0;z-index:6;display:none;align-items:center;justify-content:center;background:rgba(3,5,16,.62);padding:6px}
+#base .box{box-sizing:border-box;width:min(760px,100%);max-height:100%;overflow-y:auto;touch-action:pan-y;border:12px solid transparent;border-image:url(ui/card.svg) 16 fill;background:#141b3df2 padding-box;color:#e9edff;padding:2px 6px}
+#base header{display:flex;align-items:center;gap:10px;position:sticky;top:-2px;z-index:1;background:#141b3d;padding:2px 0 6px}
+#base header b{font-size:18px;font-weight:900;letter-spacing:.06em;color:var(--gold)}#base header span{font-size:15px;font-weight:900}
+#base header button{margin-left:auto;min-width:96px;height:44px;border:6px solid transparent;border-image:url(ui/quiet.svg) 14 fill / 6px;background:none;color:#e9edff;font-size:14px;font-weight:900;letter-spacing:.08em}
+#base p.tip{margin:0 0 6px;font-size:13px;color:#b8c4f5}
+#base h3{margin:8px 0 4px;font-size:13px;letter-spacing:.14em;color:#8fa0e0}
+#base .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#base .grid.ship{grid-template-columns:repeat(6,1fr)}
+@media (max-width:620px){#base .grid{grid-template-columns:repeat(2,1fr)}#base .grid.ship{grid-template-columns:repeat(3,1fr)}}
+#base .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-height:64px;box-sizing:border-box;padding:2px;border:7px solid transparent;border-image:url(ui/go.svg) 14 fill / 7px;background:none;color:#1c0d02;text-align:center;font-weight:900}
+#base .tile b{font-size:13px;line-height:14px}#base .tile small{font-size:11px;line-height:12px;font-weight:700}#base .tile u{text-decoration:none;font-size:13px;line-height:15px;margin-top:auto}
+#base .tile svg,#base .tile img{width:38px;height:30px;object-fit:contain}
+#base .grid.ship .tile{min-height:58px}
+#base .tile.no{border-image-source:url(ui/quiet.svg);color:#aab5e6}
+#base .tile.done{border-image-source:url(ui/quiet-down.svg);color:#6fe0a8}
+#base .tile:not(.no):not(.done):active{border-image-source:url(ui/go-down.svg)}
 /* rent day */
 #clock .pill.rent{display:inline-block;border:6px solid transparent;border-radius:0;background:#1b2147;border-image:url(ui/quiet.svg) 14 fill / 6px;box-shadow:none;padding:2px 10px;font-size:13px;letter-spacing:.07em;font-weight:900;color:#ffd166}
 #clock .pill.rent.hot{color:#fff;border-image-source:url(ui/alarm.svg);background:none;animation:rent 1s ease-in-out infinite}
@@ -180,7 +208,7 @@ body.wait #retreat,body.shared #retreat,body.out #retreat{display:none}
 #cine i{position:absolute;left:0;right:0;height:7%;background:#000}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
 #cine b{position:absolute;left:0;right:0;bottom:calc(7% + 14px);text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);text-shadow:0 1px 3px #000}
 body.intro #cine{display:block}
-body.intro :is(#retreat,#retreathint,#gunhint,#coach,#hud,#colonies,#mute,#pause,#view,#gun,#tag,#clock,#alert,#note,#stick,#knob,#fire,#laser,#fsBack,#fsPrompt,#hit){visibility:hidden!important}
+body.intro :is(#build,#base,#retreat,#retreathint,#gunhint,#coach,#hud,#colonies,#mute,#pause,#view,#gun,#tag,#clock,#alert,#note,#stick,#knob,#fire,#laser,#fsBack,#fsPrompt,#hit){visibility:hidden!important}
 /* salvage plates (ui/): the big buttons are bolted hull plates with hover, pressed and disabled states; cards are cut-corner frames */
 body .big{border:8px solid transparent;border-radius:0;background:none;border-image:url(ui/go.svg) 14 fill;box-shadow:none;padding:3px 28px}
 body .big:hover{border-image-source:url(ui/go-hover.svg)}
@@ -200,7 +228,8 @@ body #colonies button:active,body #stats button:active,body #tier button:active{
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
 <div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
-<div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
+<div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
+<div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="cine"><i></i><i></i><b></b></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div><div id="sure"><p>Your ship, your worlds and your upgrades all go.</p><button id="no" class="big">Keep playing</button><button id="yes" class="big quiet">Yes, restart</button></div></div></div>
@@ -215,6 +244,7 @@ const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
 let w = newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
+w.rts = !q.has('online') && q.get('rts') !== '0'; // the planet as a base: build on it with the gems you bring home. ?rts=0 is the old auto-building
 w.raids = !q.has('online') && q.get('raids') !== '0'; // rent day: repo ships come for your home world. ?raids=0 for the checks that measure something else
 let me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
@@ -777,6 +807,7 @@ function world3(p, P, inView) {
     }
     g.stroke();
   };
+  if (w.rts && p.owner === me.id) { const b0 = P(p.x, p.y, -p.r * .55); if (b0.front && b0.k > 0) hq.draw(p, b0.x, b0.y, p.r * 1.06 * b0.k); }
   if (p.owner) circle(p.r + 10, 0, 6.283, colour(p.owner), 2.5);
   else { g.setLineDash([4, 6]); circle(p.r + REACH_DRAW, 0, 6.283, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
   const lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
@@ -785,7 +816,7 @@ function world3(p, P, inView) {
   const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front) return;
   const size = Math.max(11, Math.min(17, 13 * Math.sqrt(top.k / 3)));
   g.font = `800 ${size}px system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
-  const note = S.worldNote(p, me.id), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
+  const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
   if (covered(top.x - hw, top.y - size * 2.2, top.x + hw, top.y + size * .3)) return;
   g.fillText(p.name, top.x, top.y - size * 1.2);
   if (top.depth < 900) g.fillText(note, top.x, top.y);
@@ -927,6 +958,7 @@ function drawWorld(p) {
     const sh = g.createRadialGradient(x - p.r * .45, y - p.r * .45, p.r * .25, x, y, p.r * 1.12); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(.55, 'rgba(2,3,14,.16)'); sh.addColorStop(1, 'rgba(2,3,14,.62)'); g.fillStyle = sh; g.fillRect(x - p.r, y - p.r, p.r * 2, p.r * 2); g.restore();
     g.save(); g.globalCompositeOperation = 'lighter'; const rim = g.createRadialGradient(x, y, p.r * .92, x, y, p.r * 1.2); rim.addColorStop(0, 'rgba(120,170,255,0)'); rim.addColorStop(.3, 'rgba(120,170,255,.3)'); rim.addColorStop(1, 'rgba(120,170,255,0)'); g.fillStyle = rim; g.beginPath(); g.arc(x, y, p.r * 1.2, 0, 7); g.fill(); g.restore();
   }
+  if (w.rts && p.owner === me.id) hq.draw(p, x, y, p.r);
   if (p.owner) ring(x, y, p.r + 7, 0, 7, colour(p.owner), 3);
   else { g.setLineDash([4, 6]); ring(x, y, p.r + REACH_DRAW, 0, 7, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
   const mine = p.claim[me.id] || 0, lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
@@ -935,7 +967,7 @@ function drawWorld(p) {
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   // under the world, unless that is under a thumb control: then above it
   const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150); let ly = hidden ? y - p.r - 12 - line : under;
-  const note = S.worldNote(p, me.id), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
+  const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
   if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = $(id).getBoundingClientRect(); // still under a button: up over it
     if ((lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) ly = (r.top - 4) / zoom - line * 1.3; }
   if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); }
@@ -987,7 +1019,7 @@ for (const [n, k] of S.STATS.entries()) { const b = document.createElement('butt
 function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
 // your worlds: tap one (or press B for the first) to change what it builds
 const nextBuild = S.nextBuild;
-addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
+addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { if (w.rts) return hq.open ? hq.hide() : hq.show(); const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
 let cards = [];
 // a card is a picture that stays and words that change
 function card(name) { const b = document.createElement('button'); b.innerHTML = `<img alt="" src="${art.url(name)}"><div class="t"></div>`; return b; }
@@ -1003,10 +1035,16 @@ function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
     box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
-    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); press(b, () => { const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
+    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); press(b, () => { if (w.rts) return hq.show(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
     if (call.isConnected) box.appendChild(call); // the guard ship button stays last
   }
   mine.forEach((p, n) => {
+    if (w.rts) {
+      const L = p.levels, got = [L.bay && 'Bay', L.battery && `Tower ${L.battery}`, L.yard && `Yard ${L.yard}`].filter(Boolean);
+      html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${p === S.baseOf(w, me) ? S.STAGES[S.stage(p) - 1] : 'yours'}</span><span class="more">${got.join(' \u00b7 ') || 'nothing built yet'}</span><em class="tap">${touch ? 'tap' : 'click'}</em>`);
+      cards[n].title = 'Open the base';
+      return;
+    }
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
     const text = S.cardText(p), [now] = text.now.split(' (');
     const share = done ? 100 : Math.floor(100 * p.stock / S.cost(p));
@@ -1066,7 +1104,102 @@ function rentChip() {
   const s = Math.max(0, Math.ceil(r.in)), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   return r.in > S.RENT.warn ? `<span class="pill rent">RENT DAY ${t}</span>` : `<span class="pill rent hot">RENT DAY ${t} &middot; GO HOME</span>`;
 }
+// the base: what is for sale on your planet, and what already stands on it
+const icon = (d) => `<svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
+const ICONS = {
+  bay: icon('<path d="M5 28h30M8 28V19a12 12 0 0 1 24 0v9M20 7V2M15 2h10M17 28v-7h6v7"/>'),
+  tower: icon('<path d="M10 29h20M14 29l2-12h8l2 12M12 17V9h16v8H12M28 12h10"/>'),
+  yard: icon('<path d="M4 29h32M6 29V14L20 4l14 10v15M20 12l7 12-7-4-7 4z"/>'),
+  planet: icon('<circle cx="20" cy="17" r="11"/><path d="M4 24c8 4 24-4 32-13M20 22V11M15 16l5-5 5 5"/>'),
+  'up:shield': icon('<path d="M20 3l13 5v9c0 7-6 11-13 13C13 28 7 24 7 17V8z"/>'),
+  'up:energy': icon('<path d="M23 2L9 19h9l-1 11 14-17h-9z"/>'),
+  'up:speed': icon('<path d="M10 6l12 10-12 10M22 6l12 10-12 10"/>'),
+  'up:turn': icon('<path d="M31 17a11 11 0 1 1-4-9M28 2v7h-7"/>'),
+  'up:damage': icon('<path d="M20 2v8M20 22v8M6 16h8M26 16h8"/><circle cx="20" cy="16" r="11"/>'),
+  'up:fire': icon('<path d="M8 26V8M20 26V4M32 26V8M4 12l4-5 4 5M16 8l4-5 4 5M28 12l4-5 4 5"/>'),
+};
+const hq = {
+  open: false, drawn: {},
+  show() {
+    if (!w.rts || !started || paused || intro.running() || me.out || w.winner) return;
+    if (!S.baseOf(w, me)) { news = {text: 'You have no planet to build on. Claim one.', until: w.t + 3}; return; }
+    hq.open = true; hq.render(); $('base').style.display = 'flex';
+    if (mouse) mouse.left = mouse.right = false; fireId = laserId = null;
+  },
+  hide() { hq.open = false; $('base').style.display = 'none'; },
+  render() {
+    const p = S.baseOf(w, me), items = S.shop(w, me), box = $('base'), tile = (it) => {
+      const price = it.done ? (it.top > 1 ? 'MAX' : 'BUILT') : `<i class="gemi"></i> ${it.cost}`, pic = it.group === 'hull' ? `<img alt="" src="${art.url(it.id.slice(5))}">` : ICONS[it.id];
+      const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
+      return `<button class="tile${it.done ? ' done' : it.why ? ' no' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
+    };
+    const part = (g0, title, cls = '') => { const l = items.filter((it) => it.group === g0); return l.length ? `<h3>${title}</h3><div class="grid ${cls}">${l.map(tile).join('')}</div>` : ''; };
+    box.querySelector('header b').textContent = `${p.name} \u00b7 ${S.STAGES[S.stage(p) - 1]}`;
+    html(box.querySelector('header span'), `<i class="gemi"></i> ${me.bank || 0}`);
+    box.querySelector('.list').innerHTML = `${me.bank ? '' : '<p class="tip">Mine gems and fly them home. What you bring home is what you spend here.</p>'}${part('build', 'ON YOUR PLANET')}${part('ship', 'SHIP UPGRADES', 'ship')}${part('hull', 'NEW SHIPS')}`;
+  },
+  buy(id) {
+    w.events = [];
+    if (S.buy(w, me, id)) { sounds(); w.events = []; }
+    else { const it = S.shop(w, me).find((q) => q.id === id); if (it && !it.done) news = {text: it.why, until: w.t + 2}; }
+    hq.render();
+  },
+  tick() {
+    document.body.classList.toggle('rts', !!w.rts);
+    const b = $('build'), p = w.rts && !me.out && !w.winner && S.baseOf(w, me);
+    b.classList.toggle('has', !!p);
+    if (hq.open && (!p || paused)) hq.hide();
+    if (!p) return;
+    const items = S.shop(w, me), ready = items.filter((it) => !it.why);
+    b.classList.toggle('can', ready.some((it) => it.group !== 'ship') || (ready.length > 0 && !!p.levels.bay));
+    html(b, `BUILD <i></i> ${me.bank || 0}`);
+  },
+  // what stands on the planet: the bay, gun towers and the yard on its rim, city lights as it grows
+  draw(p, x, y, R) {
+    const L = p.levels, st = S.stage(p), u = R / 34;
+    hq.drawn[p.id] = {bay: L.bay || 0, tower: L.battery || 0, yard: L.yard || 0, stage: st};
+    g.save(); g.translate(x, y);
+    if (st > 1) {
+      g.fillStyle = 'rgba(255,214,130,.95)';
+      for (let i = 0; i < (st - 1) * 16; i++) { const a = i * 2.39996, d = R * .9 * Math.sqrt((i + .5) / ((st - 1) * 16)), s0 = (1.3 + i % 3 * .5) * u; g.fillRect(Math.cos(a) * d, Math.sin(a) * d, s0, s0); }
+      g.strokeStyle = 'rgba(255,209,102,.55)'; g.lineWidth = 1.6 * u;
+      for (let i = 1; i < st; i++) { g.beginPath(); g.ellipse(0, 0, R * (1.28 + i * .2), R * (.42 + i * .07), -.35, 0, 7); g.stroke(); }
+    }
+    const at0 = (a, fn) => { g.save(); g.rotate(a); g.translate(0, -R * .97); g.scale(u, u); g.lineJoin = 'round'; g.lineWidth = 1.6; g.strokeStyle = '#0c1026'; fn(); g.restore(); };
+    const path = (fill, pts) => { g.beginPath(); pts.forEach(([a, b0], i) => i ? g.lineTo(a, b0) : g.moveTo(a, b0)); g.closePath(); g.fillStyle = fill; g.fill(); g.stroke(); };
+    if (L.bay) at0(-.75, () => {
+      g.beginPath(); g.arc(0, 0, 15, Math.PI, 0); g.closePath(); g.fillStyle = '#ffb04a'; g.fill(); g.stroke();
+      g.beginPath(); g.arc(0, 0, 9, Math.PI, 0); g.closePath(); g.fillStyle = '#9fe8ff'; g.fill(); g.stroke();
+      path('#d9e2ff', [[-1.2, -15], [1.2, -15], [1.2, -28], [-1.2, -28]]);
+      g.beginPath(); g.arc(0, -29, 3, 0, 7); g.fillStyle = Math.sin(w.t * 4) > 0 ? '#ff5a4f' : '#7a1a16'; g.fill();
+    });
+    for (let i = 0; i < (L.battery || 0); i++) at0([.72, -1.85, 2.45][i], () => {
+      path('#8d9ac8', [[-9, 0], [9, 0], [5, -15], [-5, -15]]);
+      path('#d9e2ff', [[-9, -15], [9, -15], [9, -25], [-9, -25]]);
+      g.fillStyle = '#ff5a4f'; g.fillRect(-4, -22, 8, 4);
+      path('#59648f', [[9, -18], [24, -18], [24, -22], [9, -22]]);
+    });
+    if (L.yard) at0(1.65, () => {
+      path('#6c78ad', [[-18, 0], [-18, -16], [0, -28], [18, -16], [18, 0]]);
+      path('#141b3d', [[-12, 0], [-12, -13], [0, -21], [12, -13], [12, 0]]);
+      path('#2bb6d6', [[0, -17], [8, -3], [0, -7], [-8, -3]]);
+    });
+    g.restore();
+  },
+};
+game.base = hq;
+$('build').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hq.show(); });
+let shopAt = null;
+$('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); shopAt = [e.clientX, e.clientY]; });
+$('base').addEventListener('click', (e) => {
+  if (shopAt && Math.hypot(e.clientX - shopAt[0], e.clientY - shopAt[1]) > 10) return; // a swipe through the list buys nothing
+  const t = e.target.closest('.tile');
+  if (t) hq.buy(t.dataset.id);
+  else if (e.target.id === 'basedone' || e.target === $('base')) hq.hide();
+});
+addEventListener('keydown', (e) => { if (e.code === 'Escape' && hq.open) { e.stopImmediatePropagation(); hq.hide(); } }, true);
 function hud() {
+  hq.tick();
   retreat.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000));
   coach.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); coach.at = performance.now();
   spent();
@@ -1086,8 +1219,8 @@ function hud() {
   }
   const ship = $('ship'); if (ship.dataset.cls !== me.cls) { ship.dataset.cls = me.cls; ship.firstElementChild.src = art.url(me.cls); }
   html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
-  $('bar').firstElementChild.style.width = 100 * me.bar / S.hold(me) + '%';
-  $('bar').querySelector('b span').textContent = `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : '');
+  $('bar').firstElementChild.style.width = Math.min(100, 100 * me.bar / (w.rts ? 25 : S.hold(me))) + '%';
+  $('bar').querySelector('b span').textContent = w.rts ? (me.bar ? `CARGO ${me.bar} \u00b7 FLY IT HOME` : 'CARGO 0') : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : '');
   const away = pocket();
   html($('prompt'), me.hp <= 0 || away ? '' : can.length ? '<span>Pick a new ship (upgrades start over, like everything else)</span>' : me.points && !S.maxed(me) ? `<span>${tuck.can ? (touch ? 'Tap an upgrade' : 'Upgrade: press 1-6') : `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}`}</span>` : '');
   for (const b of $('stats').children) {
@@ -1299,7 +1432,7 @@ function coast(dt) {
 }
 function frame(now) {
   if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#fff;border-color:#4a6fa5">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : touch ? 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.' : 'Mouse aims, click shoots, W thrusts, E digs. Gems pay for worlds.'}</span>`); return; }
-  requestAnimationFrame(frame); acc = paused || !started || intro.running() ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
+  requestAnimationFrame(frame); acc = paused || !started || intro.running() || hq.open ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
 }

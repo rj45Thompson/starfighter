@@ -13,7 +13,7 @@ def ok(c, m):
 with sync_playwright() as p:
     b = p.chromium.launch(channel='chrome')
     for tag, kw in (('phone', dict(viewport={'width': 844, 'height': 390}, has_touch=True, is_mobile=True)), ('desk', dict(viewport={'width': 1280, 'height': 640}))):
-        pg = b.new_page(**kw); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html?seed=11&bots=0'); pg.wait_for_timeout(500); pg.click('#play')
+        pg = b.new_page(**kw); pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html?seed=11&bots=0&rts=0'); pg.wait_for_timeout(500); pg.click('#play')
         pg.evaluate("(()=>{const {me,w}=game; w.rocks.length=0; const q=w.worlds[0]; q.owner=me.id; q.pop=2})()"); pg.wait_for_timeout(300)
         state = "[game.w.worlds[0].build, game.me.studying]"
         was = pg.evaluate(state)

@@ -18,6 +18,7 @@ def play(pg):
     if pg.query_selector('#play') and pg.is_visible('#play'): pg.click('#play'); drawn(pg)
 _play = play
 def pages(tags, query='seed=11&bots=0&home=0&intro=0', play=True):
+    if 'rts=' not in query: query += '&rts=0'  # the older checks measure the game under its auto-building rules; the base has its own checks (rts=1)
     srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(H, directory=ROOT)); srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     with sync_playwright() as p:
