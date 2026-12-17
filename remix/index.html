@@ -140,7 +140,7 @@ body.wait #view{visibility:hidden}
 #gun:active{border-image-source:url(ui/go-down.svg)}
 #gun:focus-visible{outline:2px solid #7fe7ff;outline-offset:2px}
 body.wait #gun,body.shared #gun{display:none}
-body.gunning :is(#laser,#stick,#knob){display:none!important}
+body.gunning #laser,body.gunning:not(.retreating) :is(#stick,#knob){display:none!important}
 @media (min-height:900px) and (min-width:1500px){#gun{top:calc(min(120px, 24vh) + 162px)}}
 @media (max-height:420px){#gun{right:188px;top:calc(min(120px, 24vh) + 64px)}}
 @media (max-height:340px){#gun{right:114px;top:calc(min(120px, 24vh) + 62px);height:42px}}
@@ -154,6 +154,22 @@ body.gunning :is(#laser,#stick,#knob){display:none!important}
 #coach b{width:max-content;padding:6px 16px;font-size:17px;line-height:20px;border:7px solid transparent;border-image:url(ui/go.svg) 14 fill / 7px;animation:coach 1.3s ease-in-out infinite}
 @keyframes coach{50%{filter:brightness(1.3)}}
 @media (prefers-reduced-motion:reduce){#gun.flash,#coach b{animation:none}#gun.flash{filter:brightness(1.3) drop-shadow(0 0 8px #ffd166)}}
+/* retreat: the ship flies home and you get the gun. Beside LASER under the thumb, under GUNNER with a mouse */
+#retreat{position:fixed;right:8px;top:calc(min(120px, 24vh) + 214px);width:84px;height:46px;box-sizing:border-box;padding:0;border:6px solid transparent;border-image:url(ui/alarm.svg) 14 fill / 6px;background:none;color:#fff;font-size:13px;font-weight:900;letter-spacing:.04em;line-height:15px;touch-action:none}
+#retreat small{display:block;font-size:13px;letter-spacing:.12em;line-height:14px;opacity:.8}
+#retreat:hover{filter:brightness(1.15)}#retreat:active{filter:brightness(.82)}
+#retreat:focus-visible{outline:2px solid #7fe7ff;outline-offset:2px}
+body.touch #retreat small{display:none}
+body.touch #retreat{top:auto;right:212px;bottom:86px;height:50px}
+@media (max-width:500px){body.touch #retreat{right:134px;bottom:106px;height:48px}}
+@media (max-width:370px){body.touch #retreat{width:78px;font-size:12px;letter-spacing:0}}
+@media (min-height:900px) and (min-width:1500px){body:not(.touch) #retreat{top:calc(min(120px, 24vh) + 212px)}}
+@media (max-height:420px){body:not(.touch) #retreat{right:278px;top:calc(min(120px, 24vh) + 64px)}}
+body.wait #retreat,body.shared #retreat,body.out #retreat{display:none}
+#retreat.flash{animation:retreatflash 1s ease-in-out infinite}
+@keyframes retreatflash{50%{filter:brightness(1.5) drop-shadow(0 0 10px #ff3b30);transform:scale(1.1)}}
+#retreathint{position:fixed;z-index:3;display:none;pointer-events:none;box-sizing:border-box;width:max-content;padding:4px 10px;color:#fff;font-size:13px;line-height:16px;font-weight:900;letter-spacing:.07em;border:6px solid transparent;border-image:url(ui/alarm.svg) 14 fill / 6px}
+@media (prefers-reduced-motion:reduce){#retreat.flash{animation:none;filter:brightness(1.3) drop-shadow(0 0 8px #ff3b30)}}
 /* rent day */
 #clock .pill.rent{display:inline-block;border:6px solid transparent;border-radius:0;background:#1b2147;border-image:url(ui/quiet.svg) 14 fill / 6px;box-shadow:none;padding:2px 10px;font-size:13px;letter-spacing:.07em;font-weight:900;color:#ffd166}
 #clock .pill.rent.hot{color:#fff;border-image-source:url(ui/alarm.svg);background:none;animation:rent 1s ease-in-out infinite}
@@ -164,7 +180,7 @@ body.gunning :is(#laser,#stick,#knob){display:none!important}
 #cine i{position:absolute;left:0;right:0;height:7%;background:#000}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
 #cine b{position:absolute;left:0;right:0;bottom:calc(7% + 14px);text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);text-shadow:0 1px 3px #000}
 body.intro #cine{display:block}
-body.intro :is(#gunhint,#coach,#hud,#colonies,#mute,#pause,#view,#gun,#tag,#clock,#alert,#note,#stick,#knob,#fire,#laser,#fsBack,#fsPrompt,#hit){visibility:hidden!important}
+body.intro :is(#retreat,#retreathint,#gunhint,#coach,#hud,#colonies,#mute,#pause,#view,#gun,#tag,#clock,#alert,#note,#stick,#knob,#fire,#laser,#fsBack,#fsPrompt,#hit){visibility:hidden!important}
 /* salvage plates (ui/): the big buttons are bolted hull plates with hover, pressed and disabled states; cards are cut-corner frames */
 body .big{border:8px solid transparent;border-radius:0;background:none;border-image:url(ui/go.svg) 14 fill;box-shadow:none;padding:3px 28px}
 body .big:hover{border-image-source:url(ui/go-hover.svg)}
@@ -183,7 +199,7 @@ body #colonies button:active,body #stats button:active,body #tier button:active{
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
-<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
+<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="cine"><i></i><i></i><b></b></div>
@@ -437,17 +453,19 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, (e) => { // th
 }, true);
 // the gunner's seat: you swing a gun on the ship's back and the ship flies itself. Solo only: the shared arena's server does not know the gun.
 const gun = {
-  on: false, aim: 0, shot: 0, lock: null, drag: null, fireX: 0,
+  on: false, aim: 0, shot: 0, lock: null, drag: null, fireX: 0, want: false,
   enter() {
     if (gun.on || q.has('online') || !started || me.out || w.winner) return;
-    $('gun').textContent = '...';
+    $('gun').textContent = '...'; gun.want = true;
     cams.load().then(() => Promise.all([v3.want(me.cls), v3.want('drone')])).then(() => {
+      if (!gun.want || gun.on) return;
       gun.on = true; gun.aim = gun.shot = me.a; gun.drag = null; gun.mx = null; stick = null; placeStick(...home());
       cams.pose = gun.pose; cams.extra = gun.mount; document.body.classList.add('gunning'); $('gun').textContent = 'PILOT';
     }).catch((e) => { console.error(e); cams.loading = v3 ? cams.loading : null; $('gun').textContent = 'GUNNER'; news = {text: 'The gun did not load on this device.', until: w.t + 5}; });
   },
   leave() {
-    if (!gun.on) return;
+    gun.want = false; retreat.drop();
+    if (!gun.on) { $('gun').textContent = 'GUNNER'; return; }
     gun.on = false; cams.pose = null; cams.extra = null; gun.lock = null; document.body.classList.remove('gunning'); $('gun').textContent = 'GUNNER';
     if (v3) v3.yaw = me.a;
   },
@@ -530,6 +548,92 @@ const gun = {
   },
 };
 game.gun = gun;
+// retreat: one press and the ship runs for home, round the planets and rocks, with you in the turret shooting whoever follows
+const retreat = {
+  on: false, took: false, aimed: false, clear: 0, flashLeft: 0,
+  to() {
+    const d = (p) => Math.hypot(...delta(me.x, me.y, p.x, p.y));
+    return S.homeOf(w, me) || w.worlds.filter((p) => p.owner === me.id).sort((a, b) => d(a) - d(b))[0] || null;
+  },
+  chasers(far) {
+    return [...w.ships.filter((s) => s !== me && s.hp > 0 && !s.out), ...w.drones.filter((d) => d.by !== me.id)]
+      .map((o) => { const [dx, dy] = delta(me.x, me.y, o.x, o.y); return {o, dx, dy, d: Math.hypot(dx, dy)}; }).filter((t) => t.d < far).sort((a, b) => a.d - b.d);
+  },
+  press() { retreat.on ? retreat.end() : retreat.start(); },
+  start() {
+    if (q.has('online') || !started || paused || me.out || w.winner || me.hp <= 0 || intro.running()) return;
+    retreat.flashLeft = 0; localStorage.emberRetreat = 1;
+    const p = retreat.to();
+    if (p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 60) { news = {text: 'You are already home.', until: w.t + 2.5}; return; }
+    Object.assign(retreat, {on: true, took: !gun.on, aimed: false, clear: 0});
+    document.body.classList.add('retreating');
+    if (!gun.on) gun.enter();
+    news = {text: p ? `Retreating to ${p.name}. You have the gun.` : 'Retreating. You have the gun.', until: w.t + 3};
+  },
+  drop() { retreat.on = false; document.body.classList.remove('retreating'); },
+  end(text) {
+    if (!retreat.on) return;
+    const took = retreat.took; retreat.drop();
+    if (took) gun.leave();
+    if (text) news = {text, until: w.t + 3};
+  },
+  fly() {
+    const p = retreat.to(); let ax = 0, ay = 0, top = 290, far = 600;
+    if (p) { [ax, ay] = delta(me.x, me.y, p.x, p.y); far = Math.hypot(ax, ay); top = Math.min(290, Math.max(90, (far - p.r) * 1.6)); }
+    else {
+      for (const t of retreat.chasers(900)) { ax -= t.dx / (t.d * t.d + 1); ay -= t.dy / (t.d * t.d + 1); }
+      if (!ax && !ay) { ax = Math.cos(me.a); ay = Math.sin(me.a); }
+    }
+    let head = Math.atan2(ay, ax);
+    const way = [...w.worlds.filter((o) => o !== p).map((o) => [o, o.r + 75]), ...w.rocks.map((o) => [o, o.r + 38])]
+      .map(([o, r]) => { const [dx, dy] = delta(me.x, me.y, o.x, o.y); return {a: Math.atan2(dy, dx), d: Math.hypot(dx, dy), r}; })
+      .filter((o) => o.d < o.r + 280 && o.d < far).sort((a, b) => b.d - a.d); // the nearest has the last word
+    for (const o of way) {
+      const off = S.wrap(head - o.a + Math.PI, 2 * Math.PI) - Math.PI, half = Math.asin(Math.min(1, o.r / o.d)) + .12;
+      if (Math.abs(off) < half) head = o.a + (off < 0 ? -half : half);
+    }
+    const dvx = Math.cos(head) * top - me.vx, dvy = Math.sin(head) * top - me.vy, aim = Math.atan2(dvy, dvx);
+    return {aim, thrust: Math.hypot(dvx, dvy) > 25 && Math.abs(S.wrap(aim - me.a + Math.PI, 2 * Math.PI) - Math.PI) < 1.2 ? 1 : 0};
+  },
+  input() {
+    if (gun.on) gun.seek();
+    return {...retreat.fly(), gun: gun.on ? gun.shot : null, fire: keys.Space || fireId !== null || mouse?.left ? 1 : 0, laser: 0};
+  },
+  tick(dt) {
+    const b = $('retreat'), live = started && !paused && !intro.running() && !me.out && !w.winner && !q.has('online');
+    document.body.classList.toggle('out', !!me.out);
+    if (retreat.on && (me.hp <= 0 || me.out || w.winner)) retreat.end();
+    if (retreat.on && live) {
+      const p = retreat.to();
+      if (stick && Math.hypot(stick.x, stick.y) > .35 || ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((k) => keys[k]) || mouse?.right) retreat.end('You have the ship.');
+      else if (p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 30) retreat.end('Home. The ship is yours.');
+      else if (!p && (retreat.clear = retreat.chasers(650).length ? 0 : retreat.clear + dt) > 2.5) retreat.end('Lost them. The ship is yours.');
+      else if (gun.on && !retreat.aimed) { // until you aim it yourself, the gun swings round to whoever is closest behind
+        const t = retreat.chasers(700)[0], to = t ? Math.atan2(t.dy, t.dx) : me.a + Math.PI;
+        gun.aim += (S.wrap(to - gun.aim + Math.PI, 2 * Math.PI) - Math.PI) * (1 - Math.exp(-dt * 4));
+      }
+    }
+    const label = retreat.on ? 'TAKE<br>OVER' : 'RETREAT<small>R</small>';
+    if (b.dataset.l !== label) { b.dataset.l = label; b.innerHTML = label; }
+    if (live && !retreat.on && me.hp > 0 && !localStorage.emberRetreat && !localStorage.emberRetreatSeen && w.t > 4) {
+      const chased = retreat.chasers(330).some((t) => !t.o.repo && t.o.bot && ((t.o.vx - me.vx) * t.dx + (t.o.vy - me.vy) * t.dy) / t.d < -60);
+      if (me.calm < .3 || chased) { localStorage.emberRetreatSeen = 1; retreat.flashLeft = 12; }
+    }
+    if (live) retreat.flashLeft = Math.max(0, retreat.flashLeft - dt);
+    const nag = live && !retreat.on && me.hp > 0 && retreat.flashLeft > 0;
+    b.classList.toggle('flash', nag);
+    const t = $('retreathint'); t.style.display = nag ? 'block' : 'none';
+    if (nag) {
+      t.textContent = touch ? 'IN TROUBLE? FLY HOME' : 'IN TROUBLE? PRESS R';
+      const r = b.getBoundingClientRect(), tw = t.offsetWidth, th = t.offsetHeight;
+      t.style.left = (touch ? Math.min(innerWidth - tw - 6, Math.max(6, r.left + r.width / 2 - tw / 2)) : Math.max(6, r.left - tw - 10)) + 'px';
+      t.style.top = (touch ? r.top - th - 9 : r.top + r.height / 2 - th / 2) + 'px';
+    }
+  },
+};
+game.retreat = retreat;
+$('retreat').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); retreat.press(); });
+addEventListener('keydown', (e) => { if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && started && !paused) retreat.press(); });
 const coach = {
   aimed: 0, fired: 0, was: null, since: null,
   did: (k) => !!localStorage['emberGun' + k],
@@ -565,14 +669,14 @@ $('view').addEventListener('pointerdown', () => gun.leave());
 addEventListener('keydown', (e) => { if (e.repeat || !started || paused) return; if (e.code === 'KeyV') gun.on ? gun.leave() : gun.enter(); if (e.code === 'KeyC') gun.leave(); });
 addEventListener('pointerdown', (e) => {
   if (!gun.on || e.pointerType === 'mouse') return;
-  if (e.target === c && !gun.drag) gun.drag = {id: e.pointerId, x: e.clientX};
+  if (e.target === c && !gun.drag && !(retreat.on && e.clientX < innerWidth / 2)) gun.drag = {id: e.pointerId, x: e.clientX}; // in a retreat the left thumb is the stick
 }, true);
 addEventListener('pointerdown', (e) => { if (e.target === $('fire')) gun.fireX = e.clientX; }, true);
 addEventListener('pointermove', (e) => {
   if (!gun.on || paused) return;
-  if (e.pointerType === 'mouse') { gun.aim += (e.clientX - (gun.mx ?? e.clientX)) * .0034; gun.mx = e.clientX; return; }
-  if (gun.drag && e.pointerId === gun.drag.id) { gun.aim += (e.clientX - gun.drag.x) * .0065; gun.drag.x = e.clientX; }
-  else if (e.pointerId === fireId) { gun.aim += (e.clientX - gun.fireX) * .0065; gun.fireX = e.clientX; } // the firing thumb aims too
+  if (e.pointerType === 'mouse') { const d = e.clientX - (gun.mx ?? e.clientX); gun.aim += d * .0034; gun.mx = e.clientX; if (d) retreat.aimed = true; return; }
+  if (gun.drag && e.pointerId === gun.drag.id) { gun.aim += (e.clientX - gun.drag.x) * .0065; gun.drag.x = e.clientX; retreat.aimed = true; }
+  else if (e.pointerId === fireId) { gun.aim += (e.clientX - gun.fireX) * .0065; gun.fireX = e.clientX; retreat.aimed = true; } // the firing thumb aims too
 });
 for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, (e) => { if (gun.drag && e.pointerId === gun.drag.id) gun.drag = null; });
 function draw3(t00, dpr) {
@@ -951,6 +1055,7 @@ function rentChip() {
   return r.in > S.RENT.warn ? `<span class="pill rent">RENT DAY ${t}</span>` : `<span class="pill rent hot">RENT DAY ${t} &middot; GO HOME</span>`;
 }
 function hud() {
+  retreat.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000));
   coach.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); coach.at = performance.now();
   spent();
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
@@ -1050,7 +1155,7 @@ placeStick(...home()); addEventListener('resize', () => stick || placeStick(...h
 const point = (e) => mouse = {stale: !!mouse?.stale && !e.buttons && e.clientX === mouse.x && e.clientY === mouse.y, x: e.clientX, y: e.clientY, left: !!(e.buttons & 1) && (e.target === c || !!mouse?.left), right: !!(e.buttons & 2)};
 c.addEventListener('pointerdown', (e) => {
   if (e.pointerType === 'mouse') { point(e); return; }
-  if (!stick && !gun.on && e.clientX < innerWidth / 2) { stick = {id: e.pointerId, bx: e.clientX, by: e.clientY, x: 0, y: 0}; placeStick(e.clientX, e.clientY); }
+  if (!stick && (!gun.on || retreat.on) && e.clientX < innerWidth / 2) { stick = {id: e.pointerId, bx: e.clientX, by: e.clientY, x: 0, y: 0}; placeStick(e.clientX, e.clientY); }
 });
 addEventListener('pointermove', (e) => {
   if (e.pointerType === 'mouse') { point(e); return; }
@@ -1082,7 +1187,7 @@ function control() {
   const next = S.CLASSES[me.cls].next;
   const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 : 0; // the aim is taken back out of the camera's lean
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
-  return {...(gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...(retreat.on ? retreat.input() : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
