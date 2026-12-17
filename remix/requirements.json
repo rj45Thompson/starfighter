@@ -1126,6 +1126,7 @@
   {"id": "retreat", "title": "RETREAT: the ship flies home round the planets with you in the turret; stick, key or the button takes it back", "check": "py -3 checks/retreat.py", "state": "done"},
   {"id": "intro-every-run", "title": "The cinematic opens every run, waits for the ship to download, and a tap skips it", "check": "py -3 checks/intro-every-run.py", "state": "done"},
   {"id": "rts", "title": "The planet is a base: banked gems buy the Engineering Bay, ship upgrades, Gun Tower, Shipyard and the planet's next stage", "check": "node checks/rts.mjs", "state": "done"},
-  {"id": "rts-page", "title": "BUILD opens a thumb-sized shop and the buildings stand on the planet", "check": "py -3 checks/rts-page.py", "state": "done"}
+  {"id": "rts-page", "title": "BUILD opens a thumb-sized shop and the buildings stand on the planet", "check": "py -3 checks/rts-page.py", "state": "done"},
+  {"id": "tutorial", "title": "First run is taught by doing, one line at a time; SKIP ends it and MENU replays it", "check": "py -3 checks/tutorial.py", "state": "done"}
  ]
 }

@@ -198,6 +198,16 @@ body.rts #build.has{display:flex}
 #base .tile.no{border-image-source:url(ui/quiet.svg);color:#aab5e6}
 #base .tile.done{border-image-source:url(ui/quiet-down.svg);color:#6fe0a8}
 #base .tile:not(.no):not(.done):active{border-image-source:url(ui/go-down.svg)}
+/* the tutorial: one line, waiting for you to do it */
+#tut{position:fixed;z-index:4;display:none;left:50%;transform:translateX(-50%);top:42px;box-sizing:border-box;align-items:center;gap:8px;max-width:min(460px,calc(100vw - 16px));border:8px solid transparent;border-image:url(ui/card.svg) 16 fill;background:#141b3de8 padding-box;color:#fff;padding:0 2px 0 6px;pointer-events:none}
+#tut div{flex:1;min-width:0}#tut small{display:block;font-size:13px;line-height:15px;letter-spacing:.14em;color:var(--gold);font-weight:900}#tut b{display:block;font-size:15px;line-height:19px;font-weight:900}
+#tut button{pointer-events:auto;flex:none;min-width:64px;height:44px;border:6px solid transparent;border-image:url(ui/quiet.svg) 14 fill / 6px;background:none;color:#e9edff;font-size:13px;font-weight:900;letter-spacing:.08em;padding:0}
+@media (min-width:501px) and (max-width:1000px) and (max-height:460px){#tut{left:188px;right:98px;transform:none;max-width:420px;top:40px}}
+@media (max-width:500px){#tut{top:auto;bottom:272px}}
+body.tut #alert{top:104px}
+body.tut :is(#gunhint,#retreathint){display:none!important}
+.tutpoint{animation:tutpoint 1s ease-in-out infinite!important}
+@keyframes tutpoint{50%{filter:brightness(1.5) drop-shadow(0 0 10px #ffd166);transform:scale(1.1)}}
 /* rent day */
 #clock .pill.rent{display:inline-block;border:6px solid transparent;border-radius:0;background:#1b2147;border-image:url(ui/quiet.svg) 14 fill / 6px;box-shadow:none;padding:2px 10px;font-size:13px;letter-spacing:.07em;font-weight:900;color:#ffd166}
 #clock .pill.rent.hot{color:#fff;border-image-source:url(ui/alarm.svg);background:none;animation:rent 1s ease-in-out infinite}
@@ -208,7 +218,7 @@ body.rts #build.has{display:flex}
 #cine i{position:absolute;left:0;right:0;height:7%;background:#000}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
 #cine b{position:absolute;left:0;right:0;bottom:calc(7% + 14px);text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:var(--soft);text-shadow:0 1px 3px #000}
 body.intro #cine{display:block}
-body.intro :is(#build,#base,#retreat,#retreathint,#gunhint,#coach,#hud,#colonies,#mute,#pause,#view,#gun,#tag,#clock,#alert,#note,#stick,#knob,#fire,#laser,#fsBack,#fsPrompt,#hit){visibility:hidden!important}
+body.intro :is(#tut,#build,#base,#retreat,#retreathint,#gunhint,#coach,#hud,#colonies,#mute,#pause,#view,#gun,#tag,#clock,#alert,#note,#stick,#knob,#fire,#laser,#fsBack,#fsPrompt,#hit){visibility:hidden!important}
 /* salvage plates (ui/): the big buttons are bolted hull plates with hover, pressed and disabled states; cards are cut-corner frames */
 body .big{border:8px solid transparent;border-radius:0;background:none;border-image:url(ui/go.svg) 14 fill;box-shadow:none;padding:3px 28px}
 body .big:hover{border-image-source:url(ui/go-hover.svg)}
@@ -227,12 +237,12 @@ body #colonies button:active,body #stats button:active,body #tier button:active{
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
-<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
+<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="cine"><i></i><i></i><b></b></div>
-<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div><div id="sure"><p>Your ship, your worlds and your upgrades all go.</p><button id="no" class="big">Keep playing</button><button id="yes" class="big quiet">Yes, restart</button></div></div></div>
+<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button><button id="teach" class="big quiet">Tutorial</button></div><div id="sure"><p>Your ship, your worlds and your upgrades all go.</p><button id="no" class="big">Keep playing</button><button id="yes" class="big quiet">Yes, restart</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><div class="row"><button class="big">Play again</button><button id="home" class="big quiet">Main menu</button></div></div></div>
 <div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
@@ -914,6 +924,16 @@ function arrows() {
     g.lineWidth = 4 * n; g.strokeStyle = 'rgba(255,59,48,.25)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.stroke();
     g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(ax, ay, rr, -1.571, -1.571 + 6.283 * k0); g.stroke();
   }
+  const hp = !rp && tut.step()?.home && hq.base();
+  if (hp) {
+    const [x, y] = at(hp), n = base / zoom;
+    if (!seen(x, y, -hp.r)) {
+      const dx = x - cx, dy = y - cy, k = edge(dx, dy), a = Math.atan2(dy, dx);
+      const [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34).map((v) => v / zoom);
+      poly(ax, ay, [[22, 0], [-12, 16], [-4, 0], [-12, -16]].map((v) => v.map((z) => z * n * (1 + .12 * Math.sin(w.t * 5)))), '#ffd166', a, '#000');
+      game.edges.push({kind: 'tut', x: ax * zoom, y: ay * zoom});
+    } else { g.strokeStyle = '#ffd166'; g.lineWidth = 3 * n; g.beginPath(); g.arc(x, y, hp.r + 20 + 4 * Math.sin(w.t * 5), 0, 7); g.stroke(); }
+  }
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
@@ -1119,7 +1139,7 @@ const ICONS = {
   'up:fire': icon('<path d="M8 26V8M20 26V4M32 26V8M4 12l4-5 4 5M16 8l4-5 4 5M28 12l4-5 4 5"/>'),
 };
 const hq = {
-  open: false, drawn: {},
+  open: false, drawn: {}, base: () => S.baseOf(w, me),
   show() {
     if (!w.rts || !started || paused || intro.running() || me.out || w.winner) return;
     if (!S.baseOf(w, me)) { news = {text: 'You have no planet to build on. Claim one.', until: w.t + 3}; return; }
@@ -1198,7 +1218,53 @@ $('base').addEventListener('click', (e) => {
   else if (e.target.id === 'basedone' || e.target === $('base')) hq.hide();
 });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && hq.open) { e.stopImmediatePropagation(); hq.hide(); } }, true);
+// the first run is taught by doing: one short line, and it waits until you have done it. SKIP ends it; MENU > Tutorial plays it again.
+const tut = {
+  on: false, at: 0, t: 0, m: {}, said: '',
+  wanted: () => !q.has('online') && w.rts && (sessionStorage.emberTut === '1' || q.get('tut') === '1' || (q.get('tut') !== '0' && !navigator.webdriver && !localStorage.emberTut)),
+  steps: [
+    {say: () => touch ? 'Shoot a rock. FIRE is on the right.' : 'Shoot a rock. Click to fire.', done: () => tut.m.broke},
+    {say: () => `Fly into the green gems. ${Math.min(12, me.bar + (me.bank || 0))} / 12`, done: () => me.bar + (me.bank || 0) >= 12},
+    {say: () => 'Fly them home and sit on your planet.', home: true, done: () => (me.bank || 0) >= 12 || hq.base()?.levels.bay},
+    {say: () => hq.open ? 'Tap the Engineering Bay.' : touch ? 'Tap BUILD.' : 'Press B, or click BUILD.', point: 'build', done: () => hq.base()?.levels.bay},
+    {say: () => hq.open ? 'Now buy any ship upgrade.' : 'Open BUILD and buy a ship upgrade. This one is on us.', point: 'build', enter: () => { me.bank = Math.max(me.bank || 0, 6 * S.CLASSES[me.cls].tier); }, done: () => S.STATS.some((k) => me.stat[k] > 0)},
+    {say: () => w.rent?.live ? 'Repo men! Shoot them before they land on your planet.' : 'Rent day. Repo men are coming for your planet.', home: true,
+      enter: () => { if (w.rent && !w.rent.live) w.rent.in = Math.min(w.rent.in, 8); tut.m.wave = w.rent?.n || 0; }, done: () => !w.raids || !hq.base() || (w.rent && w.rent.n > tut.m.wave && !w.rent.live)},
+    {say: () => { const p = hq.base(); return p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 260 && !retreat.on ? 'Good. Now fly well away from your planet.' : touch ? 'In trouble out here? Tap RETREAT.' : 'In trouble out here? Press R to retreat.'; }, point: 'retreat', done: () => retreat.on || !hq.base()},
+    {say: () => touch ? 'It flies you home. You have the gun: drag to aim, hold FIRE.' : 'It flies you home. You have the gun: mouse aims, click fires.', done: () => tut.m.gunfire > .35 || tut.t > 12},
+    {say: () => 'That is the game. Hold 4 planets to win. Good luck.', done: () => tut.t > 6},
+  ],
+  start() { tut.on = true; tut.at = 0; tut.t = 0; tut.m = {}; sessionStorage.removeItem('emberTut'); document.body.classList.add('tut'); },
+  end() { tut.on = false; localStorage.emberTut = 1; document.body.classList.remove('tut'); $('tut').style.display = 'none'; for (const id of ['build', 'retreat']) $(id).classList.remove('tutpoint'); },
+  step() { return tut.on ? tut.steps[tut.at] : null; },
+  events() { if (tut.on) for (const e of w.events) if ((e.k === 'break' || e.k === 'carve') && e.by === me.id) tut.m.broke = true; },
+  tick(dt) {
+    if (!tut.checked && started && !intro.running()) { tut.checked = true; if (tut.wanted()) tut.start(); }
+    if (!tut.on) return;
+    const live = started && !paused && !intro.running() && !me.out && !w.winner;
+    if (me.out || w.winner) return tut.end();
+    if (tut.at < 5 && w.rent && !w.rent.live) w.rent.in = Math.max(w.rent.in, S.RENT.show + 5); // rent day waits for its turn in the lesson
+    if (live && !hq.open) tut.t += dt;
+    if (live && gun.on && (keys.Space || fireId !== null || mouse?.left)) tut.m.gunfire = (tut.m.gunfire || 0) + dt;
+    let s = tut.steps[tut.at];
+    if (live && (tut.t > .8 || hq.open) && s.done()) {
+      tut.at++; tut.t = 0;
+      if (tut.at >= tut.steps.length) return tut.end();
+      s = tut.steps[tut.at]; s.enter?.();
+    }
+    const box = $('tut'); box.style.display = paused ? 'none' : 'flex';
+    box.style.zIndex = hq.open ? 7 : 4;
+    const words = s.say();
+    if (words !== tut.said) { tut.said = words; box.querySelector('b').textContent = words; }
+    box.querySelector('small').textContent = `TUTORIAL ${tut.at + 1} / ${tut.steps.length}`;
+    for (const id of ['build', 'retreat']) $(id).classList.toggle('tutpoint', s.point === id && !hq.open && !(id === 'retreat' && retreat.on));
+  },
+};
+game.tut = tut;
+$('tutskip').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tut.end(); });
+$('teach').addEventListener('click', () => { sessionStorage.emberTut = '1'; again(); });
 function hud() {
+  tut.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000));
   hq.tick();
   retreat.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000));
   coach.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); coach.at = performance.now();
@@ -1206,7 +1272,7 @@ function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !me.bot && !gun.on ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots, LASER digs. Scoop gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !me.bot && !gun.on && !tut.on ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots, LASER digs. Scoop gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
@@ -1269,7 +1335,7 @@ function stackTop() {
 // the screen controls go by what is used: a phone starts with them; a computer with a touch screen gets them when a finger does
 const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
-const HOW = (on, menu) => `<section><header><em class="art gem"></em>Mine</header><p>Blast sad little rocks, scoop gems, hover over home to cash in. A full bar buys an upgrade.</p></section>
+const HOW = (on, menu) => `<section><header><em class="art gem"></em>Mine</header><p>${w.rts ? 'Blast sad little rocks, scoop gems, fly them home. BUILD spends them: an Engineering Bay first, then upgrades. Repo men come on rent day.' : 'Blast sad little rocks, scoop gems, hover over home to cash in. A full bar buys an upgrade.'}</p></section>
 <section><header><img alt="" src="${art.url('world3')}">Claim</header><p>Hover over a world to buy it with spare gems; payments add up. Labs do research, shipyards build guards.</p></section>
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
 <p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with a home world; rivals want it.</p>
@@ -1345,6 +1411,7 @@ const MINE_ONLY = ['carve', 'gem', 'point', 'built', 'learned', 'lost', 'pay', '
 const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown'];
 let news = {text: '', until: 0};
 function sounds() {
+  tut.events();
   for (const e of w.events) {
     const own = e.by === me.id;
     fx.on(e);
