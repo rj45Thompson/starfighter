@@ -1118,6 +1118,7 @@
    "title": "Play-test 12-17: Restart asks, no BACK in a phone match, upgrades can be put away, names off the radar and title, nebula without a seam",
    "check": "py -3 checks/hunt-1217.py",
    "state": "done"
-  }
+  },
+  {"id": "turret-clip", "title": "Gunner: the turret stands clear of every hull, on a pedestal, and the hull does not bank into it", "check": "py -3 checks/turret-clip.py", "state": "done"}
  ]
 }

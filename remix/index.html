@@ -430,15 +430,24 @@ const gun = {
     gun.on = false; cams.pose = null; cams.extra = null; gun.lock = null; document.body.classList.remove('gunning'); $('gun').textContent = 'GUNNER';
     if (v3) v3.yaw = me.a;
   },
-  pose(P0, yaw, size) {
-    const tall = innerHeight > innerWidth ? 1 : 0, back = size * 1.75 + 14, c = Math.cos(gun.aim), n = Math.sin(gun.aim);
-    return {eye: P0.eye.clone().set(-c * back * (tall ? 1.35 : 1), size * 1.02 + 12, -n * back * (tall ? 1.35 : 1)), look: P0.look.clone().set(c * 230, -4, n * 230), fov: tall ? 76 : 58};
+  // where the turret stands: its underside clears the highest point of this hull that can turn beneath it
+  seat(cls) {
+    const size = v3.SIZE[cls] || 20, k = size * .46, t = v3.stand('drone'); if (!t) return null;
+    const hull = v3.stand(cls, t.out * .46), mid = v3.stand(cls, .12); if (!hull || !mid) return null;
+    const floor = hull.top * size + size * .03;
+    return {k, floor, y: floor - t.low * k, roof: floor + (t.top - t.low) * k, deck: mid.top * size, hullTop: hull.top * size};
   },
-  mount({take, size}) {
+  pose(P0, yaw, size) {
+    const tall = innerHeight > innerWidth ? 1 : 0, back = size * 1.75 + 14, c = Math.cos(gun.aim), n = Math.sin(gun.aim), y = gun.seat(me.cls)?.y ?? size * .5;
+    return {eye: P0.eye.clone().set(-c * back * (tall ? 1.35 : 1), y + size * .52 + 12, -n * back * (tall ? 1.35 : 1)), look: P0.look.clone().set(c * 230, y - size * .5 - 4, n * 230), fov: tall ? 76 : 58};
+  },
+  mount({take, size, pedestal, cls}) {
     if (me.hp <= 0) return;
-    const m = take('drone'); if (!m) return;
+    const m = take('drone'), at = gun.seat(cls); if (!m || !at) return;
+    gun.part = m;
+    pedestal(at.deck - size * .06, at.floor + size * .06, size * .11);
     const kick = Math.min(1, (me.cool || 0) * 5) * size * .1;
-    m.position.set(-Math.cos(gun.aim) * kick, size * .5, -Math.sin(gun.aim) * kick); m.rotation.set(0, -gun.aim, 0); m.scale.setScalar(size * .46); m.userData.inner.rotation.y = 0;
+    m.position.set(-Math.cos(gun.aim) * kick, at.y, -Math.sin(gun.aim) * kick); m.rotation.set(0, -gun.aim, 0); m.scale.setScalar(at.k); m.userData.inner.rotation.y = 0;
   },
   // a target close to where the gun points is led; ships first, then guard ships, then rocks
   seek() {
@@ -519,7 +528,7 @@ function draw3(t00, dpr) {
   if (gun.on) gun.tick(dt);
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
-  const loose = v3.frame(w, me, {dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra});
+  const loose = v3.frame(w, me, {dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra, still: gun.on || null});
   const P = v3.project, inView = (p, far = 1700) => p.front && p.depth < far && p.x > -250 && p.y > -250 && p.x < vw + 250 && p.y < vh + 250;
   if (!cams.bare) for (const p of w.worlds) world3(p, P, inView);
   for (const o of w.rocks) if (o.holes) { // fresh cuts glow where they were made

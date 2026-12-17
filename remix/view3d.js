@@ -87,6 +87,34 @@ export async function make(S, art, before) {
     s.visible = true; return s;
   }
 
+  // how a model stands around its middle, in its own units: the highest point within r of the upright axis, the lowest point, and how far out it reaches
+  const stands = {};
+  function stand(name, r = 1e9) {
+    const k = name + r; if (stands[k]) return stands[k];
+    const src = models[name]; if (!src) return null;
+    src.updateMatrixWorld(true);
+    let top = -1e9, low = 1e9, out = 0; const p = new T.Vector3(), tri = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+    src.traverse((o) => {
+      if (!o.isMesh) return;
+      const at = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : at.count;
+      for (let i = 0; i < n; i += 3) {
+        for (let j = 0; j < 3; j++) tri[j].fromBufferAttribute(at, ix ? ix.getX(i + j) : i + j).applyMatrix4(o.matrixWorld);
+        for (let u = 0; u <= 4; u++) for (let q = 0; u + q <= 4; q++) { // corners and points across the face: a big flat plate has no corner over the middle
+          p.copy(tri[0]).multiplyScalar(u / 4).addScaledVector(tri[1], q / 4).addScaledVector(tri[2], (4 - u - q) / 4);
+          const far = Math.hypot(p.x, p.z); out = Math.max(out, far); low = Math.min(low, p.y);
+          if (far <= r && p.y > top) top = p.y;
+        }
+      }
+    });
+    return stands[k] = {top, low, out};
+  }
+  let post = null; // the turret's pedestal
+  function pedestal(from, to, r) {
+    if (!post) { post = new T.Mesh(new T.CylinderGeometry(.82, 1, 1, 12), new T.MeshStandardMaterial({color: 0x39425e, metalness: .5, roughness: .55, flatShading: true})); scene.add(post); }
+    post.visible = true; post.position.set(0, (from + to) / 2, 0); post.scale.set(r, Math.max(.1, to - from), r);
+    return post;
+  }
+
   const O = {x: 0, y: 0}; // the arena point at the middle of the 3D scene: your ship, so the wrap never shows
   const roll = new Map();
   let yaw = null, speedK = 0, W0 = 0, H0 = 0, last = null;
@@ -117,23 +145,28 @@ export async function make(S, art, before) {
     sky.position.copy(cam.position);
 
     for (const k in used) used[k] = 0;
+    if (post) post.visible = false;
     const loose = [];
+    const inFace = (dx, dy, r) => o.still != null && Math.hypot(dx - eye.x, eye.y, dy - eye.z) < r + 10; // at the gun, nothing is drawn sliced open against the lens
     for (const s of w.ships) {
       if (s.hp <= 0 || s.out) continue;
       const [dx, dy] = S.delta(O.x, O.y, s.x, s.y); if (Math.hypot(dx, dy) > FAR) continue;
       const cls = SIZE[s.cls] ? s.cls : 'cinder', m = take(cls, o.colour(s.id), s === me ? .35 : 1.3);
       if (!m) { loose.push(s); continue; }
+      if (s !== me && inFace(dx, dy, SIZE[cls])) m.visible = false;
       let r = roll.get(s.id); if (!r) roll.set(s.id, r = {a: s.a, v: 0});
       const rate = dt > 0 ? turnTo(r.a, s.a) / dt : 0; r.a = s.a;
       r.v += (clamp(rate * .16, -.6, .6) - r.v) * (1 - Math.exp(-dt * 5));
-      m.position.set(dx, Math.sin(w.t * 1.7 + dx * .01) * 1.2, dy);
-      m.rotation.set(r.v, -s.a, 0);
+      const held = s === me && o.still; // the hull under a turret neither banks nor bobs, or it would swing up through the gun
+      m.position.set(dx, held ? 0 : Math.sin(w.t * 1.7 + dx * .01) * 1.2, dy);
+      m.rotation.set(held ? 0 : r.v, -s.a, 0);
       m.scale.setScalar(SIZE[cls]);
       m.userData.inner.rotation.y = Math.PI; // the models' noses point down -x
     }
     for (const d of w.drones) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
       const m = take('guard', o.colour(d.by)); if (!m) continue;
+      if (inFace(dx, dy, SIZE.guard)) m.visible = false;
       m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard); m.userData.inner.rotation.y = 0; // its barrel points +x, as the gunner's cannon (drone.glb) does
     }
     for (const rk of w.rocks) {
@@ -159,7 +192,7 @@ export async function make(S, art, before) {
       s.visible = Math.hypot(dx, dy) < FAR;
     });
     for (let i = w.worlds.length; i < planets.length; i++) planets[i].visible = false;
-    if (o.extra) o.extra({T, scene, take, size: SIZE[me.cls] || 20});
+    if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
     R.render(scene, cam);
     return loose;
   }
@@ -175,7 +208,7 @@ export async function make(S, art, before) {
   }
 
   return {
-    want, frame, project, canvas, SIZE,
+    want, frame, project, canvas, SIZE, stand, cam,
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
     loaded: (name) => !!models[name],
