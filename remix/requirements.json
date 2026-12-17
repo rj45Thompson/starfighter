@@ -1100,6 +1100,12 @@
    "title": "RJ 12-16: gunner mode, the ship flies itself while you shoot",
    "check": "py -3 checks/gunner.py",
    "state": "done"
+  },
+  {
+   "id": "colony-station",
+   "title": "The colony station is the Tripo model, on both cameras",
+   "check": "py -3 checks/colony-station.py",
+   "state": "done"
   }
  ]
 }

@@ -7,7 +7,7 @@ export const ROCK_KINDS = 3, ROCK_FRAMES = 36, ROCK_COLS = 6, GEM_FRAMES = 12, W
 export const SCALE = {pc: 2.4, phone: 1.3}; // sprite pixels per world unit
 export const FILES = [...SHIPS, 'drone', 'station', 'gem',
   ...Array.from({length: ROCK_KINDS}, (_, i) => 'rock' + i), ...Array.from({length: WORLD_KINDS}, (_, i) => 'world' + i)];
-const GEM_SIZE = 17, STATION_SIZE = 34;
+const GEM_SIZE = 17, STATION_SIZE = 50;
 
 const img = {}, cache = new Map();
 let loading = null, scale = SCALE.pc;

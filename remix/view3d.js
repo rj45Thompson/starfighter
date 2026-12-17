@@ -3,6 +3,7 @@
 // underneath and can say where a point of the arena lands on the screen.
 import * as T from './3d/lib/three.module.min.js';
 import {GLTFLoader} from './3d/lib/GLTFLoader.js';
+import {MeshoptDecoder} from './3d/lib/meshopt_decoder.module.js';
 
 const SIZE = {cinder: 20, kite: 24, maul: 28, heron: 32, bastion: 38, drone: 11}; // half the hull's longest side, in arena units (the models are 2 long)
 const FAR = 2300;
@@ -42,7 +43,7 @@ export async function make(S, art, before) {
   }
 
   // models, fetched when first wanted
-  const loader = new GLTFLoader(), models = {}, pending = {};
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = {}, pending = {};
   function want(name) {
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .55); if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
@@ -143,6 +144,13 @@ export async function make(S, art, before) {
       m.rotation.set(spin * .7 + L.kind, spin, spin * .4);
       m.scale.setScalar(rk.r * 1.06);
       if (Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 1.25 + 8) m.visible = false; // never look out from inside a rock
+    }
+    for (const p of w.worlds) { // a shipyard's station circles its world, clear of the globe
+      if (!p.owner || !p.levels?.yard) continue;
+      const [dx, dy] = S.delta(O.x, O.y, p.x, p.y); if (Math.hypot(dx, dy) > FAR) continue;
+      const m = take('station'); if (!m) continue;
+      const a = w.t * .25 + art.worldKind(p), far = p.r * 1.3 + 30;
+      m.position.set(dx + Math.cos(a) * far, p.r * .2, dy + Math.sin(a) * far); m.rotation.set(.8, w.t * .2, 0); m.scale.setScalar(66);
     }
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
