@@ -10,6 +10,8 @@ import {FILES as PICTURES, SCALE} from './art.js';
 const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript']};
 for (const f of readdirSync(new URL('./sound/', import.meta.url))) FILES['/sound/' + f] = ['sound/' + f, f.endsWith('.mp3') ? 'audio/mpeg' : 'audio/ogg'];
 FILES['/CREDITS'] = ['CREDITS', 'text/plain'];
+FILES['/view3d.js'] = ['view3d.js', 'text/javascript']; // camera B and what it loads
+for (const d of ['3d/', '3d/lib/']) for (const f of readdirSync(new URL('./' + d, import.meta.url))) { const type = {js: 'text/javascript', glb: 'model/gltf-binary', webp: 'image/webp'}[f.split('.').pop()]; if (type) FILES['/' + d + f] = [d + f, type]; }
 for (const set of Object.keys(SCALE)) for (const name of PICTURES) FILES[`/art/${set}/${name}.webp`] = [`art/${set}/${name}.webp`, 'image/webp'];
 
 // the little of RFC 6455 a text game needs

@@ -167,6 +167,7 @@ export function step(w, inputs = {}, dt = DT) {
     s.thr = i.thrust ? 1 : 0; // drawn as an engine flame
     if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
     s.cool = Math.max(0, (s.cool || 0) - dt);
+    s.gun = Number.isFinite(i.gun) ? i.gun : null; // the gunner's seat: bolts leave along the gun, not the nose
     if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);
     s.beam = null; if (i.laser && s.energy > 6) beam(w, s, m, dt);
     const drag = !i.thrust && s.at && (s.bar || s.points) ? 4.5 : .5; // letting go over a world you can pay settles you there
@@ -278,9 +279,9 @@ export function place(w, s) {
 function fire(w, s, m) {
   say(w, 'shot', s, s.id);
   s.cool = m.cooldown; s.energy -= m.cost; // the launch grace ends when a shot lands on a ship (below), not when you mine
-  const c = Math.cos(s.a), n = Math.sin(s.a);
+  const a = s.gun ?? s.a, c = Math.cos(a), n = Math.sin(a);
   for (const [off, ang, share, v] of CLASSES[s.cls].guns)
-    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: s.vx + Math.cos(s.a + ang) * v, vy: s.vy + Math.sin(s.a + ang) * v, life: 1.2, dmg: m.damage * share, ore: m.damage * share * CLASSES[s.cls].drill, by: s.id});
+    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: s.vx + Math.cos(a + ang) * v, vy: s.vy + Math.sin(a + ang) * v, life: 1.2, dmg: m.damage * share, ore: m.damage * share * CLASSES[s.cls].drill, by: s.id});
 }
 export const DWELL = 1; // passing over is not paying with points
 // a ship in reach of a world that is not its own unloads its bar there, gem by gem, until the claim is paid

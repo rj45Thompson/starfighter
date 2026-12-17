@@ -912,8 +912,8 @@
   },
   {
    "id": "sad-rocks",
-   "title": "Sad little rocks have sad little faces",
-   "check": "python checks/sad-rocks.py",
+   "title": "Rocks are just rocks: no faces (RJ 12-16)",
+   "check": "python checks/no-faces.py",
    "state": "done",
    "red_at": "2026-12-15 14:44",
    "done_at": "2026-12-15 14:44"
@@ -1082,6 +1082,24 @@
    "check": "python checks/win-truth.py",
    "state": "done",
    "done_at": "2026-12-16 02:25"
+  },
+  {
+   "id": "cam-ab",
+   "title": "RJ 12-16: A/B camera, top-down or low behind the 3D ship",
+   "check": "py -3 checks/cam-ab.py",
+   "state": "done"
+  },
+  {
+   "id": "intro-close",
+   "title": "RJ 12-16: PLAY opens close on the 3D ship and pulls out into play",
+   "check": "py -3 checks/intro-close.py",
+   "state": "done"
+  },
+  {
+   "id": "gunner",
+   "title": "RJ 12-16: gunner mode, the ship flies itself while you shoot",
+   "check": "py -3 checks/gunner.py",
+   "state": "done"
   }
  ]
 }
