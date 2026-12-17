@@ -171,6 +171,11 @@ const sky = () => kept('sky', () => {
       for (let j = 0; j < 9; j++) puff(x + (rnd() - .5) * 300, y + (rnd() - .5) * 200, 70 + rnd() * 150, colour, a);
     }
   }
+  if (typeof Image === 'function') {   // the painted nebula (art/SOURCES.txt) lands on the haze when it arrives
+    const pic = new Image();
+    pic.onload = () => { g.globalCompositeOperation = 'lighter'; g.drawImage(pic, 0, 0, SKY, SKY); g.globalCompositeOperation = 'source-over'; };
+    pic.src = new URL('./art/backdrop.webp', import.meta.url).href;
+  }
   return c;
 });
 
