@@ -24,7 +24,7 @@ export const SOUNDS = {
 // the match's music bed: a clean 16 s loop, kept far under the effects
 export const MUSIC = {file: 'musicBattle.ogg', gain: .12, loop: true};
 export function player(base = 'sound/') {
-  let ac = null, bus = null, mg = null, muted = false; const clips = {}, last = {}, pick = {};
+  let ac = null, bus = null, mg = null, muted = false, streak = 0, gemAt = -9; const clips = {}, last = {}, pick = {};
   const level = () => { if (mg) mg.gain.setValueAtTime(muted ? 0 : MUSIC.gain, ac.currentTime); };
   const startMusic = () => {
     if (!clips[MUSIC.file] || out.music) return;
@@ -57,10 +57,12 @@ export function player(base = 'sound/') {
       if (!r || !ac || muted || near <= 0 || ac.currentTime - (last[k] || 0) < .05) return;
       const ready = r.files.filter((f) => clips[f]); if (!ready.length) return;
       last[k] = ac.currentTime;
+      let climb = 1; // gems picked up one after another climb the scale, up to half an octave
+      if (k === 'gem') { streak = ac.currentTime - gemAt < 1.2 ? Math.min(12, streak + 1) : 0; gemAt = ac.currentTime; climb = Math.pow(2, streak / 24); }
       let f = ready[Math.floor(Math.random() * ready.length)]; if (ready.length > 1 && f === pick[k]) f = ready[(ready.indexOf(f) + 1) % ready.length]; pick[k] = f;
       const t = ac.currentTime, gain = ac.createGain(), src = ac.createBufferSource();
       gain.gain.setValueAtTime(.0001, t); gain.gain.linearRampToValueAtTime(r.gain * near, t + .004); gain.connect(bus);
-      src.buffer = clips[f]; src.playbackRate.setValueAtTime(1 + (2 * Math.random() - 1) * r.jitter, t); src.connect(gain); src.start(t);
+      src.buffer = clips[f]; src.playbackRate.setValueAtTime(climb * (1 + (2 * Math.random() - 1) * r.jitter), t); src.connect(gain); src.start(t);
     }};
   return out;
 }

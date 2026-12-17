@@ -34,7 +34,7 @@ const lines = credits.split('\n');
 const unc = [...files].filter((f) => !lines.some((l) => l.includes(f) && /CC0/.test(l) && /https:\/\//.test(l)));
 ok(credits && !unc.length, `every file has a credit line (file, author, CC0, source) ${unc.join(' ')}`);
 const page = readFileSync(here('index.html'), 'utf8'), start = page.slice(page.indexOf('<div id="start">'), page.indexOf('<div id="start">') + 1500);
-ok(/Sound and music/.test(start) && /href="\/CREDITS"/.test(start), 'the start screen has a credits line linking to CREDITS');
+ok(/Sound and music/.test(start) && /href="CREDITS"/.test(start), 'the start screen has a credits line linking to CREDITS');
 // served
 const srv = await serve({port: 0, bots: 0, seed: 5}), base = `http://127.0.0.1:${srv.port}`;
 const got = async (p) => { const r = await fetch(base + p); return [r.status, r.headers.get('content-type') || '']; };

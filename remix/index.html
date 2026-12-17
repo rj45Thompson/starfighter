@@ -1037,6 +1037,8 @@ $('yes').addEventListener('click', () => { if (performance.now() - askedAt > 500
 // back from another app or window, a solo match is waiting in the menu
 const away = () => { if (started && !net && !paused && !w.winner && !me.out) pause(true); };
 addEventListener('blur', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); $('leave').addEventListener('click', () => { location.search = ''; });
+// BACK in the middle of a run pauses it; BACK again, from the pause card, leaves
+addEventListener('click', (e) => { if (e.target.closest?.('#fsBack') && started && !paused && !w.winner && !me.out) { e.stopImmediatePropagation(); e.preventDefault(); pause(true); } }, true);
 let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
