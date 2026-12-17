@@ -120,7 +120,7 @@ body:has(#fsBack) #tag{left:calc(max(8px,env(safe-area-inset-left)) + 112px)}
 <div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div></div></div>
-<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><button class="big">Play again</button></div></div>
+<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><div class="row"><button class="big">Play again</button><button id="home" class="big quiet">Main menu</button></div></div></div>
 <div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="/CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
 import * as S from './sim.js';
@@ -486,12 +486,19 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { const
 let cards = [];
 // a card is a picture that stays and words that change
 function card(name) { const b = document.createElement('button'); b.innerHTML = `<img alt="" src="${art.url(name)}"><div class="t"></div>`; return b; }
-const call = card('drone'); call.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.rally = 1; });
+// a card acts as it is touched, except in a list that scrolls (an upright phone): there the finger must lift where it landed, or a swipe would give orders
+function press(b, fn) {
+  let at0 = null;
+  b.addEventListener('pointerdown', (e) => { at0 = null; const box = $('colonies'); if (e.pointerType === 'touch' && box.scrollHeight > box.clientHeight + 2) at0 = [e.clientX, e.clientY]; else { e.preventDefault(); fn(); } });
+  b.addEventListener('pointercancel', () => at0 = null);
+  b.addEventListener('pointerup', (e) => { if (at0 && Math.hypot(e.clientX - at0[0], e.clientY - at0[1]) < 10) fn(); at0 = null; });
+}
+const call = card('drone'); press(call, () => { tap.rally = 1; });
 function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
     box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
-    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); b.addEventListener('pointerdown', (e) => { e.preventDefault(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
+    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); press(b, () => { const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
     if (call.isConnected) box.appendChild(call); // the guard ship button stays last
   }
   mine.forEach((p, n) => {
@@ -504,7 +511,7 @@ function colonies() {
 }
 const nextTech = () => { const o = S.open(me); return o[(o.indexOf(me.studying) + 1) % o.length]; };
 addEventListener('keydown', (e) => { if (e.code === 'KeyT' && !e.repeat) tap.research = nextTech(); });
-const lab = card('station'); lab.className = 'wide'; lab.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.research = nextTech(); });
+const lab = card('station'); lab.className = 'wide'; press(lab, () => { tap.research = nextTech(); });
 function research() {
   const box = $('colonies'), rate = S.science(w, me);
   if (!rate && !me.tech.length) { lab.remove(); return; }
@@ -514,7 +521,7 @@ function research() {
 }
 const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id)?.name || w.winnerName || 'A captain'; // they may have left
 const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
-$('end').querySelector('button').addEventListener('click', () => again());
+$('end').querySelector('button').addEventListener('click', () => again()); $('home').addEventListener('click', () => { if (location.search.includes('online')) location.search = ''; else location.reload(); });
 function match() {
   const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
   const end = S.LIMIT - w.t;
@@ -694,8 +701,9 @@ addEventListener('keydown', (e) => { if (started && (e.code === 'KeyP' || e.code
 $('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', (e) => { // a match worth keeping is asked about once
   if (w.t > 60 && !w.winner && !me.out && e.target.textContent === 'Restart') e.target.textContent = 'Lose this match? Press again'; else again();
 });
-// back from another app, a solo match is waiting in the menu
-document.addEventListener('visibilitychange', () => { if (document.hidden && started && !net && !paused && !w.winner && !me.out) pause(true); }); $('leave').addEventListener('click', () => { location.search = ''; });
+// back from another app or window, a solo match is waiting in the menu
+const away = () => { if (started && !net && !paused && !w.winner && !me.out) pause(true); };
+addEventListener('blur', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); $('leave').addEventListener('click', () => { location.search = ''; });
 let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
