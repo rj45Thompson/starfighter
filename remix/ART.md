@@ -11,7 +11,8 @@ were spent, and no raw model is in the repo. CC0 asks for no credit; it is given
 | `maul` | R-6 Vanguard-Class Heavy Assault Transport | https://www.meshy.ai/posts/r-6-vanguard-class-heavy-assault-transport-01a1b785-dc87-7528-98c8-295c9d5caa86 | MythForge3D | CC0 1.0 |
 | `heron` | Futuristic White Spaceship Craft | https://www.meshy.ai/posts/futuristic-white-spaceship-craft-01a20d74-a244-7212-9dd5-0633c5f32e4b | sonic.otter949 | CC0 1.0 |
 | `bastion` | Miner spaceship | https://www.meshy.ai/posts/miner-spaceship-01a1e0fa-d644-758e-8aab-7448c73a6449 | koren | CC0 1.0 |
-| `drone` | Sci-Fi White Pulse Cannon | https://www.meshy.ai/posts/sci-fi-white-pulse-cannon-01a1fb92-433c-771a-a2d9-150327e75a86 | holominnow823 | CC0 1.0 |
+| `drone` | Guard drone (`3d/guard.glb`, and the sprite rendered from it) | Tripo Studio, asset AM-01 | generated on the owner's account, 2026-12-16 | owner's Tripo output |
+| `3d/drone.glb`, the gunner's cannon | Sci-Fi White Pulse Cannon | https://www.meshy.ai/posts/sci-fi-white-pulse-cannon-01a1fb92-433c-771a-a2d9-150327e75a86 | holominnow823 | CC0 1.0 |
 | `station` | Colony station (`3d/station.glb`, and the sprite rendered from it) | Tripo Studio, asset AM-02 | generated on the owner's account, 2026-12-16 | owner's Tripo output |
 | `rock0` | Grooved Riven Asteroid | https://www.meshy.ai/posts/grooved-riven-asteroid-01a2598f-3ba3-7351-a1de-a30945f012f2 | SonicGlade | CC0 1.0 |
 | `rock1` | Cratered Rocky Asteroid | https://www.meshy.ai/posts/cratered-rocky-asteroid-01a24f95-6ef0-74b7-908a-e6081889e8c8 | WiredInlet | CC0 1.0 |

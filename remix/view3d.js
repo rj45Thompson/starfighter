@@ -5,7 +5,7 @@ import * as T from './3d/lib/three.module.min.js';
 import {GLTFLoader} from './3d/lib/GLTFLoader.js';
 import {MeshoptDecoder} from './3d/lib/meshopt_decoder.module.js';
 
-const SIZE = {cinder: 20, kite: 24, maul: 28, heron: 32, bastion: 38, drone: 11}; // half the hull's longest side, in arena units (the models are 2 long)
+const SIZE = {cinder: 20, kite: 24, maul: 28, heron: 32, bastion: 38, drone: 11, guard: 25}; // half the hull's longest side, in arena units (the models are 2 long; guard.glb is 1 long, so its number is the whole side)
 const FAR = 2300;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => k * k * (3 - 2 * k);
 const turnTo = (from, to) => ((to - from + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
@@ -133,8 +133,8 @@ export async function make(S, art, before) {
     }
     for (const d of w.drones) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
-      const m = take('drone', o.colour(d.by)); if (!m) continue;
-      m.position.set(dx, 0, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.drone); m.userData.inner.rotation.y = 0; // the cannon is the one model whose front is +x
+      const m = take('guard', o.colour(d.by)); if (!m) continue;
+      m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard); m.userData.inner.rotation.y = 0; // its barrel points +x, as the gunner's cannon (drone.glb) does
     }
     for (const rk of w.rocks) {
       const [dx, dy] = S.delta(O.x, O.y, rk.x, rk.y); if (Math.hypot(dx, dy) > FAR) continue;

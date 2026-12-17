@@ -1106,6 +1106,12 @@
    "title": "The colony station is the Tripo model, on both cameras",
    "check": "py -3 checks/colony-station.py",
    "state": "done"
+  },
+  {
+   "id": "guard-drone",
+   "title": "A guard ship is the Tripo guard drone, on both cameras; the gunner keeps the pulse cannon",
+   "check": "py -3 checks/guard-drone.py",
+   "state": "done"
   }
  ]
 }
