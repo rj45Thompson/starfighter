@@ -12,5 +12,5 @@ for tag, pg in pages(['phone', 'desk']):
             ok('4 of the 7 worlds' in pg.inner_text('#menu') and pg.is_visible('#resume') and pg.is_visible('#restart'), f'{tag}: the menu has Resume, Restart and the how-to')
             pg.click('#resume'); pg.wait_for_timeout(400); ok(t() > a, f'{tag}: Resume runs on')
     if pg.query_selector('#pause'):
-        pg.click('#pause'); pg.click('#restart'); pg.wait_for_function("window.game && game.w.t < 3", timeout=20000); ok(True, f'{tag}: Restart deals a new match')
+        pg.click('#pause'); pg.click('#restart'); pg.wait_for_timeout(700); pg.click('#yes'); pg.wait_for_function("window.game && game.w.t < 3", timeout=20000); ok(True, f'{tag}: Restart deals a new match')
 done()

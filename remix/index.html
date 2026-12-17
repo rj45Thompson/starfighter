@@ -31,6 +31,7 @@ button{font-family:inherit;color:var(--ink);cursor:pointer}
 #end .box{display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:16px;padding:14px 18px;max-width:100%;box-sizing:border-box}
 #end b{font-size:32px}#end span{color:var(--ink);font-size:16px;max-width:620px}
 #next{font-style:normal;font-size:16px;font-weight:800;color:var(--gold)}#next:empty{display:none}
+#sure{display:none;flex-direction:column;align-items:center;gap:26px;padding:4px 0 6px}#sure p{margin:0;font-size:16px;color:var(--ink)}
 #holds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 #holds figure{margin:0;width:66px;font-size:14px;color:var(--soft)}
 #holds img{width:42px;height:42px;border-radius:50%;border:3px solid #3a4272;padding:2px}
@@ -77,6 +78,10 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
 #stats button u{display:block;text-decoration:none;letter-spacing:2px;color:#59e6ff}
 #stats button.can{border:2px solid var(--gold);color:var(--ink)}
 #stats button small{display:block;font-size:14px;font-weight:600;text-transform:none;color:var(--gold);line-height:15px}
+#ask{display:flex;gap:6px;justify-content:center;align-items:center}#ask #prompt{min-width:0}
+#later{display:none;position:relative;flex:none;pointer-events:auto;box-sizing:border-box;min-width:64px;height:22px;margin-bottom:4px;padding:0 3px;border:2px solid transparent;border-image:url(ui/quiet.svg) 14 fill / 2px;background:#1b2147;color:var(--gold);font-size:14px;font-weight:900;letter-spacing:.04em;line-height:18px}
+#later::after{content:'';position:absolute;inset:-20px -5px -3px} /* a thumb-sized target on a slim plate */
+#later:active{border-image-source:url(ui/quiet-down.svg)}
 #vitals{display:flex;gap:4px;margin-bottom:3px}#vitals .meter{flex:1}
 .meter{position:relative;height:20px;border-radius:7px;overflow:hidden}
 .meter i{position:absolute;inset:0 auto 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
@@ -112,6 +117,8 @@ body:has(#fsBack) #tag{left:calc(max(8px,env(safe-area-inset-left)) + 112px)}
 @media (min-width:501px) and (min-height:461px){body:has(#fsBack) #colonies{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
 /* a sideways phone has no room for it beside the cards and the stick: there it is on the start, pause and end screens */
 @media (max-height:460px){body:has(#start[style*="none"]):not(:has(#menu[style*="flex"],#end[style*="flex"])) #fsBack{display:none}}
+/* nor on any touch screen held upright: during a match it was one tap from leaving the run; MENU brings it back */
+body.touch:has(#start[style*="none"]):not(:has(#menu[style*="flex"],#end[style*="flex"])) #fsBack{display:none}
 @media (min-height:461px){body:has(#fsBack) #start{padding-top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
 
 /* the A/B camera switch: the same plate as SOUND and MENU */
@@ -163,10 +170,10 @@ body #colonies button:active,body #stats button:active,body #tier button:active{
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
 <div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
-<div id="hud"><div id="prompt"></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
+<div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="cine"><i></i><i></i><b></b></div>
-<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div></div></div>
+<div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button></div><div id="sure"><p>Your ship, your worlds and your upgrades all go.</p><button id="no" class="big">Keep playing</button><button id="yes" class="big quiet">Yes, restart</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><div class="row"><button class="big">Play again</button><button id="home" class="big quiet">Main menu</button></div></div></div>
 <div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="/CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
@@ -599,8 +606,10 @@ function world3(p, P, inView) {
   const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front) return;
   const size = Math.max(11, Math.min(17, 13 * Math.sqrt(top.k / 3)));
   g.font = `800 ${size}px system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
+  const note = S.worldNote(p, me.id), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
+  if (covered(top.x - hw, top.y - size * 2.2, top.x + hw, top.y + size * .3)) return;
   g.fillText(p.name, top.x, top.y - size * 1.2);
-  if (top.depth < 900) g.fillText(S.worldNote(p, me.id), top.x, top.y);
+  if (top.depth < 900) g.fillText(note, top.x, top.y);
 }
 const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
 function colour(id) {
@@ -679,7 +688,8 @@ function arrows() {
     g.font = `800 ${14 / zoom}px system-ui`; g.textAlign = 'center';
     [ax, ay] = aside(ax * zoom, ay * zoom, Math.max(14, g.measureText(p.name).width * zoom / 2)).map((v) => v / zoom);
     poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]].map((v) => v.map((n) => n * base / zoom)), colour(by), Math.atan2(dy, dx), '#fff');
-    g.fillStyle = colour(by); g.fillText(p.name, ax, ay + (14 * base + 9) / zoom);
+    const nw = g.measureText(p.name).width * zoom / 2, ny = (ay + (14 * base + 9) / zoom) * zoom;
+    g.fillStyle = colour(by); if (!covered(ax * zoom - nw, ny - 14, ax * zoom + nw, ny + 4)) g.fillText(p.name, ax, ay + (14 * base + 9) / zoom);
   }
 }
 // an arrow and its name (screen px) step out from under the cards, the refit buttons and the bottom panel; it still points true
@@ -693,6 +703,13 @@ function aside(x, y, half) {
   return [x, y];
 }
 const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
+// a name that would be written through the radar or the title is left out until it has drifted clear (all in screen px)
+function covered(left, top, right, bottom) {
+  const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base), e = 8 * zoom, hit = (l, t, r, b) => left < r && l < right && top < b && t < bottom;
+  if (!cams.bare && hit(innerWidth - R - e - 4, 0, innerWidth, R + e + 4)) return true;
+  const t = $('tag').getBoundingClientRect();
+  return t.width > 0 && hit(t.left - 4, t.top - 4, t.right + 4, t.bottom + 4);
+}
 // words drawn in the arena shrink with the view; never below 10 px on the screen
 const font = (px, weight = 800) => `${weight} ${Math.max(px, (coarse ? 14 : 12) / zoom)}px system-ui`;
 function ring(x, y, r, from, to, colour, width) { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); }
@@ -719,7 +736,7 @@ function drawWorld(p) {
   const note = S.worldNote(p, me.id), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
   if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = $(id).getBoundingClientRect(); // still under a button: up over it
     if ((lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) ly = (r.top - 4) / zoom - line * 1.3; }
-  g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line);
+  if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); }
   (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom};
 }
 // the mining laser: a hot beam with a bright core, a glow and sparks where it cuts; craters on the rock are drawn with the rock
@@ -859,15 +876,29 @@ function hud() {
   html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
   $('bar').firstElementChild.style.width = 100 * me.bar / S.hold(me) + '%';
   $('bar').querySelector('b span').textContent = `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : '');
-  html($('prompt'), me.hp <= 0 ? '' : can.length ? '<span>Pick a new ship (upgrades start over, like everything else)</span>' : me.points && !S.maxed(me) ? `<span>Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}</span>` : '');
+  const away = pocket();
+  html($('prompt'), me.hp <= 0 || away ? '' : can.length ? '<span>Pick a new ship (upgrades start over, like everything else)</span>' : me.points && !S.maxed(me) ? `<span>${tuck.can ? (touch ? 'Tap an upgrade' : 'Upgrade: press 1-6') : `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}`}</span>` : '');
   for (const b of $('stats').children) {
     const k = b.dataset.k, l = me.stat[k]; html(b, `${k}<u>${'\u25a0'.repeat(l)}${'\u25a1'.repeat(S.cap(me) - l)}</u>${me.points ? `<small>${UPGRADE[k]}</small>` : ''}`);
     b.classList.toggle('can', me.points > 0 && l < S.cap(me));
   }
   // on a phone the upgrade buttons take room only while there is something to pick
-  $('stats').style.display = (innerHeight < 460 || narrow()) && !me.points ? 'none' : '';
+  $('stats').style.display = (innerHeight < 460 || narrow()) && (!me.points || away) ? 'none' : '';
   stackTop(); danger(v);
 }
+// on a phone the upgrade buttons cover the middle of the fight: LATER puts them away, so does leaving them alone for a while, and a new point brings them back
+const tuck = {points: 0, until: 0, off: false, can: false};
+function pocket() {
+  const now = performance.now();
+  if (me.points !== tuck.points) { if (me.points > tuck.points) tuck.off = false; tuck.until = now + 8000; tuck.points = me.points; }
+  if (!tuck.off && now > tuck.until) tuck.off = true;
+  tuck.can = (innerHeight < 460 || narrow()) && me.points > 0 && !S.maxed(me) && me.hp > 0;
+  $('later').style.display = tuck.can ? 'block' : 'none';
+  if (tuck.can) html($('later'), tuck.off ? `${me.points} UPGRADE${me.points > 1 ? 'S' : ''}` : 'LATER');
+  return tuck.can && tuck.off;
+}
+$('later').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tuck.off = !tuck.off; tuck.until = performance.now() + 8000; });
+$('stats').addEventListener('pointerdown', () => { tuck.until = performance.now() + 8000; });
 // being hit shows at the screen's edge: blue while the shield takes it, red when the hull does; a low hull stays red
 let was = {hp: 0, shield: 0, at: -9, peak: 0, colour: ''};
 function danger(v) {
@@ -985,16 +1016,24 @@ function sounds() {
 // the menu freezes a solo match; a shared arena cannot stop for one player
 let paused = false;
 function pause(on) {
-  paused = on; $('menu').style.display = on ? 'flex' : 'none'; $('restart').textContent = 'Restart';
+  paused = on; $('menu').style.display = on ? 'flex' : 'none'; ask(false);
   if (!on) return;
   for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false;
   $('menu').querySelector('h2').textContent = net ? 'The arena will not wait for you' : 'Paused. Rent still due.';
   $('restart').style.display = net ? 'none' : ''; $('leave').style.display = net ? '' : 'none';
 }
 addEventListener('keydown', (e) => { if (started && (e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) pause(!paused); });
-$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false)); $('restart').addEventListener('click', (e) => { // a match worth keeping is asked about once
-  if (w.t > 60 && !w.winner && !me.out && e.target.textContent === 'Restart') e.target.textContent = 'Lose this match? Press again'; else again();
-});
+// Restart throws the run away, so it asks first, on buttons of its own; a second tap that lands too soon does nothing
+let askedAt = 0;
+function ask(on) {
+  const m = $('menu'); askedAt = performance.now();
+  m.querySelector('.how').style.display = m.querySelector('.row').style.display = on ? 'none' : ''; $('sure').style.display = on ? 'flex' : 'none';
+  m.querySelector('h2').textContent = on ? 'Lose this run?' : net ? 'The arena will not wait for you' : 'Paused. Rent still due.';
+}
+$('pause').addEventListener('click', () => pause(!paused)); $('resume').addEventListener('click', () => pause(false));
+$('restart').addEventListener('click', () => { if (w.winner || me.out) again(); else ask(true); });
+$('no').addEventListener('click', () => ask(false));
+$('yes').addEventListener('click', () => { if (performance.now() - askedAt > 500) again(); });
 // back from another app or window, a solo match is waiting in the menu
 const away = () => { if (started && !net && !paused && !w.winner && !me.out) pause(true); };
 addEventListener('blur', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); $('leave').addEventListener('click', () => { location.search = ''; });

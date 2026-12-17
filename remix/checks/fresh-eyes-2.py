@@ -21,7 +21,7 @@ else:
         pg.evaluate('window.stay = 1; game.w.t = 400'); pg.click('#pause'); pg.click('#restart'); pg.wait_for_timeout(1500)
         kept = pg.evaluate('window.stay === 1'); ok(kept, f'{tag}: one press on Restart keeps a 6 minute match')
         if kept:
-            ok('again' in pg.inner_text('#restart').lower(), f'{tag}: the button asks for a second press')
-            pg.click('#resume'); pg.click('#pause'); ok(pg.inner_text('#restart').lower() == 'restart', f'{tag}: reopening the menu takes the question back')
-            pg.click('#restart'); pg.click('#restart'); pg.wait_for_function("window.game && !window.stay", timeout=20000); ok(True, f'{tag}: the second press deals a new match')
+            ok(pg.is_visible('#yes') and pg.is_visible('#no'), f'{tag}: it asks, on buttons of its own')
+            pg.click('#no'); pg.click('#resume'); pg.click('#pause'); ok(pg.is_visible('#restart') and not pg.is_visible('#yes'), f'{tag}: Keep playing takes the question back')
+            pg.click('#restart'); pg.wait_for_timeout(700); pg.click('#yes'); pg.wait_for_function("window.game && !window.stay", timeout=20000); ok(True, f'{tag}: the second press deals a new match')
 done()
