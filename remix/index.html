@@ -415,8 +415,19 @@ $('view').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPro
 addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.repeat && started && !paused) cams.set(cams.view === 'b' ? 'a' : 'b', true); });
 // the opening: close on your ship, round it, and out to whichever camera is on. A tap or a key ends it.
 const intro = {
-  at: null, fade: null,
-  running: () => intro.at !== null,
+  at: null, fade: null, held: null,
+  running: () => intro.at !== null || intro.held !== null,
+  // every run opens with it. Where the 3D ship is still downloading, the match waits a few seconds for it (a tap does not wait)
+  open() {
+    if (!INTRO3) { if (INTRO) fx.start(); return; }
+    if (intro.start()) return;
+    const me0 = intro.held = {t: performance.now()};
+    document.body.classList.add('intro');
+    $('cine').lastElementChild.textContent = touch ? 'Tap to skip' : 'Click to skip';
+    const go = () => { if (intro.held !== me0) return; intro.held = null; document.body.classList.remove('intro'); if (!intro.start() && INTRO) fx.start(); };
+    cams.load().then(() => v3.want(me.cls)).then(() => requestAnimationFrame(go), (e) => { console.error(e); cams.loading = null; go(); });
+    setTimeout(go, 7000);
+  },
   start() {
     if (!v3 || !v3.loaded(me.cls) || me.hp <= 0) return false;
     intro.at = fx.now; v3.yaw = me.a;
@@ -425,6 +436,7 @@ const intro = {
     return true;
   },
   end() {
+    if (intro.held) { intro.held = null; document.body.classList.remove('intro'); if (INTRO) fx.start(); return; }
     if (intro.at === null) return;
     intro.at = null; cams.pose = null; cams.bare = false; document.body.classList.remove('intro');
     if (cams.view === 'a') { intro.fade = fx.now; c.style.opacity = 0; }
@@ -448,7 +460,7 @@ const intro = {
 };
 game.intro = intro;
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, (e) => { // the tap that skips does nothing else: no shot, no menu, no steering
-  if (!intro.running() || fx.now - intro.at < .25) return;
+  if (!intro.running() || (intro.held ? performance.now() - intro.held.t < 250 : fx.now - intro.at < .25)) return;
   e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); intro.end();
 }, true);
 // the gunner's seat: you swing a gun on the ship's back and the ship flies itself. Solo only: the shared arena's server does not know the gun.
@@ -1243,8 +1255,9 @@ let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
 $('start').style.display = started ? 'none' : '';
-function begin() { if (started) return; started = true; mouse = null; audio.wake(); if (!(INTRO3 && intro.start()) && INTRO) fx.start(); $('start').style.display = 'none'; }
-if (INTRO3 && !started) cams.load().catch((e) => { console.error(e); cams.loading = null; }); // fetched while the start screen is read
+function begin() { if (started) return; started = true; mouse = null; audio.wake(); $('start').style.display = 'none'; intro.open(); }
+if (started && !q.has('online')) requestAnimationFrame(() => intro.open()); // Play again and Restart are runs too
+if (INTRO3) cams.load().catch((e) => { console.error(e); cams.loading = null; }); // fetched while the start screen is read
 $('play').addEventListener('click', begin);
 // PLAY ONLINE: the same page in the shared arena
 if (!q.has('online')) { const b = $('play').cloneNode(); b.id = 'online'; b.textContent = 'PLAY ONLINE'; b.addEventListener('click', () => { location.search = '?online=1'; }); $('play').after(b); }
