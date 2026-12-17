@@ -178,7 +178,7 @@ export function step(w, inputs = {}, dt = DT) {
   for (const b of w.shots) {
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
     if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by && (!b.auto || by.bot)) by.safe = 0; break; }
-    if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 9); if (d) { d.hp -= b.dmg; b.life = 0; } }
+    if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < (q.big ? 30 : q.repo ? 15 : 9)); if (d) { d.hp -= b.dmg; b.life = 0; } }
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
     const o = w.rocks[i]; b.life = 0;
@@ -192,6 +192,7 @@ export function step(w, inputs = {}, dt = DT) {
   stepGems(w, dt);
   stepWorlds(w, dt);
   stepDrones(w, dt);
+  stepRent(w, dt);
   stepMatch(w, dt);
   // fresh rocks drift in, never on top of a ship
   if (w.t >= w.refill && w.rocks.length < ROCKS) {
@@ -331,7 +332,7 @@ function colony(w, p, dt) {
   const guns = p.levels.battery || 0;
   p.cool = Math.max(0, p.cool - dt);
   if (!guns || p.cool) return;
-  const foe = w.ships.find((s) => s.id !== p.owner && s.hp > 0 && !(s.safe > 0) && dist(p, s) < 260);
+  const foe = w.ships.find((s) => s.id !== p.owner && s.hp > 0 && !(s.safe > 0) && dist(p, s) < 260) || w.drones.find((q) => q.repo && q.hp > 0 && dist(p, q) < 260);
   if (!foe) return;
   const [dx, dy] = delta(p.x, p.y, foe.x, foe.y), d = Math.hypot(dx, dy) || 1;
   w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: 4 + 2 * guns, by: p.owner, auto: 1}); // auto: not the captain's own shot, it does not end their protection
@@ -388,12 +389,19 @@ function launch(w, p) { w.drones.push({id: 'd' + ++w.nd, by: p.owner, home: p.id
 function stepDrones(w, dt) {
   // a ship belongs to the world that built it: when that world changes hands, it is gone
   w.drones = w.drones.filter((d) => {
+    if (d.repo) {
+      if (d.hp > 0) return !d.landed;
+      say(w, 'pop', d, d.mark, d.big ? 30 : 12);
+      for (let k = 0; k < (d.big ? RENT.bigLoot : RENT.loot); k++) dropGem(w, d.x, d.y, (rnd(w) - .5) * 150, (rnd(w) - .5) * 150);
+      return false;
+    }
     const p = w.worlds.find((q) => q.id === d.home);
     if (p?.owner !== d.by) return false;
     if (d.hp <= 0) { say(w, 'pop', d, d.by, 9); p.levels.yard = Math.max(0, (p.levels.yard || 0) - 1); return false; }
     return true;
   });
   w.drones.forEach((d, n) => {
+    if (d.repo) return;
     const p = w.worlds.find((q) => q.id === d.home), boss = w.ships.find((s) => s.id === d.by), follow = boss && boss.rally && boss.hp > 0;
     const c = follow ? boss : p, ring = follow ? 60 : p.r + 40, turn = w.t * .7 + n * 2.1;
     const [dx, dy] = delta(d.x, d.y, c.x + Math.cos(turn) * ring, c.y + Math.sin(turn) * ring), far = Math.hypot(dx, dy) || 1;
@@ -408,6 +416,53 @@ function stepDrones(w, dt) {
     w.shots.push({x: d.x, y: d.y, vx: ex / e * 440, vy: ey / e * 440, life: .7, dmg: 4, by: d.by, auto: 1});
     d.cool = .9;
   });
+}
+// rent day, solo only (the page sets w.raids): on a clock, repo ships come for your home world. Shot down they spill gems;
+// each one that lands takes a person off the world, and a world with nobody left is repossessed. Every wave is bigger.
+export const RENT = {first: 80, every: 65, show: 45, warn: 20, from: 800, loot: 3, bigLoot: 14, most: 9, bonus: 4};
+export const wave = (n) => ({ships: Math.min(RENT.most, 1 + n), hp: 12 + 4 * n, speed: Math.min(105, 58 + 5 * n), big: n % 3 === 0});
+function stepRent(w, dt) {
+  if (!w.raids) return;
+  const you = w.ships.find((s) => !s.bot); if (!you || you.out) return;
+  const r = w.rent ||= {n: 0, in: RENT.first, at: null, live: 0, landed: 0};
+  const tell = (k, p, text) => w.events.push({k, x: p.x, y: p.y, by: you.id, text});
+  const repo = w.drones.filter((d) => d.repo);
+  if (r.live) {
+    const p = w.worlds.find((q) => q.id === r.at);
+    for (const d of repo) {
+      if (d.hp <= 0 || d.landed) continue;
+      if (p?.owner !== you.id) { d.landed = true; continue; } // nothing left to take: they go
+      const [dx, dy] = delta(d.x, d.y, p.x, p.y), far = Math.hypot(dx, dy) || 1, v = wave(r.n).speed * (d.big ? .7 : 1), sway = Math.sin(w.t * 2.2 + d.k * 1.9) * .35;
+      d.vx = (dx / far - dy / far * sway) * v; d.vy = (dy / far + dx / far * sway) * v;
+      d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(d.vy, d.vx);
+      if (far > p.r + 8) continue;
+      d.landed = true; r.landed++; p.pop -= d.big ? 2 : 1; say(w, 'pop', d, you.id, 16);
+      if (p.pop >= .5) { tell('lost', p, `Repo men landed on ${p.name}. ${Math.ceil(p.pop - .5)} more and it is theirs.`); continue; }
+      p.owner = null; p.home = null; p.claim = {}; p.pop = 0; p.levels = {}; p.stock = 0; you.founded = true;
+      tell('lost', p, `${p.name} has been repossessed.`);
+    }
+    if (repo.every((d) => d.landed || d.hp <= 0)) {
+      if (!r.landed && p?.owner === you.id) {
+        const n = RENT.bonus + 2 * r.n;
+        for (let k = 0; k < n; k++) dropGem(w, you.x, you.y, (rnd(w) - .5) * 260, (rnd(w) - .5) * 260);
+        tell('rent', p, `Rent dodged. ${n} gems they will not miss.`);
+      }
+      r.live = 0; r.at = null; r.in = RENT.every;
+    } else r.live = repo.filter((d) => !d.landed && d.hp > 0).length;
+    return;
+  }
+  const p = homeOf(w, you) || w.worlds.find((q) => q.owner === you.id);
+  r.at = p ? p.id : null;
+  if (!p) { r.in = Math.max(r.in, RENT.warn); return; }
+  r.in -= dt;
+  if (r.in > 0) return;
+  const v = wave(++r.n), from = rnd(w) * 6.2832;
+  for (let k = 0; k < v.ships; k++) {
+    const big = v.big && k === 0, a = from + (k - (v.ships - 1) / 2) * .16, far = RENT.from + (k % 3) * 70, hp = big ? v.hp * 6 : v.hp;
+    w.drones.push({id: 'r' + ++w.nd, by: 'repo', repo: true, big, k, mark: you.id, x: wrap(p.x + Math.cos(a) * far, W), y: wrap(p.y + Math.sin(a) * far, H), vx: 0, vy: 0, a: a + Math.PI, hp, hp0: hp, cool: 0});
+  }
+  r.live = v.ships; r.landed = 0; r.in = 0;
+  tell('raid', p, v.big ? `Rent day ${r.n}. They brought the bailiff.` : `Rent day ${r.n}. Shoot them before they land on ${p.name}.`);
 }
 // two ways to win: keep most of the worlds for HOLD seconds, or be the only captain with any for LAST seconds
 export const MOST = 4, HOLD = 120, LAST = 60, LIMIT = 20 * 60;

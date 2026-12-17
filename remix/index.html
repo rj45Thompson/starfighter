@@ -154,6 +154,11 @@ body.gunning :is(#laser,#stick,#knob){display:none!important}
 #coach b{width:max-content;padding:6px 16px;font-size:17px;line-height:20px;border:7px solid transparent;border-image:url(ui/go.svg) 14 fill / 7px;animation:coach 1.3s ease-in-out infinite}
 @keyframes coach{50%{filter:brightness(1.3)}}
 @media (prefers-reduced-motion:reduce){#gun.flash,#coach b{animation:none}#gun.flash{filter:brightness(1.3) drop-shadow(0 0 8px #ffd166)}}
+/* rent day */
+#clock .pill.rent{display:inline-block;border:6px solid transparent;border-radius:0;background:#1b2147;border-image:url(ui/quiet.svg) 14 fill / 6px;box-shadow:none;padding:2px 10px;font-size:13px;letter-spacing:.07em;font-weight:900;color:#ffd166}
+#clock .pill.rent.hot{color:#fff;border-image-source:url(ui/alarm.svg);background:none;animation:rent 1s ease-in-out infinite}
+@keyframes rent{50%{filter:brightness(1.45) drop-shadow(0 0 7px #ff3b30)}}
+@media (prefers-reduced-motion:reduce){#clock .pill.rent.hot{animation:none}}
 /* the opening shot: nothing on the screen but the ship, two black bars and how to skip it */
 #cine{position:fixed;inset:0;z-index:5;display:none;pointer-events:none}
 #cine i{position:absolute;left:0;right:0;height:7%;background:#000}#cine i:first-child{top:0}#cine i:nth-child(2){bottom:0}
@@ -194,6 +199,7 @@ const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
 let w = newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
+w.raids = !q.has('online') && q.get('raids') !== '0'; // rent day: repo ships come for your home world. ?raids=0 for the checks that measure something else
 let me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
 window.game = {get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
@@ -351,7 +357,14 @@ function draw() {
   for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && art.drawRock(g, o, w.t, {x, y})) drawCraters(o, x, y); else if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 14)) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(80,255,140,${.16 + .06 * Math.sin(w.t * 6 + x)})`; g.beginPath(); g.ellipse(x, y, 11, 11, 0, 0, 7); g.fill(); g.restore(); } if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
-  for (const d of w.drones) { const [x, y] = at(d); if (seen(x, y, 30) && !art.drawDrone(g, d, w.t, {x, y, colour: colour(d.by)})) poly(x, y, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff'); }
+  for (const d of w.drones) {
+    const [x, y] = at(d); if (!seen(x, y, 60)) continue;
+    const big = d.big ? 2.3 : d.repo ? 1.35 : 1;
+    if (d.repo) repoMark(x, y, d, big);
+    g.save(); g.translate(x, y); g.scale(big, big);
+    if (!art.drawDrone(g, d, w.t, {x: 0, y: 0, colour: colour(d.by)})) poly(0, 0, [[8, 0], [-5, 5], [-2, 0], [-5, -5]], colour(d.by), d.a, '#fff');
+    g.restore();
+  }
   drawBeams();
   for (const s of w.ships) fx.flame(s);
   drawFlames();
@@ -477,7 +490,9 @@ const gun = {
     const nearest = (list) => list.reduce((b, o) => { const t = to(o); return !b || t.d < b.d ? t : b; }, null);
     const foe = nearest(w.ships.filter((s) => s !== me && s.hp > 0 && !s.out)), gem = nearest(w.gems), rock = nearest(w.rocks), base = S.homeOf(w, me);
     let head = me.a, top = 150;
-    if (foe && foe.d < 520) { head = foe.a + (foe.d < 270 ? 2.1 : 1.3); top = 190; }
+    const repo = nearest(w.drones.filter((d) => d.repo));
+    if (repo) { head = repo.d > 380 ? repo.a : repo.a + (repo.d < 200 ? 2.1 : 1.3); top = 200; }
+    else if (foe && foe.d < 520) { head = foe.a + (foe.d < 270 ? 2.1 : 1.3); top = 190; }
     else if (me.bar >= S.hold(me) && base) { const h = to(base); head = h.a; top = h.d < base.r + 40 ? 0 : 190; }
     else if (gem && gem.d < 650) { head = gem.a; top = 130; }
     else if (rock) { head = rock.d > rock.o.r + 250 ? rock.a : rock.a + 1.5; top = 120; }
@@ -619,6 +634,7 @@ function draw3(t00, dpr) {
     if (s !== me) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, p.y - 12); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
     if (s.safe > 0 && s.safe < 1e6 || s.shield < m.shieldMax && s.calm < .4) { const q = P(s.x, s.y); g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.28)' : 'rgba(90,180,255,.75)'; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, size * 1.45 * q.k, size * .95 * q.k, 0, 0, 7); g.stroke(); }
   }
+  for (const d of w.drones) if (d.repo) { const p = P(d.x, d.y); if (inView(p)) repoMark(p.x, p.y, d, d.big ? 2.3 : 1.35, Math.min(p.k, 3)); }
   if (gun.on && me.hp > 0) gun.sight(P);
   if (me.hp > 0 && !me.out && !cams.pose) { // where your bolts go
     const p = P(S.wrap(me.x + Math.cos(me.a) * 300, W), S.wrap(me.y + Math.sin(me.a) * 300, H));
@@ -659,8 +675,16 @@ function world3(p, P, inView) {
   if (top.depth < 900) g.fillText(note, top.x, top.y);
 }
 const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
+function repoMark(x, y, d, big, k = 1) {
+  const r = 17 * big * k, beat = .5 + .5 * Math.sin(w.t * 6 + d.k);
+  const gl = g.createRadialGradient(x, y, 0, x, y, r * 1.5);
+  gl.addColorStop(0, `rgba(255,59,48,${.42 + .2 * beat})`); gl.addColorStop(1, 'rgba(255,59,48,0)');
+  g.fillStyle = gl; g.beginPath(); g.arc(x, y, r * 1.5, 0, 7); g.fill();
+  if (d.hp < d.hp0) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x - r, y - r - 7, r * 2, 4); g.fillStyle = '#ff5a4f'; g.fillRect(x - r, y - r - 7, r * 2 * Math.max(0, d.hp / d.hp0), 4); }
+}
 function colour(id) {
   if (id === me.id) return '#2bb6d6';
+  if (id === 'repo') return '#ff3b30';
   const i = Math.max(0, w.ships.filter((s) => s.id !== me.id).findIndex((s) => s.id === id));
   return HUES[i] || `hsl(${(i * 47 + 15) % 360} 70% 74%)`;
 }
@@ -728,6 +752,21 @@ function arrows() {
   };
   for (const s of w.ships) if (s.id !== me.id && s.hp > 0 && !s.out) out(s, 'ship', 12);
   for (const d of w.drones) if (d.by !== me.id) out(d, 'drone', 8);
+  const rp = w.rent?.at && !me.out && !w.winner && (w.rent.live || w.rent.in <= S.RENT.warn) && w.worlds.find((p) => p.id === w.rent.at);
+  if (rp) {
+    const [x, y] = at(rp), k0 = w.rent.live ? 1 : 1 - w.rent.in / S.RENT.warn, label = w.rent.live ? 'DEFEND' : `${Math.ceil(w.rent.in)}`, n = base / zoom;
+    let ax = x, ay = y, rr = rp.r + 16;
+    if (!seen(x, y, -rp.r)) {
+      const dx = x - cx, dy = y - cy, k = edge(dx, dy);
+      [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34).map((v) => v / zoom); rr = 25 * n;
+      poly(ax + Math.cos(Math.atan2(dy, dx)) * (rr + 11 * n), ay + Math.sin(Math.atan2(dy, dx)) * (rr + 11 * n), [[11, 0], [-6, 9], [-6, -9]].map((v) => v.map((q) => q * n)), '#ff3b30', Math.atan2(dy, dx), '#fff');
+      g.fillStyle = 'rgba(20,6,10,.78)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${(w.rent.live ? 10 : 19) * n}px system-ui`; g.fillText(label, ax, ay + (w.rent.live ? 4 : 7) * n);
+      game.edges.push({kind: 'rent', x: ax * zoom, y: ay * zoom});
+    }
+    g.lineWidth = 4 * n; g.strokeStyle = 'rgba(255,59,48,.25)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.stroke();
+    g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(ax, ay, rr, -1.571, -1.571 + 6.283 * k0); g.stroke();
+  }
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
@@ -876,7 +915,7 @@ function match() {
   const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
   const end = S.LIMIT - w.t;
   const time = w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
-  html($('clock'), time && `<span class="pill">${time}</span>`);
+  html($('clock'), (time ? `<span class="pill">${time}</span> ` : '') + rentChip());
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
   if (w.winner || me.out) html($('holds'), w.worlds.slice(0, 7).map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
   html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s. Rent resets.` : '');
@@ -902,6 +941,14 @@ function spent() {
     news = {text: `${S.CLASSES[me.cls].name}: ${words(Math.round(100 * ((f === 'cooldown' ? a / b : b / a) - 1)))}`, until: w.t + 3};
   }
   had = {seed: w.seed, cls: me.cls, stat: {...me.stat}};
+}
+// rent day on the clock: how long until they come, then how many are left
+function rentChip() {
+  const r = w.rent; if (!r || !r.at || me.out || w.winner) return '';
+  if (r.live) return `<span class="pill rent hot">REPO MEN ${r.live} &middot; SHOOT THEM</span>`;
+  if (r.in > S.RENT.show) return '';
+  const s = Math.max(0, Math.ceil(r.in)), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return r.in > S.RENT.warn ? `<span class="pill rent">RENT DAY ${t}</span>` : `<span class="pill rent hot">RENT DAY ${t} &middot; GO HOME</span>`;
 }
 function hud() {
   coach.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); coach.at = performance.now();
@@ -1055,9 +1102,9 @@ function sounds() {
     if (own && e.k === 'pay' && w.worlds.some((p) => p.owner === me.id && Math.hypot(...delta(p.x, p.y, me.x, me.y)) < p.r + REACH_DRAW + 2)) fx.punch = Math.min(.06, fx.punch + .02); // cargo comes home
     if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
     if (MINE_ONLY.includes(e.k) && !own) continue;
-    if (e.k === 'lost' || e.k === 'built') news = {text: e.text, until: w.t + (e.k === 'lost' ? 5 : 3.5)};
+    if (e.k === 'lost' || e.k === 'built' || e.k === 'raid' || e.k === 'rent') news = {text: e.text, until: w.t + (e.k === 'built' ? 3.5 : 5)};
     if (e.k === 'countdown' && own) continue; // your own countdown is on the clock
-    const k = own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
+    const k = e.k === 'raid' ? 'threat' : e.k === 'rent' ? 'claim' : own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
     audio.play(k, own || EVERYWHERE.includes(e.k) ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600));
   }
 }

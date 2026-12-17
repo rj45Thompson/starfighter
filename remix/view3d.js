@@ -167,7 +167,7 @@ export async function make(S, art, before) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
       const m = take('guard', o.colour(d.by)); if (!m) continue;
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
-      m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard); m.userData.inner.rotation.y = 0; // its barrel points +x, as the gunner's cannon (drone.glb) does
+      m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = 0; // its barrel points +x, as the gunner's cannon (drone.glb) does
     }
     for (const rk of w.rocks) {
       const [dx, dy] = S.delta(O.x, O.y, rk.x, rk.y); if (Math.hypot(dx, dy) > FAR) continue;
