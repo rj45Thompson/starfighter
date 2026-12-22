@@ -59,7 +59,7 @@ function craft(ctx, name, o, t, opts) {
   const pic = rimmed(name, colour), w = pic.width / scale, h = pic.height / scale;
   ctx.save(); ctx.translate(x, y); ctx.rotate(o.a || 0);
   const half = img[name].width / scale / 2, speed = Math.hypot(o.vx || 0, o.vy || 0);
-  ctx.drawImage(glow(colour, .32), -w * .75, -w * .75, w * 1.5, w * 1.5);
+  ctx.drawImage(glow(colour, .5), -w * .95, -w * .95, w * 1.9, w * 1.9);   // a soft glow in the captain's colour, so a dark hull is easy to find
   if (speed > 40) { // the drive flares with speed, and flickers
     const len = Math.min(1, speed / 320) * half * 1.3 * (.85 + .15 * Math.sin(t * 40 + half));
     ctx.globalCompositeOperation = 'lighter';

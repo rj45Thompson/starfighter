@@ -12,7 +12,7 @@
   var css = d.createElement('style');
   css.textContent = ':root{--fs-w:100vw;--fs-h:100vh;--fs-h:100dvh}' +
     '#fsBack{position:fixed;z-index:2147483000;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));min-width:44px;height:44px;padding:0 14px;' +
-    'font:800 13px/1 system-ui,sans-serif;letter-spacing:.06em;color:#fff;background:#120d2a;border:2px solid #8b7bd8;border-radius:12px;opacity:.45;cursor:pointer;' +
+    'font:800 13px/1 "Chakra Petch",system-ui,sans-serif;letter-spacing:.06em;color:#e6dcc4;background:#0d0b0f;border:2px solid #8a6a2c;border-radius:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);opacity:.75;cursor:pointer;' +
     'touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:opacity .12s}' +
     '#fsBack:hover,#fsBack:active,#fsBack:focus-visible{opacity:1}';
   (d.head || de).appendChild(css);

@@ -269,9 +269,38 @@ body .how>section,body #menu .box,body #end .box,#base .box{background:#0b090ce8
 #knob{background:#b08a3e}
 #fire{border-color:#d9b25a;background:#5a1612;box-shadow:0 0 14px rgba(150,35,28,.5)}#fire.on{background:#8a2a1c}
 #laser{border-color:#4a8f94;background:#14393d}#laser.on{background:#2a7a80}
+/* first screen: title, tagline, PLAY, PLAY ONLINE; the rules and the credits open on request */
+.sky{display:none}
+#start #help,#start .credit{display:none}
+#more{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#more .big{min-width:150px;min-height:40px;font-size:13px;padding:2px 14px}
+#start.how #help,#start.cred .credit{display:grid;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;box-sizing:border-box;max-height:86vh;overflow:auto;touch-action:pan-y;border:14px solid transparent;border-image:url(ui/card.svg) 16 fill;background:#0b090cf6 padding-box;box-shadow:0 0 0 100vmax #000b}
+#start.how #help{width:min(940px,94vw);padding:4px;gap:8px}
+#start.cred .credit{display:block;width:min(560px,92vw);padding:14px;font-size:16px;line-height:1.6;color:var(--ink);text-align:center}
+#start.how #help::after{content:'Tap outside to close';grid-column:1/-1;text-align:center;color:var(--soft);font-size:13px}
+body #start .title{font-size:clamp(30px,4.2vw,54px);max-width:min(800px,92vw);margin-inline:auto}
+.sub{color:#e2d6b4;text-shadow:0 1px 3px #000,0 0 14px #000,0 0 22px #000}
+body #start .sub{font-size:clamp(14px,1.5vw,19px)}
+.gem{background-size:1200% 100%;background-repeat:no-repeat;background-position:0 0}
+body .big:focus-visible,body #mute:focus-visible,body #pause:focus-visible,#gun:focus-visible,#build:focus-visible,#retreat:focus-visible,#view:focus-visible{outline:2px solid #d9b25a;outline-offset:2px}
+/* a phone keeps FIRE, LASER, BUILD and MENU on the screen; sound, camera, gunner and retreat live in the MORE tray */
+#tray,#traypanel{display:none}
+#traypanel{display:contents}
+body.touch #tray{display:block;position:fixed;right:8px;top:calc(min(120px, 24vh) + 64px);min-width:84px;height:44px;box-sizing:border-box;padding:0;border:6px solid transparent;border-image:url(ui/quiet.svg) 14 fill / 6px;background:none;color:var(--ink);font:900 14px Cinzel,serif;letter-spacing:.06em}
+body.touch #tray:active{border-image-source:url(ui/quiet-down.svg)}
+body.touch #traypanel{display:none;position:fixed;right:8px;top:50%;transform:translateY(-50%);z-index:7;flex-direction:column;gap:8px;padding:12px;border:12px solid transparent;border-image:url(ui/card.svg) 16 fill;background:#0b090cf6 padding-box}
+body.touch.tray #traypanel{display:flex}
+body.touch #traypanel>*{position:static!important;transform:none!important;width:150px!important;min-width:150px!important;height:46px!important;margin:0!important;display:block!important;visibility:visible!important}
+body.touch #traypanel #view{display:grid!important}
+body.touch.wait #tray{display:none}
+body.touch #traypanel #gun.flash{animation:none}
+#retreat{white-space:nowrap;min-width:96px;width:auto}
+#retreat small{display:inline;margin-left:6px}
+body.touch #retreat small{display:none}
+body.touch #gunhint,body.touch #retreathint{display:none!important}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
-<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
+<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
 <div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
@@ -279,7 +308,7 @@ body .how>section,body #menu .box,body #end .box,#base .box{background:#0b090ce8
 <div id="cine"><i></i><i></i><b></b></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button><button id="teach" class="big quiet">Tutorial</button></div><div id="sure"><p>Your ship, your worlds and your upgrades all go.</p><button id="no" class="big">Keep playing</button><button id="yes" class="big quiet">Yes, restart</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><div class="row"><button class="big">Play again</button><button id="home" class="big quiet">Main menu</button></div></div></div>
-<div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="CREDITS" target="_blank" rel="noopener">credits</a></p></div>
+<div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><div id="more"><button id="howbtn" class="big quiet">How to play</button><button id="credbtn" class="big quiet">Credits</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
@@ -630,7 +659,7 @@ const gun = {
       const t = P(gun.lock.x, gun.lock.y);
       if (t.front) { const r = Math.max(24, Math.min(150, (gun.lock.r || 20) * 1.25 * t.k)), l = r * .38; g.beginPath(); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(t.x + x * r, t.y + y * (r - l)); g.lineTo(t.x + x * r, t.y + y * r); g.lineTo(t.x + x * (r - l), t.y + y * r); } g.stroke(); }
     }
-    g.font = '800 12px system-ui'; g.textAlign = 'center'; g.fillStyle = 'rgba(196,205,245,.85)'; g.fillText('AUTOPILOT', p.x, p.y + 58);
+    g.font = '800 12px "Chakra Petch",system-ui'; g.textAlign = 'center'; g.fillStyle = 'rgba(196,205,245,.85)'; g.fillText('AUTOPILOT', p.x, p.y + 58);
     g.restore();
   },
 };
@@ -860,7 +889,7 @@ function world3(p, P, inView) {
   if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points)) circle(p.r + 4, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3);
   const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front) return;
   const size = Math.max(11, Math.min(17, 13 * Math.sqrt(top.k / 3)));
-  g.font = `800 ${size}px system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
+  g.font = `800 ${size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
   if (covered(top.x - hw, top.y - size * 2.2, top.x + hw, top.y + size * .3)) return;
   g.fillText(p.name, top.x, top.y - size * 1.2);
@@ -875,7 +904,7 @@ function repoMark(x, y, d, big, k = 1) {
   if (d.hp < d.hp0) { g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x - r, y - r - 7, r * 2, 4); g.fillStyle = '#ff5a4f'; g.fillRect(x - r, y - r - 7, r * 2 * Math.max(0, d.hp / d.hp0), 4); }
 }
 function colour(id) {
-  if (id === me.id) return '#2bb6d6';
+  if (id === me.id) return '#efe6cf';
   if (id === 'repo') return '#ff3b30';
   const i = Math.max(0, w.ships.filter((s) => s.id !== me.id).findIndex((s) => s.id === id));
   return HUES[i] || `hsl(${(i * 47 + 15) % 360} 70% 74%)`;
@@ -953,7 +982,7 @@ function arrows() {
       [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34).map((v) => v / zoom); rr = 25 * n;
       poly(ax + Math.cos(Math.atan2(dy, dx)) * (rr + 11 * n), ay + Math.sin(Math.atan2(dy, dx)) * (rr + 11 * n), [[11, 0], [-6, 9], [-6, -9]].map((v) => v.map((q) => q * n)), '#ff3b30', Math.atan2(dy, dx), '#fff');
       g.fillStyle = 'rgba(20,6,10,.78)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${(w.rent.live ? 10 : 19) * n}px system-ui`; g.fillText(label, ax, ay + (w.rent.live ? 4 : 7) * n);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${(w.rent.live ? 10 : 19) * n}px "Chakra Petch",system-ui`; g.fillText(label, ax, ay + (w.rent.live ? 4 : 7) * n);
       game.edges.push({kind: 'rent', x: ax * zoom, y: ay * zoom});
     }
     g.lineWidth = 4 * n; g.strokeStyle = 'rgba(255,59,48,.25)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.stroke();
@@ -973,7 +1002,7 @@ function arrows() {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
     let ax = cx + dx * k, ay = cy + dy * k;
-    g.font = `800 ${14 / zoom}px system-ui`; g.textAlign = 'center';
+    g.font = `800 ${14 / zoom}px "Chakra Petch",system-ui`; g.textAlign = 'center';
     [ax, ay] = aside(ax * zoom, ay * zoom, Math.max(14, g.measureText(p.name).width * zoom / 2)).map((v) => v / zoom);
     poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]].map((v) => v.map((n) => n * base / zoom)), colour(by), Math.atan2(dy, dx), '#fff');
     const nw = g.measureText(p.name).width * zoom / 2, ny = (ay + (14 * base + 9) / zoom) * zoom;
@@ -999,7 +1028,7 @@ function covered(left, top, right, bottom) {
   return t.width > 0 && hit(t.left - 4, t.top - 4, t.right + 4, t.bottom + 4);
 }
 // words drawn in the arena shrink with the view; never below 10 px on the screen
-const font = (px, weight = 800) => `${weight} ${Math.max(px, (coarse ? 14 : 12) / zoom)}px system-ui`;
+const font = (px, weight = 800) => `${weight} ${Math.max(px, (coarse ? 14 : 12) / zoom)}px "Chakra Petch",system-ui`;
 function ring(x, y, r, from, to, colour, width) { g.strokeStyle = colour; g.lineWidth = width; g.beginPath(); g.arc(x, y, r, from, to); g.stroke(); }
 function drawWorld(p) {
   const [x, y] = at(p); if (!seen(x, y, p.r + 60)) return;
@@ -1307,7 +1336,7 @@ function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !me.bot && !gun.on && !tut.on ? `<span class="pill" style="color:#fff;border-color:#4a6fa5">${touch ? 'Left thumb flies, FIRE shoots, LASER digs. Scoop gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !me.bot && !gun.on && !tut.on ? `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${touch ? 'Left thumb flies, FIRE shoots, LASER digs. Scoop gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
@@ -1387,6 +1416,17 @@ addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') { mouse 
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !coarse) useTouch(false); }, true);
 // pictures for the screens: the same CC0 sprites as the arena
 const pic = (name, cls, style) => `<img alt="" class="${cls}" style="${style}" src="${art.url(name)}">`;
+{ const st = $('start'), close = () => st.classList.remove('how', 'cred');
+  $('howbtn').onclick = (e) => { e.stopPropagation(); st.classList.toggle('how'); st.classList.remove('cred'); };
+  $('credbtn').onclick = (e) => { e.stopPropagation(); st.classList.toggle('cred'); st.classList.remove('how'); };
+  st.addEventListener('click', (e) => { if ((st.classList.contains('how') || st.classList.contains('cred')) && !e.target.closest('#help, .credit, #more')) close(); });
+  addEventListener('keydown', (e) => { if (e.code === 'Escape') close(); });
+}
+{ const panel = $('traypanel'), tray = $('tray'); for (const id of ['mute', 'view', 'gun', 'retreat']) panel.appendChild($(id));   // the four buttons move into the tray (display:contents on a computer, so nothing changes there)
+  let t = 0; const set = (on) => { document.body.classList.toggle('tray', on); clearTimeout(t); if (on) t = setTimeout(() => set(false), 9000); };
+  tray.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); set(!document.body.classList.contains('tray')); });
+  panel.addEventListener('pointerup', () => setTimeout(() => set(false), 250));
+}
 const SKY = pic('world0', 'art', 'right:-70px;bottom:-90px;width:300px;opacity:.55') + pic('world4', 'art', 'left:-50px;top:-50px;width:170px;opacity:.45')
   + pic('heron', 'art', 'left:6%;bottom:8%;width:120px;transform:rotate(-18deg);opacity:.9') + pic('bastion', 'art', 'right:7%;top:6%;width:120px;transform:rotate(160deg);opacity:.8') + pic('cinder', 'art', 'right:20%;bottom:5%;width:52px;transform:rotate(-70deg)');
 for (const e of document.querySelectorAll('.sky')) e.innerHTML = SKY;
@@ -1533,7 +1573,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#fff;border-color:#4a6fa5">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : touch ? 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.' : 'Mouse aims, click shoots, W thrusts, E digs. Gems pay for worlds.'}</span>`); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : touch ? 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.' : 'Mouse aims, click shoots, W thrusts, E digs. Gems pay for worlds.'}</span>`); return; }
   requestAnimationFrame(frame); acc = paused || !started || intro.running() || hq.open ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
