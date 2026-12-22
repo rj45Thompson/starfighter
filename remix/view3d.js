@@ -7,6 +7,7 @@ import {MeshoptDecoder} from './3d/lib/meshopt_decoder.module.js';
 
 const SIZE = {cinder: 20, kite: 24, maul: 28, heron: 32, bastion: 38, drone: 11, guard: 25}; // half the hull's longest side, in arena units (the models are 2 long; guard.glb is 1 long, so its number is the whole side)
 const FAR = 2300;
+const UNIT = {cinder: 2, kite: 2, maul: 2, heron: 2, bastion: 2, guard: 1};   // models made by Tripo (+Z front); the older ones (rocks, the gunner's cannon) are left as they were
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => k * k * (3 - 2 * k);
 const turnTo = (from, to) => ((to - from + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 const file = (p) => new URL('./3d/' + p, import.meta.url).href;
@@ -47,6 +48,10 @@ export async function make(S, art, before) {
   function want(name) {
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .55); if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
+      if (UNIT[name]) {   // the Tripo hulls arrive at any size, +Z front: bring the length to the number the game expects (ships 2 long, the guard 1) and centre them
+        const box = new T.Box3().setFromObject(g.scene), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3()), k = UNIT[name] / size.z, wrap = new T.Group();
+        g.scene.position.sub(mid); g.scene.scale.multiplyScalar(k); g.scene.position.multiplyScalar(k); wrap.add(g.scene); models[name] = wrap; return wrap;
+      }
       models[name] = g.scene; return g.scene;
     }, (e) => { delete pending[name]; throw e; });
   }
@@ -161,13 +166,13 @@ export async function make(S, art, before) {
       m.position.set(dx, held ? 0 : Math.sin(w.t * 1.7 + dx * .01) * 1.2, dy);
       m.rotation.set(held ? 0 : r.v, -s.a, 0);
       m.scale.setScalar(SIZE[cls]);
-      m.userData.inner.rotation.y = Math.PI; // the models' noses point down -x
+      m.userData.inner.rotation.y = Math.PI / 2; // the hulls' noses point +Z (Tripo): turn them onto the arena's +x
     }
     for (const d of w.drones) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
       const m = take('guard', o.colour(d.by)); if (!m) continue;
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
-      m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = 0; // its barrel points +x, as the gunner's cannon (drone.glb) does
+      m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = Math.PI / 2; // the guard's front is +Z; the gunner's cannon (drone.glb) still points +x
     }
     for (const rk of w.rocks) {
       const [dx, dy] = S.delta(O.x, O.y, rk.x, rk.y); if (Math.hypot(dx, dy) > FAR) continue;

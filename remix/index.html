@@ -234,6 +234,41 @@ body #mute:hover,body #pause:hover{border-image-source:url(ui/quiet-hover.svg)}
 body #mute:active,body #pause:active{border-image-source:url(ui/quiet-down.svg)}
 body #colonies button,body #stats button,body #tier button{border-color:transparent;border-radius:0;border-image:url(ui/bevel.svg) 14 / 8px;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px)}   /* the match's cards and upgrade buttons: cut corners and a bolted bevel; their own colours and border widths stay */
 body #colonies button:active,body #stats button:active,body #tier button:active{filter:brightness(.82)}
+
+/* ---- dark, serious 4X look (RJ 12-22): bronze, oxblood and soot; Cinzel for names and buttons, Chakra Petch for the rest; plates in ui/ ---- */
+@font-face{font-family:'Cinzel';font-weight:400 900;font-style:normal;font-display:block;src:url(fonts/Cinzel-var.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}
+:root{--ink:#e6dcc4;--soft:#b3a585;--gold:#d9b25a;--ember:#c4552a;--line:#6e5326;--panel:#0d0b0f}
+html,body{background:#050407;font-family:'Chakra Petch',system-ui,sans-serif}
+button{font-family:inherit}
+.title,.how header,.big,#tag,#base header b,#tut small,#clock .pill.rent,#end b,#gun,#build,#base .tile b,#retreat,#gunhint,#coach b,#view small{font-family:Cinzel,serif}
+.title{color:#d9b25a;letter-spacing:.09em;text-shadow:0 2px 0 #1b0e05,0 0 26px rgba(150,35,28,.6)}
+body .big,#gun,#build,#base .tile,#gunhint,#coach b{color:#f4e3b0}
+body .big{text-shadow:0 1px 0 #000a}
+.sub{color:var(--soft);letter-spacing:.06em;font-style:italic}
+body .how>section,body #menu .box,body #end .box,#base .box{background:#0b090ce8 padding-box}
+.how header{color:var(--gold)}
+#start{background:#050407 url(art/plates/title.webp) center/cover no-repeat}
+#start::before{content:'';position:absolute;inset:0;background:#05030660;z-index:0}
+#menu,#end{background:#050407 url(art/plates/nebula-crimson.webp) center/cover no-repeat}
+#menu::before,#end::before{content:'';position:absolute;inset:0;background:#050306b8;z-index:0}
+.credit{background:#0b090cd0;color:#b3a585}
+#tier button{background:#17110a;border-color:#6e5326}
+#stats button.can{border-color:var(--gold)}
+/* in-game panels: flat soot, bronze edge, muted bars */
+.pill,.meter,#barrow,#prompt>span{background:#0d0b0f;border-color:#6e5326;border-radius:0;box-shadow:0 2px 6px rgba(0,0,0,.6);clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+#note .pill{border-radius:0;color:#e8b99a;border-color:#8a3a26}
+#note small{color:var(--ink)}
+.meter i{box-shadow:none}
+#hull i{background:#8a2a1c}#shield i{background:#1f6a70}#energy i{background:#8a6a24}#bar i{background:#2d7a52}
+.meter b{font-family:Cinzel,serif;font-weight:800;letter-spacing:.04em}
+#colonies button,#stats button,#tier button{font-family:'Chakra Petch',sans-serif}
+#colonies .t>span.bar{background:linear-gradient(90deg,var(--ember) var(--f),#33261a var(--f))}
+#stick{border-color:rgba(217,178,90,.5);background:rgba(60,40,15,.2)}
+#knob{background:#b08a3e}
+#fire{border-color:#d9b25a;background:#5a1612;box-shadow:0 0 14px rgba(150,35,28,.5)}#fire.on{background:#8a2a1c}
+#laser{border-color:#4a8f94;background:#14393d}#laser.on{background:#2a7a80}
 </style></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>

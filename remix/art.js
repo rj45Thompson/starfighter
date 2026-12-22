@@ -165,7 +165,7 @@ const sky = () => kept('sky', () => {
       g.fillStyle = f; g.fillRect(cx - r, cy - r, r * 2, r * 2);
     }
   };
-  for (const [colour, a, n] of [['#2a3f9e', .1, 5], ['#6b2a78', .09, 4], ['#b8481f', .075, 3]]) {
+  for (const [colour, a, n] of [['#1d3a46', .09, 5], ['#4a1a30', .09, 4], ['#6b2a12', .07, 3]]) {   // the far haze: deep teal, oxblood, rust
     for (let k = 0; k < n; k++) {
       const x = rnd() * SKY, y = rnd() * SKY;
       for (let j = 0; j < 9; j++) puff(x + (rnd() - .5) * 300, y + (rnd() - .5) * 200, 70 + rnd() * 150, colour, a);
