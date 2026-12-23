@@ -1135,6 +1135,8 @@
   {"id": "intro-every-run", "title": "The cinematic opens every run, waits for the ship to download, and a tap skips it", "check": "py -3 checks/intro-every-run.py", "state": "done"},
   {"id": "rts", "title": "The planet is a base: banked gems buy the Engineering Bay, ship upgrades, Gun Tower, Shipyard and the planet's next stage", "check": "node checks/rts.mjs", "state": "done"},
   {"id": "rts-page", "title": "BUILD opens a thumb-sized shop and the buildings stand on the planet", "check": "py -3 checks/rts-page.py", "state": "done"},
-  {"id": "tutorial", "title": "First run is taught by doing, one line at a time; SKIP ends it and MENU replays it", "check": "py -3 checks/tutorial.py", "state": "done"}
+  {"id": "tutorial", "title": "First run is taught by doing, one line at a time; SKIP ends it and MENU replays it", "check": "py -3 checks/tutorial.py", "state": "done"},
+  {"id": "match-length", "title": "A new player's match is long enough to learn in: no loss before minute 14, no countdown before minute 10 or before the eight missions, a rival's hold 4 minutes, KEEP PLAYING, no solo time limit", "check": "node checks/match-length.mjs", "state": "done", "timeout": 600, "note": "plays 20 whole matches: about 200 s of CPU"},
+  {"id": "shop-taps", "title": "Every shop tile answers a touch at its centre and its corners, in three states, and the shop never closes under the finger", "check": "py -3 checks/shop-taps.py", "state": "done"}
  ]
 }

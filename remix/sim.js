@@ -525,19 +525,25 @@ function stepRent(w, dt) {
   tell('raid', p, v.big ? `Rent day ${r.n}. They brought the bailiff.` : `Rent day ${r.n}. Shoot them before they land on ${p.name}.`);
 }
 // two ways to win: keep most of the worlds for HOLD seconds, or be the only captain with any for LAST seconds
-export const MOST = 4, HOLD = 120, LAST = 60, LIMIT = 20 * 60;
+export const MOST = 4, HOLD = 120, LAST = 60, LIMIT = 35 * 60;   // your own hold is 2 minutes, a rival's 4 (the last one standing: yours 1, a rival's 3); only a shared match has a time limit (35 min), a solo match has none
+export const HOLD_RIVAL = 240, LAST_RIVAL = 180, GATE = 10 * 60;   // no countdown starts before minute 10, and solo not before the eight missions are done (the page sets ship.done8)
 function stepMatch(w, dt) {
   const held = {};
   for (const p of w.worlds) if (p.owner && !p.home) held[p.owner] = (held[p.owner] || 0) + 1;
   const any = {}; for (const p of w.worlds) if (p.owner) any[p.owner] = 1;
-  const top = held[w.lead?.id] >= MOST ? w.lead.id : Object.keys(held).find((id) => held[id] >= MOST), before = [w.lead?.id, w.alone?.id];
-  w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : HOLD * (w.gentle && w.ships.find((s) => s.id === top)?.bot ? GENTLE_HOLD : 1)) - dt} : null;
-  const ids = Object.keys(any), rivals = w.ships.filter((s) => s.founded).length > 1;
-  w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : LAST) - dt} : null;
-  for (const c of [w.lead, w.alone]) if (c && !before.includes(c.id)) say(w, 'countdown', {x: 0, y: 0}, c.id);
+  const human = w.ships.find((s) => !s.bot && !s.out), open = !w.keep && w.t >= GATE && (!w.raids || !human || human.done8);
+  const holdFor = (id) => id === human?.id ? HOLD : HOLD_RIVAL, lastFor = (id) => id === human?.id ? LAST : LAST_RIVAL;
+  const before = [w.lead?.id, w.alone?.id];
+  if (open) {
+    const top = held[w.lead?.id] >= MOST ? w.lead.id : Object.keys(held).find((id) => held[id] >= MOST);
+    w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : holdFor(top)) - dt} : null;
+    const ids = Object.keys(any), rivals = w.ships.filter((s) => s.founded).length > 1;
+    w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : lastFor(ids[0])) - dt} : null;
+    for (const c of [w.lead, w.alone]) if (c && !before.includes(c.id)) say(w, 'countdown', {x: 0, y: 0}, c.id);
+  } else { w.lead = null; w.alone = null; }
   if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }
   else if (w.alone && w.alone.left <= 1e-6) { w.winner = w.alone.id; w.why = 'last'; }
-  else if (w.t >= LIMIT && w.ships.length) { // time: most worlds, then most wrecks, then most gems carried
+  else if (!w.raids && w.t >= LIMIT && w.ships.length) { // a shared match only: time: most worlds, then most wrecks, then most gems carried
     const rank = (s) => (held[s.id] || 0) * 1e8 + s.kills * 1e4 + s.bar + s.points * hold(s);
     w.winner = w.ships.filter((s) => !s.out).sort((a, b) => rank(b) - rank(a))[0]?.id || w.ships[0].id; w.why = 'time';
   }

@@ -9,12 +9,12 @@ LOOK = """(()=>{const box=(e,kind)=>{const r=e.getBoundingClientRect(); return {
  const panel=up('#stats button, #vitals .meter, #bar, #ship, #prompt, #tier button').map(e=>box(e,e.id||e.parentElement.id));
  const thumbs=up('#stick, #fire').map(e=>box(e,e.id));
  const clipped=up('#stats button').filter(b=>{const g=document.createRange(); g.selectNodeContents(b); const r=g.getBoundingClientRect(), o=b.getBoundingClientRect(); return r.width>o.width+1}).map(b=>b.dataset.k);
- const top=[...text('clock'),...text('tag'),...text('alert'),...(window.radar?[{kind:'radar',...radar}]:[]),...up('#mute, #pause').map(e=>box(e,e.id))];
+ const top=[...text('clock'),...text('banner').map(r=>({...r,kind:'clock'})),...text('tag'),...text('alert'),...(window.radar?[{kind:'radar',...radar}]:[]),...up('#mute, #pause').map(e=>box(e,e.id))];
  return {panel,thumbs,clipped,top,W:innerWidth,H:innerHeight}})()"""
 def hit(a, b): return min(a['r'], b['r']) - max(a['l'], b['l']) > 2 and min(a['b'], b['b']) - max(a['t'], b['t']) > 2
 for tag, pg in pages(['upright'], 'seed=11&bots=1'):
     pg.evaluate(SPY)
-    pg.evaluate("(()=>{const {me,w,S}=game; w.rocks=[]; me.safe=1e9; w.ships[1].safe=1e9; w.lead={id:w.ships[1].id,left:80}; w.worlds.slice(0,4).forEach(p=>p.owner=w.ships[1].id); w.worlds[4].owner=me.id; w.worlds[4].claim={[w.ships[1].id]:7}; w.worlds[4].paid={[w.ships[1].id]:w.t}; me.founded=true; me.points=2})()")
+    pg.evaluate("(()=>{const {me,w,S}=game; w.t=Math.max(w.t,601); me.done8=1; w.rocks=[]; me.safe=1e9; w.ships[1].safe=1e9; w.lead={id:w.ships[1].id,left:80}; w.worlds.slice(0,4).forEach(p=>p.owner=w.ships[1].id); w.worlds[4].owner=me.id; w.worlds[4].claim={[w.ships[1].id]:7}; w.worlds[4].paid={[w.ships[1].id]:w.t}; me.founded=true; me.points=2})()")
     for state, js in (('a point to spend', None), ('a refit offered', "(()=>{const {me,S}=game; for(const k of S.STATS) me.stat[k]=2; me.points=0})()")):
         if js: pg.evaluate(js)
         drawn(pg); s = pg.evaluate(LOOK)

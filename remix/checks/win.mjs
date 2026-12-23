@@ -1,7 +1,7 @@
 // a match can be won: hold most worlds for two minutes, or be the last captain with a world
 import {newWorld, addShip, addBot, step, MOST, HOLD, LAST, DT} from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
-const set = () => { const w = Object.assign(newWorld(3), {noHome: true}), a = addShip(w, 'a'), b = addShip(w, 'b'); w.rocks = []; w.refill = 1e9; b.x += 500; return {w, a, b}; };
+const set = () => { const w = Object.assign(newWorld(3), {noHome: true}), a = addShip(w, 'a'), b = addShip(w, 'b'); w.rocks = []; w.refill = 1e9; b.x += 500; w.t = 600; return {w, a, b}; };   // a countdown may start from minute 10
 const give = (w, s, n, from = 0) => { for (const p of w.worlds.slice(from, from + n)) { p.owner = s.id; p.pop = 1; } s.founded = true; };
 const run = (w, sec) => { for (let t = 0; t < Math.round(sec / DT); t++) step(w, {}); };
 ok(MOST === 4 && HOLD === 120, `most worlds is ${MOST} of 7, held ${HOLD} s`);

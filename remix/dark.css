@@ -8,6 +8,8 @@ body .big,body .big.quiet,body #build,body #fire,body #laser,body #tray{white-sp
 body #play,body #resume,body #build,body #fire,body .big.go{border-image-source:url(ui/block-orange.svg);color:#2a1000}
 body #tray{font-size:14px;color:#04201f}
 body #fire,body #laser{border-radius:0;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
+body #build{min-width:150px}
+@media (max-width:640px){body #build{min-width:0;width:140px;font-size:13px;padding:0 6px;gap:3px}}
 body #fire{width:108px;height:108px;font-size:22px}body #laser{width:74px;height:74px;font-size:13px}
 body .big:hover,body #fire:hover,body #laser:hover{filter:brightness(1.08)}body .big:active,body #fire:active,body #laser:active,body #fire.on,body #laser.on{filter:brightness(.92);transform:translateY(2px)}
 

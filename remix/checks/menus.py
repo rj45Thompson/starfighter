@@ -78,9 +78,9 @@ for tag in (*PHONES, 'desk'):
         if which == 'overlays':
             pg.evaluate(EMPIRE, 3); drawn(pg); pg.evaluate("window.__trayHold = 1; if (document.body.classList.contains('touch')) document.body.classList.add('tray')"); pg.click('#pause'); drawn(pg)
             screen(pg, tag, 'pause', '#menu', '#menu button', '#menu, #menu .how > section')
-            pg.click('#resume'); pg.evaluate("(()=>{const {w}=game, id=w.ships[1].id; w.worlds.slice(3).forEach(p=>p.owner=id); w.lead={id,left:.02}})()"); pg.wait_for_function('game.w.winner', timeout=30000); drawn(pg)
+            pg.click('#resume'); pg.evaluate("(()=>{const {w}=game, id=w.ships[1].id; w.t=Math.max(w.t,601); game.me.done8=1; w.worlds.slice(3).forEach(p=>p.owner=id); w.lead={id,left:.02}})()"); pg.wait_for_function('game.w.winner', timeout=30000); drawn(pg)
             screen(pg, tag, 'end', '#end', '#end button', '#end, #end .box')
             ok(pg.evaluate("[...document.querySelectorAll('#holds img')].filter(e=>e.complete&&e.naturalWidth).length") == 7, f'{tag} end: the seven worlds are shown with who holds them')
             ok('Vesk' in pg.inner_text('#end') or 'BOT' in pg.inner_text('#end'), f'{tag} end: and who won')
-            pg.click('#end button'); pg.wait_for_function('window.game && !game.w.winner && game.w.t > .2', timeout=30000); ok(not pg.is_visible('#start'), f'{tag} end: Play again goes straight back in')
+            pg.click('#end button:not(#keep)'); pg.wait_for_function('window.game && !game.w.winner && game.w.t > .2', timeout=30000); ok(not pg.is_visible('#start'), f'{tag} end: Play again goes straight back in')
 done()

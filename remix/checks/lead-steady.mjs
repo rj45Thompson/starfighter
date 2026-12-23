@@ -1,7 +1,7 @@
 // late game: a second captain reaching four worlds does not take over, or reset, the leader's countdown
 import * as S from '../sim.js';
 let bad = 0; const ok = (c, m) => { bad += !c; console.log((c ? 'ok   ' : 'FAIL ') + m); };
-const w = S.newWorld(3); w.noHome = true; S.addShip(w, 'a'); S.addShip(w, 'b'); w.rocks = []; w.refill = 1e9;
+const w = S.newWorld(3); w.noHome = true; S.addShip(w, 'a'); S.addShip(w, 'b'); w.rocks = []; w.refill = 1e9; w.t = 600;
 w.worlds.push({...w.worlds[0], id: 'w7', name: 'Couch', claim: {}, levels: {}});
 for (const s of w.ships) { s.x = s.y = -9999; s.safe = 999; }
 w.worlds.forEach((p, i) => { p.owner = i >= 4 ? 'a' : null; });

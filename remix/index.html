@@ -108,7 +108,13 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
  .how{gap:6px}.how>section{padding:4px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
-body.cam3.touch #build:not(.can):not(.tutpoint){display:none!important}
+body.cam3.touch #build:not(.can):not(.tutpoint):not(.away){display:none!important}
+#build small{display:block;font-size:9px;line-height:10px;letter-spacing:.1em}#build .arr{display:inline-block;width:0;height:0;border-left:9px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;margin:0 2px}
+#shopmsg{position:sticky;top:46px;z-index:1;margin:0 0 6px;padding:6px 10px;background:#2a1204;border:2px solid #f08a2a;color:#ffe0b0;font:700 14px 'Chakra Petch',system-ui,sans-serif}#shopmsg.good{background:#06241f;border-color:#3cc8cc;color:#cffffb}#shopmsg{min-height:34px;box-sizing:border-box}#shopmsg:empty{visibility:hidden}
+#base .tile.shake{animation:tshake .4s}#base .tile.got{animation:tgot .6s}@keyframes tshake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}@keyframes tgot{30%{filter:brightness(1.8);transform:scale(1.06)}}
+#banner{position:fixed;z-index:5;left:8px;right:8px;top:150px;display:none;padding:8px 12px;text-align:center;font:700 clamp(15px,4.4vw,22px)/1.15 'Chakra Petch',system-ui,sans-serif;letter-spacing:.04em;color:#fff3dc;background:#2a0c06;border:3px solid #ff5a4a;pointer-events:none}body:has(#banner[style*="block"]) #alert{margin-top:66px}
+#banner.mine{background:#06241f;border-color:#3cc8cc}#banner b{color:#ffd166}
+@media (min-width:700px) and (max-height:520px){#banner{left:380px;right:104px;top:6px;font-size:16px;padding:5px 8px}}
 body.cam3.touch #build{position:fixed;left:8px;bottom:164px;min-width:150px;margin:0;z-index:3}   /* BUILD only when there is enough to buy */
 body.cam3.touch:not(.hq) #barrow{position:fixed;top:6px;left:8px;width:min(300px,calc(100vw - 190px));z-index:3}
 body.cam3.touch:not(.hq) #barrow #ship{display:none}
@@ -367,13 +373,13 @@ body.hq #adv{z-index:9}
 </style><link rel="stylesheet" href="dark.css"></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><button id="pauseq" aria-label="Pause"><i></i><i></i></button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
-<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="adv"><b id="advn"></b><span id="advt"></span></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
+<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="adv"><b id="advn"></b><span id="advt"></span></div><div id="clock"></div><div id="banner"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="cine"><i></i><i></i><b></b></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button><button id="teach" class="big quiet">Tutorial</button></div><div id="sure"><p>Your ship, your worlds and your upgrades all go.</p><button id="no" class="big">Keep playing</button><button id="yes" class="big quiet">Yes, restart</button></div></div></div>
-<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><div class="row"><button class="big">Play again</button><button id="home" class="big quiet">Main menu</button></div></div></div>
+<div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><div class="row"><button id="keep" class="big go">Keep playing</button><button class="big">Play again</button><button id="home" class="big quiet">Main menu</button></div></div></div>
 <div id="start"><div class="sky"></div><div id="startship"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><div id="more"><button id="howbtn" class="big quiet">How to play</button><button id="credbtn" class="big quiet">Credits</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
 import * as S from './sim.js';
@@ -1090,6 +1096,21 @@ function arrows() {
       game.edges.push({kind: 'home', x: ax * zoom, y: ay * zoom});
     } else { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
   }
+  { // a countdown against you: an arrow to the nearest world of the captain who holds them
+    const cd = !w.winner && (w.lead && w.lead.id !== me.id ? w.lead : w.alone && w.alone.id !== me.id ? w.alone : null);
+    const tw = cd && w.worlds.filter((p) => p.owner === cd.id && !p.home).sort((p, q) => Math.hypot(...delta(me.x, me.y, p.x, p.y)) - Math.hypot(...delta(me.x, me.y, q.x, q.y)))[0];
+    if (tw) {
+      const [x, y] = at(tw), n = base / zoom, away = Math.round(Math.hypot(...delta(me.x, me.y, tw.x, tw.y)) / 10), pulse = 1 + .15 * Math.sin(w.t * 7);
+      if (!seen(x, y, -tw.r)) {
+        const dx = x - cx, dy = y - cy, k = edge(dx, dy), a = Math.atan2(dy, dx);
+        let [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34).map((v) => v / zoom);
+        if (cams.on()) { const Wd = innerWidth, Hd = innerHeight, m = 30, ux = x * zoom - Wd / 2, uy = y * zoom - Hd / 2, kk = Math.min(ux ? ((ux > 0 ? Wd - m : m) - Wd / 2) / ux : 9, uy ? ((uy > 0 ? Hd * .58 : 190) - Hd / 2) / uy : 9, 9); let px = Wd / 2 + ux * kk, py = Hd / 2 + uy * kk; if (Math.abs(px - Wd / 2) < Wd * .28) px = ux < 0 ? m + 26 : Wd - m - 26; ax = px / zoom; ay = py / zoom; }
+        poly(ax, ay, [[22, 0], [-12, 16], [-4, 0], [-12, -16]].map((v) => v.map((z) => z * n * 1.5 * pulse)), '#ff5a4a', a, '#000');
+        const lab = `TAKE ${tw.name.toUpperCase()} ${away}`; g.font = `800 ${14 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n;
+        const lx = Math.max(lw + 4, Math.min(innerWidth / zoom - lw - 4, ax)); g.fillStyle = 'rgba(40,8,4,.9)'; g.fillRect(lx - lw, ay + 20 * n, lw * 2, 17 * n); g.fillStyle = '#ffb199'; g.fillText(lab, lx, ay + 33 * n);
+      } else { g.strokeStyle = '#ff5a4a'; g.lineWidth = 5 * n; g.beginPath(); g.arc(x, y, tw.r + 20 + 10 * Math.sin(w.t * 7), 0, 7); g.stroke(); }
+    }
+  }
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
@@ -1243,15 +1264,22 @@ function research() {
 }
 const who = (id) => id === me.id ? 'You' : w.ships.find((s) => s.id === id)?.name || w.winnerName || 'A captain'; // they may have left
 const mmss = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
-$('end').querySelector('button').addEventListener('click', () => again()); $('home').addEventListener('click', () => { if (location.search.includes('online')) location.search = ''; else location.reload(); });
+$('end').querySelector('button:not(#keep)').addEventListener('click', () => again());
+$('keep').addEventListener('click', () => { if (net) return; w.keep = 1; w.winner = null; w.why = null; w.winnerName = null; w.lead = null; w.alone = null; $('end').style.display = 'none'; }); $('home').addEventListener('click', () => { if (location.search.includes('online')) location.search = ''; else location.reload(); });
 function match() {
   const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
-  const end = S.LIMIT - w.t;
+  const end = w.raids ? 1e9 : S.LIMIT - w.t;
   const time = w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
-  html($('clock'), (time ? `<span class="pill">${time}</span> ` : '') + rentChip());
+  html($('clock'), (!c && time ? `<span class="pill">${time}</span> ` : '') + rentChip());
+  { const bn = $('banner'), end2 = S.LIMIT - w.t; let t = '', mine = false, left = 0;
+    if (!w.winner && c) { const mineC = c.id === me.id; mine = mineC; left = c.left; t = c === l ? (mineC ? `YOU HOLD ${S.MOST} WORLDS. DEFEND THEM` : `${who(c.id).toUpperCase()} HOLDS ${S.MOST} WORLDS. TAKE ONE BACK`) : (mineC ? 'YOU ARE THE LAST WITH A WORLD. HOLD ON' : `${who(c.id).toUpperCase()} IS THE LAST WITH A WORLD. TAKE ONE`); }
+    else if (!w.winner && !w.raids && end2 < 300) { t = 'TIME IS UP IN'; left = Math.max(0, end2); mine = true; }
+    bn.style.display = t ? 'block' : 'none'; bn.className = mine ? 'mine' : ''; if (t) bn.innerHTML = `${t} <b>${mmss(Math.max(0, left))}</b>`;
+    if (c && !w.winner && c.left <= 30 && Math.floor(c.left / 2) !== match.tick) { match.tick = Math.floor(c.left / 2); audio.play('countdown', 1); } }
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
   { const on = !!(w.winner || me.out) && cams.view === 'b' && started; if (on && !cams.pose) cams.pose = endPose; else if (!on && cams.pose === endPose) cams.pose = null; confetti(); }
   if (w.winner || me.out) html($('holds'), w.worlds.slice(0, 7).map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
+  $('keep').style.display = !net && w.winner && !me.out ? '' : 'none';
   html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s. Rent resets.` : '');
   if (me.out && !w.winner) {
     html($('end').querySelector('b'), 'You are out. The landlord wins.');
@@ -1303,6 +1331,7 @@ const hq = {
   show() {
     if (!w.rts || !started || paused || intro.running() || me.out || w.winner) return;
     if (!S.baseOf(w, me)) { news = {text: 'You have no planet to build on. Claim one.', until: w.t + 3}; return; }
+    { const bp = S.baseOf(w, me); if (Math.hypot(...delta(me.x, me.y, bp.x, bp.y)) >= bp.r + 70) { news = {text: `Fly to ${bp.name} to build.`, until: w.t + 2.5}; return; } }
     if (S.shop(w, me).every((it) => it.done || it.why)) { news = {text: (me.bank || 0) ? 'Nothing you can buy yet. Mine more gems and bring them here.' : 'Nothing to spend yet. Mine gems, bring them here.', until: w.t + 3.5}; return; }   // no full-screen shop with empty pockets
     hq.open = true; hq.since = w.t; document.body.classList.add('hq'); hq.render(); $('base').style.display = 'flex';
     if (mouse) mouse.left = mouse.right = false; fireId = laserId = null;
@@ -1321,20 +1350,30 @@ const hq = {
   },
   buy(id) {
     w.events = [];
-    if (S.buy(w, me, id)) { sounds(); w.events = []; }
-    else { const it = S.shop(w, me).find((q) => q.id === id); if (it && !it.done) news = {text: it.why, until: w.t + 2}; }
-    hq.render();
+    const it = S.shop(w, me).find((q) => q.id === id), name = it?.name || 'That';
+    if (S.buy(w, me, id)) { sounds(); w.events = []; hq.render(); hq.mark(id, 'got'); hq.say(`${name}: bought`, true); }
+    else { hq.render(); hq.mark(id, 'shake'); hq.say(it ? (it.done ? `${name}: already built` : `${name}: ${it.why || 'not possible yet'}`) : 'Not possible', false); }
+  },
+  mark(id, cls) { const t = $('base').querySelector(`.tile[data-id="${id}"]`); if (t) { t.classList.add(cls); setTimeout(() => t.classList.remove(cls), 650); } },
+  say(text, good) {   // one line inside the card, under the title, so it is never behind it
+    let m = $('shopmsg'); if (!m) { m = document.createElement('p'); m.id = 'shopmsg'; $('base').querySelector('header').insertAdjacentElement('afterend', m); }
+    m.textContent = text; m.className = good ? 'good' : ''; clearTimeout(hq.msgT); hq.msgT = setTimeout(() => { m.textContent = ''; }, 3200);
   },
   tick() {
     document.body.classList.toggle('rts', !!w.rts);
     const b = $('build'), p = w.rts && !me.out && !w.winner && S.baseOf(w, me);
     b.classList.toggle('has', !!p);
+    if (p) {   // BUILD only at a planet you own; anywhere else the same place says HOME, with the way and the distance (a tap flies you home)
+      const d = Math.hypot(...delta(me.x, me.y, p.x, p.y)), near = d < p.r + 70;
+      b.classList.toggle('away', !near); b.dataset.near = near ? '1' : '';
+      if (!near) { b.classList.remove('can'); html(b, `HOME <i class="arr"></i> ${Math.round(d / 10)}`); b.title = `Fly to ${p.name}`; }
+    }
     if (hq.open && (!p || paused)) hq.hide();
     if (hq.open && p && w.t - (hq.since || 0) > .8 && Math.hypot(me.vx, me.vy) > 70 && Math.hypot(...delta(me.x, me.y, p.x, p.y)) > p.r + 60) hq.hide();   // fly off and the shop gets out of your way
     if (!p) return;
     const items = S.shop(w, me), ready = items.filter((it) => !it.why);
     b.classList.toggle('can', ready.some((it) => it.group !== 'ship') || (ready.length > 0 && !!p.levels.bay));
-    html(b, `BUILD <i></i> ${me.bank || 0}`);
+    if (b.dataset.near) html(b, `<small>${p.name}</small>BUILD <i></i> ${me.bank || 0}`);
   },
   // what stands on the planet: the bay, gun towers and the yard on its rim, city lights as it grows
   draw(p, x, y, R) {
@@ -1371,7 +1410,7 @@ const hq = {
 };
 game.base = hq;
 $('pauseq').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (started && !paused) pause(true); });
-$('build').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hq.show(); });
+$('build').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if ($('build').classList.contains('away')) retreat.press(); else hq.show(); });
 let shopAt = null;
 $('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); shopAt = [e.clientX, e.clientY]; });
 $('base').addEventListener('click', (e) => {
@@ -1381,8 +1420,8 @@ $('base').addEventListener('click', (e) => {
   else if (e.target.id === 'basedone' || e.target === $('base')) hq.hide();
 });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && hq.open) { e.stopImmediatePropagation(); hq.hide(); } }, true);
-// the shop stops the match while it is open, so anything that means "fly" closes it: the stick side of the screen, the dim area round the card, or a movement key
-$('base').addEventListener('pointerdown', (e) => { if (hq.open && e.pointerType === 'touch' && (e.target === $('base') || (e.clientX < innerWidth * .32 && e.clientY > innerHeight * .55))) hq.hide(); }, true);
+// the shop stops the match while it is open: it closes by BACK, Escape, the dim area round the card, or a movement key (a touch on the card never closes it)
+$('base').addEventListener('pointerdown', (e) => { if (hq.open && e.pointerType === 'touch' && e.target === $('base')) hq.hide(); }, true);
 addEventListener('keydown', (e) => { if (hq.open && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) hq.hide(); }, true);
 // the first run is taught by doing: one short line, and it waits until you have done it. SKIP ends it; MENU > Tutorial plays it again.
 const tut = {
@@ -1467,6 +1506,7 @@ const adv = {
   tick() {
     const on = !!w.rts && started && !intro.running() && !me.out && !w.winner && !paused;
     document.body.classList.toggle('adv', on);
+    if (on && !me.done8 && adv.tasks().every((t) => t.done)) me.done8 = 1;   // the eight missions are done: from now on a countdown may start (after minute 10)
     if (!on) return;
     const t = adv.tasks(); for (const x of t) if (x.done && ['rent', 'retreat', 'gun'].includes(x.k)) adv.mark(x.k);
     $('advn').textContent = `${t.filter((x) => x.done).length}/${t.length}`;
@@ -1712,6 +1752,8 @@ if (!started) $('play').focus();
 // test hooks for the grader: ?demo=shop (landed on home with 14 gems, shop open), ?demo=landed (the same without the shop), ?demo=end (a won match's end screen)
 { const demo = q.get('demo'); if (demo) setTimeout(() => { if (!started) begin(); const t0 = setInterval(() => { if (!w || !me || intro.running()) return; clearInterval(t0);
   if (demo === 'shop' || demo === 'landed') { const hb = S.baseOf(w, me); if (hb) { me.x = hb.x; me.y = hb.y; me.vx = me.vy = 0; me.bank = 14; me.safe = 1e9; me.delivered = 1; if (demo === 'shop') setTimeout(() => hq.show(), 400); } }
+  else if (demo === 'gems') { me.x += 60; me.safe = 1e9; me.delivered = 1; for (let i = 0; i < 8; i++) w.gems.push({x: me.x + 40 + i * 7, y: me.y + (i % 2 ? 14 : -14), vx: 0, vy: 0, life: 30}); setTimeout(() => { const hb = S.baseOf(w, me); if (hb) { me.x = hb.x; me.y = hb.y; me.vx = me.vy = 0; } }, 5000); }
+  else if (demo === 'hold') { const rv = w.ships.find((s) => s.id !== me.id); if (rv) { me.done8 = 1; me.safe = 1e9; w.t = Math.max(w.t, 601); rv.founded = true; let n = 0; for (const p of w.worlds) if (!p.home && p.owner !== me.id && n < 4) { p.owner = rv.id; p.pop = 1; n++; } } }
   else if (demo === 'end') setTimeout(() => { w.t = Math.max(w.t, 247); me.kills = 3; w.winner = me.id; w.why = 'most'; }, 600); }, 300); }, 300); }
 
 const again = () => { sessionStorage.emberGo = '1'; location.reload(); };

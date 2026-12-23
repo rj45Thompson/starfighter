@@ -3,7 +3,7 @@ import sys, pathlib; sys.path.insert(0, str(pathlib.Path(__file__).parent)); fro
 # every recorded clip the page starts (not the music loop), by its length in samples, which is different for every clip
 SPY = """(()=>{window.heard=[]; const s=AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start=function(...a){ if(!this.loop&&this.buffer) heard.push(this.buffer.length); return s.apply(this,a)}})()"""
 # me alone and quiet; a second captain 't' far off; then one thing happens
-SCENE = """(kind)=>{const {me,w,S}=game; w.rocks=[]; w.gems=[]; w.refill=1e9; w.winner=null; w.lead=null; w.alone=null; w.ships.length=1; const t=S.addShip(w,'t'); t.name='Tester';
+SCENE = """(kind)=>{const {me,w,S}=game; w.t=Math.max(w.t,601); me.done8=1; w.rocks=[]; w.gems=[]; w.refill=1e9; w.winner=null; w.lead=null; w.alone=null; w.ships.length=1; const t=S.addShip(w,'t'); t.name='Tester';
  for(const p of w.worlds){p.owner=null; p.claim={}; p.levels={}; p.stock=0}
  const on=(s,p)=>{s.x=p.x;s.y=p.y;s.vx=s.vy=0}, [a,b]=w.worlds; me.bar=0; me.safe=1e9; t.safe=1e9; t.x=S.wrap(a.x+1100,S.W); t.y=a.y; me.x=S.wrap(a.x+600,S.W); me.y=a.y;
  if(kind==='pay'){on(me,a); me.bar=6}
