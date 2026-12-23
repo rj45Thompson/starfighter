@@ -72,3 +72,6 @@ repo (`../assets/gen/`, made by `../assets/gen_art.py`), at 768 px.
 
 ## Dark restyle (12-22)
 The five hulls, the guard drone and the station are Tripo models (dark painterly, original designs). `tools/render-sprites.mjs` + `tools/shrink-sprites.py` re-render the top-down sprites (nose up) from `3d/*.glb`. Title and menu backdrops (`art/plates/`), the tiling sky (`art/backdrop.webp`) and the 3D sky billboards (`3d/sky-*.webp`) were painted locally with SDXL base 1.0 + SDXL-Lightning (see `art/SOURCES.txt`). Fonts: Cinzel and Chakra Petch (OFL, `fonts/`). Rocks, gem and planets are still the CC0 models above until new ones arrive.
+
+## 3D view, 12-23 (look floor)
+In the 3D camera nothing is a Tripo picture any more except the guard drone and the rocks: the five hulls are built from cubes (`ship3d.js`, on `voxel.js`, copied from the kit session's `kit/voxel.js`, commit 4d6a4577), the planets are built in code (`planet3d.js`: smooth ball, soft colours, craters, clouds or lava rivers, trees, huts, crystals, rocks, mushrooms), the sky is the repo's nebula pictures turned to blue-violet plus soft colour clouds, and each rock carries glowing gems (view3d.js). Nothing here is a downloaded asset.

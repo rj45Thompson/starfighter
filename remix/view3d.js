@@ -4,10 +4,14 @@
 import * as T from './3d/lib/three.module.min.js';
 import {GLTFLoader} from './3d/lib/GLTFLoader.js';
 import {MeshoptDecoder} from './3d/lib/meshopt_decoder.module.js';
+import {make as makePlanets} from './planet3d.js';
+import {shipModel} from './ship3d.js';
+const VOX = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion']);   // block-built toy hulls (ship3d.js)
 
 const SIZE = {cinder: 20, kite: 24, maul: 28, heron: 32, bastion: 38, drone: 11, guard: 25}; // half the hull's longest side, in arena units (the models are 2 long; guard.glb is 1 long, so its number is the whole side)
 const FAR = 2300;
 const UNIT = {cinder: 2, kite: 2, maul: 2, heron: 2, bastion: 2, guard: 1};   // models made by Tripo (+Z front); the older ones (rocks, the gunner's cannon) are left as they were
+const PAINT = {cinder: 0xf0a060, kite: 0x7cc4f0, maul: 0xe0604e, heron: 0x86d890, bastion: 0xe0c868};   // toy paint per hull
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => k * k * (3 - 2 * k);
 const turnTo = (from, to) => ((to - from + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 const file = (p) => new URL('./3d/' + p, import.meta.url).href;
@@ -18,36 +22,56 @@ export async function make(S, art, before) {
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:none;background:#04050c;pointer-events:none';
   const R = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); // throws where there is no WebGL: the caller says so
   before.parentNode.insertBefore(canvas, before); before.style.position = 'relative'; // both layers paint in page order: the models, then what is written over them
-  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.25;
+  R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.4;
   const phone = matchMedia('(pointer: coarse)').matches;
   let ratio = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
   const scene = new T.Scene(), sky = new T.Group(), cam = new T.PerspectiveCamera(52, 1, 2, 6000);
   scene.add(sky);
-  scene.add(new T.HemisphereLight(0xbfd2ff, 0x2a1c30, 1.6));
-  const key = new T.DirectionalLight(0xfff0dc, 3.4); key.position.set(-500, 700, -300); scene.add(key);
-  const rim = new T.DirectionalLight(0x6fa8ff, 2.2); rim.position.set(600, 180, 500); scene.add(rim);
+  scene.background = new T.Color(0x0e1240);
+  scene.add(new T.HemisphereLight(0xa8c0ff, 0x6a4a8a, 2.1));
+  const key = new T.DirectionalLight(0xffd2a0, 4.6); key.position.set(-500, 700, -300); scene.add(key);
+  const rim = new T.DirectionalLight(0x8f78ff, 2.8); rim.position.set(600, 180, 500); scene.add(rim);
 
   // the sky: the repo's own nebula and galaxy pictures, far off, and the arena's stars
   const tex = new T.TextureLoader();
-  const hang = (name, yaw, lift, size, strength) => {
-    const t = tex.load(file(`sky-${name}.webp`)); t.colorSpace = T.SRGBColorSpace;
-    const s = new T.Sprite(new T.SpriteMaterial({map: t, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, opacity: strength, toneMapped: false}));
+  const shifted = (name, deg, bright) => {   // the repo's own nebula pictures, turned from orange to blue-violet
+    const c = document.createElement('canvas'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; c.width = c.height = 4;
+    const im = new Image(); im.onload = () => { c.width = c.height = 1024; const g = c.getContext('2d'); g.filter = `hue-rotate(${deg}deg) saturate(1.6) brightness(${bright})`; g.drawImage(im, 0, 0, 1024, 1024); t.needsUpdate = true; }; im.src = file(`sky-${name}.webp`); return t;
+  };
+  const hang = (name, yaw, lift, size, strength, deg = 215, bright = 1.7) => {
+    const s = new T.Sprite(new T.SpriteMaterial({map: shifted(name, deg, bright), blending: T.AdditiveBlending, depthWrite: false, depthTest: false, opacity: strength, toneMapped: false}));
     s.position.set(Math.cos(yaw) * 3600, lift, Math.sin(yaw) * 3600); s.scale.set(size, size, 1); s.renderOrder = -10; sky.add(s);
   };
-  hang('nebula_a', 0.3, 420, 4300, .85); hang('galaxy_a', 1.55, 700, 2500, .8); hang('nebula_b', 2.65, 200, 4700, .9);
-  hang('galaxy_b', 3.75, 820, 2700, .75); hang('nebula_a', 4.55, -500, 3600, .5); hang('nebula_b', 5.5, 600, 3900, .65);
+  hang('nebula_a', 0.3, 420, 4300, .95); hang('galaxy_a', 1.55, 700, 2500, .85, 190); hang('nebula_b', 2.65, 200, 4700, 1, 250);
+  hang('galaxy_b', 3.75, 820, 2700, .8, 200); hang('nebula_a', 4.55, -500, 3600, .7, 260); hang('nebula_b', 5.5, 600, 3900, .85, 205);
+  {   // soft clouds of colour at different heights, for depth
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(.5, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+    const soft = new T.CanvasTexture(c); let sd = 5; const rr = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    for (const [col, n] of [[0x5a6cff, 7], [0x9a5cff, 7], [0x2fb8e8, 5], [0xe05ad8, 4]]) for (let i = 0; i < n; i++) {
+      const sp = new T.Sprite(new T.SpriteMaterial({map: soft, color: col, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, opacity: .28 + rr() * .22, toneMapped: false})), a = rr() * 6.283, sz = 1500 + rr() * 2600;
+      sp.position.set(Math.cos(a) * 3500, (rr() - .5) * 2600, Math.sin(a) * 3500); sp.scale.set(sz, sz * (.5 + rr() * .5), 1); sp.renderOrder = -11; sky.add(sp);
+    }
+  }
+  const dot = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(.45, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); })();
   {
     const n = 1400, at = new Float32Array(n * 3); let seed = 9; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     for (let i = 0; i < n; i++) { const a = rnd() * 6.283, y = rnd() * 2 - 1, q = Math.sqrt(1 - y * y); at.set([Math.cos(a) * q * 4000, y * 4000, Math.sin(a) * q * 4000], i * 3); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(at, 3));
-    sky.add(new T.Points(g, new T.PointsMaterial({color: 0xcfe0ff, size: 2, sizeAttenuation: false, transparent: true, opacity: .8, depthWrite: false, toneMapped: false})));
+    sky.add(new T.Points(g, new T.PointsMaterial({color: 0xcfe0ff, size: 3, sizeAttenuation: false, map: dot, alphaTest: .02, transparent: true, opacity: .8, depthWrite: false, toneMapped: false})));
+    for (const [col, sz, cnt] of [[0xffd9a0, 6, 160], [0x9fd8ff, 7, 120], [0xffffff, 10, 40]]) { // bigger warm, cool and bright stars
+      const at2 = new Float32Array(cnt * 3); for (let i = 0; i < cnt; i++) { const a = rnd() * 6.283, y = rnd() * 2 - 1, q = Math.sqrt(1 - y * y); at2.set([Math.cos(a) * q * 3900, y * 3900, Math.sin(a) * q * 3900], i * 3); }
+      const g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.BufferAttribute(at2, 3));
+      sky.add(new T.Points(g2, new T.PointsMaterial({color: col, size: sz, sizeAttenuation: false, map: dot, alphaTest: .02, transparent: true, opacity: .95, depthWrite: false, toneMapped: false})));
+    }
   }
 
   // models, fetched when first wanted
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = {}, pending = {};
   function want(name) {
+    if (VOX.has(name)) return pending[name] ||= Promise.resolve().then(() => (models[name] = shipModel(T, name)));
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
-      g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .55); if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
+      g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .3); if (name.startsWith('rock')) { m.color.setRGB(1.6, 1.38, 1.1); m.emissive = new T.Color(0x241a38); } if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
       if (UNIT[name]) {   // the Tripo hulls arrive at any size, +Z front: bring the length to the number the game expects (ships 2 long, the guard 1) and centre them
         const box = new T.Box3().setFromObject(g.scene), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3()), k = UNIT[name] / size.z, wrap = new T.Group();
         g.scene.position.sub(mid); g.scene.scale.multiplyScalar(k); g.scene.position.multiplyScalar(k); wrap.add(g.scene); models[name] = wrap; return wrap;
@@ -57,10 +81,10 @@ export async function make(S, art, before) {
   }
   // a pool of copies per model: online the game's objects are new on every message, so nothing is kept by object
   const pools = {}, used = {}, looks = new Map();
-  function tinted(mat, colour, strength) {
-    const k = mat.uuid + colour + strength; let m = looks.get(k);
+  function tinted(mat, colour, strength, name) {
+    const k = mat.uuid + colour + strength + name; let m = looks.get(k);
     if (!m) {
-      m = mat.clone();
+      m = mat.clone();    // hulls take a share of their captain's colour: chunky toy paint, not grey metal
       const c = new T.Color().setStyle(colour);
       m.onBeforeCompile = (sh) => { // the captain's colour on the edges of the hull, as the sprites carry it in their rim
         sh.uniforms.uRim = {value: c.multiplyScalar(strength)};
@@ -71,25 +95,40 @@ export async function make(S, art, before) {
     }
     return m;
   }
+  // gems growing out of the rocks, glowing in strong colours: this is what to shoot
+  const GEM = [0x3fe6ff, 0xff5adc, 0x7dff6a], gemGeo = {}, gemMat = GEM.map((c) => new T.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: 1.9, roughness: .25, flatShading: true, toneMapped: false}));
+  function gems(name, r) {
+    if (gemGeo[name]) return gemGeo[name];
+    const pos = [], nor = [], q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), m4 = new T.Matrix4(), nm = new T.Matrix3(); let sd = name.length * 17 + 3; const rr = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 6; i++) {
+      const d = new T.Vector3(rr() - .5, rr() - .1, rr() - .5).normalize(), big = i === 0 ? 1.4 : 1, geo = new T.OctahedronGeometry(.5, 0);
+      q.setFromUnitVectors(up, d); m4.compose(d.clone().multiplyScalar(r * .66), q, new T.Vector3(r * .84 * big, r * 1.12 * big, r * .84 * big)); geo.applyMatrix4(m4);
+      pos.push(...geo.attributes.position.array); nor.push(...geo.attributes.normal.array);
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); return gemGeo[name] = g;
+  }
   function take(name, colour, strength = 1.3) {
     const src = models[name]; if (!src) { want(name).catch(() => {}); return null; }
     const id = name + (colour || ''), pool = pools[id] ||= [], n = used[id] = (used[id] || 0) + 1;
     let o = pool[n - 1];
     if (!o) {
       o = new T.Group(); const inner = src.clone(true); o.add(inner); o.userData.inner = inner;
-      if (colour) inner.traverse((x) => { if (x.isMesh) x.material = tinted(x.material, colour, strength); });
+      if (colour) inner.traverse((x) => { if (x.isMesh && !x.userData.keep) x.material = tinted(x.material, colour, strength, name); });
+      if (UNIT[name] && name !== 'guard' && !VOX.has(name)) { const ol = []; inner.traverse((x) => { if (x.isMesh) ol.push(x); }); for (const x of ol) { const h = new T.Mesh(x.geometry, outline()); h.renderOrder = -1; x.add(h); } }   // a dark outline round every hull: the toy look
+      if (name.startsWith('rock')) { const bb = new T.Box3().setFromObject(src), r = Math.max(...bb.getSize(new T.Vector3()).toArray()) / 2, ti = Math.max(0, ['#7aa8e0', '#6f95c8', '#c8946a'].indexOf(colour)); o.add(new T.Mesh(gems(name, r), gemMat[ti])); }
       o.rotation.order = 'YXZ'; scene.add(o); pool.push(o);
     }
     o.visible = true; return o;
   }
-  const planets = [], planetTex = {};
+  let ink = null;
+  function outline() {
+    return ink ||= (() => { const m = new T.MeshBasicMaterial({color: 0x07060c, side: T.BackSide}); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.02;'); }; m.customProgramCacheKey = () => 'ink'; return m; })();
+  }
+  const planets = [], PL = makePlanets(T);
   function planet(n, p) {
-    let s = planets[n];
-    if (!s) { s = planets[n] = new T.Sprite(new T.SpriteMaterial({depthWrite: false, alphaTest: .02})); scene.add(s); }
-    const k = art.worldKind(p);
-    if (!planetTex[k]) { planetTex[k] = tex.load(art.url('world' + k)); planetTex[k].colorSpace = T.SRGBColorSpace; }
-    if (s.material.map !== planetTex[k]) { s.material.map = planetTex[k]; s.material.needsUpdate = true; }
-    s.visible = true; return s;
+    const g = PL.get(p, art.worldKind(p));
+    if (!g.parent) scene.add(g);
+    g.visible = true; planets[n] = g; return g;
   }
 
   // how a model stands around its middle, in its own units: the highest point within r of the upright axis, the lowest point, and how far out it reaches
@@ -126,9 +165,9 @@ export async function make(S, art, before) {
   const v = new T.Vector3(), eye = new T.Vector3(), look = new T.Vector3();
 
   function chasePose(me, out) {
-    const s = SIZE[me.cls] || 20, tall = H0 > W0 ? 1 : 0, back = (s * 2.5 + 38) * (1 + .16 * speedK) * (tall ? 1.35 : 1), up = (s * .95 + 17) * (tall ? 1.5 : 1), ahead = s * 3 + 70;
+    const s = SIZE[me.cls] || 20, tall = H0 > W0 ? 1 : 0, back = (s * 2.9 + 38) * (tall ? 1 : .9) * (1 + .1 * speedK), up = back * .47, ahead = s * 3 + 60;
     out.eye.set(-Math.cos(yaw) * back, up, -Math.sin(yaw) * back);
-    out.look.set(Math.cos(yaw) * ahead, -s * .75, Math.sin(yaw) * ahead);   // aim a little below the ship: it rides higher on the screen, clear of the bars
+    out.look.set(Math.cos(yaw) * ahead, up - (tall ? .24 : .235) * (ahead + back), Math.sin(yaw) * ahead);   // the ship rides in the lower third, a fifth to a quarter of the height
     out.fov = tall ? 68 : 50; return out;
   }
   const P0 = {eye: new T.Vector3(), look: new T.Vector3(), fov: 50};
@@ -156,7 +195,7 @@ export async function make(S, art, before) {
     for (const s of w.ships) {
       if (s.hp <= 0 || s.out) continue;
       const [dx, dy] = S.delta(O.x, O.y, s.x, s.y); if (Math.hypot(dx, dy) > FAR) continue;
-      const cls = SIZE[s.cls] ? s.cls : 'cinder', m = take(cls, o.colour(s.id), s === me ? .35 : 1.3);
+      const cls = SIZE[s.cls] ? s.cls : 'cinder', m = take(cls, o.colour(s.id), s === me ? .9 : 1.3);
       if (!m) { loose.push(s); continue; }
       if (s !== me && inFace(dx, dy, SIZE[cls])) m.visible = false;
       let r = roll.get(s.id); if (!r) roll.set(s.id, r = {a: s.a, v: 0});
@@ -166,6 +205,8 @@ export async function make(S, art, before) {
       m.position.set(dx, held ? 0 : Math.sin(w.t * 1.7 + dx * .01) * 1.2, dy);
       m.rotation.set(held ? 0 : r.v, -s.a, 0);
       m.scale.setScalar(SIZE[cls]);
+      { const hd = m.userData.inner.getObjectByName('head'); if (hd) { const k = Math.max(0, Math.sin(w.t * .9 + dx * .01) * 2 - 1); hd.rotation.y = Math.PI * smooth(Math.min(1, k)); } }   // now and then the miner looks back at you
+      { const fl = m.userData.inner.getObjectByName('flames'); if (fl) fl.scale.set(1, 1, .45 + speedK * 1.1 + .12 * Math.sin(w.t * 38 + dx)); }
       m.userData.inner.rotation.y = Math.PI / 2; // the hulls' noses point +Z (Tripo): turn them onto the arena's +x
     }
     for (const d of w.drones) {
@@ -194,11 +235,13 @@ export async function make(S, art, before) {
     }
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
-      const s = planet(n, p), [dx, dy] = S.delta(O.x, O.y, p.x, p.y);
-      s.position.set(dx, -p.r * .55, dy); s.scale.set(p.r * 2.25, p.r * 2.25, 1);
+      const s = planet(n, p), [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = art.worldKind(p);
+      s.position.set(dx, -p.r * .55, dy); s.scale.setScalar(p.r * 1.02);
+      s.rotation.y = w.t * .05 + n; s.rotation.x = .25; if (s.userData.clouds) s.userData.clouds.rotation.y = w.t * .02;
+      PL.rim(s, p.owner ? new T.Color(o.colour(p.owner)).lerp(new T.Color(PL.base(s, k)), .35) : PL.base(s, k));
       s.visible = Math.hypot(dx, dy) < FAR;
     });
-    for (let i = w.worlds.length; i < planets.length; i++) planets[i].visible = false;
+    for (const id in planets) if (planets[id] && !w.worlds[id]) planets[id].visible = false;
     if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
     R.render(scene, cam);
     return loose;

@@ -106,6 +106,11 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
  .how{gap:6px}.how>section{padding:4px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
+body.cam3.touch.calm #build:not(.can):not(.tutpoint){display:none!important}   /* BUILD only when there is enough to buy */
+body.cam3.touch.calm:not(.hq) #barrow{position:fixed;top:6px;left:8px;width:min(300px,calc(100vw - 190px));z-index:3}
+body.cam3.touch.calm:not(.hq) #barrow #ship{display:none}
+@media (max-width:500px){body.cam3.touch.calm:not(.hq) #barrow{top:44px;width:calc(100vw - 190px)}}
+body.cam3.touch.calm:not(.tray):not(.hq):not(.tut) #vitals{display:none}body.cam3.touch.calm:not(.tray):not(.hq) #colonies{display:none}
 @media (max-width:500px){#laser{right:144px;bottom:44px}#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:146px}#colonies{top:196px}#colonies:has(button:nth-child(4)){grid-template-columns:1fr 1fr;width:min(344px,calc(100vw - 16px));max-height:calc(50vh - 244px);min-height:124px;align-content:start;overflow-y:auto;touch-action:pan-y}#colonies:has(button:nth-child(4)) button{min-height:40px}#colonies:has(button:nth-child(4)) .more{display:none!important}#colonies:has(button:nth-child(4)) img{width:24px;height:24px}
  #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
@@ -341,7 +346,7 @@ w.rts = !q.has('online') && q.get('rts') !== '0'; // the planet as a base: build
 w.raids = !q.has('online') && q.get('raids') !== '0'; // rent day: repo ships come for your home world. ?raids=0 for the checks that measure something else
 let me = addShip(w, 'me');
 for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
-window.game = {get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
+window.game = {get v3() { return v3; }, get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
 const still = matchMedia('(prefers-reduced-motion: reduce)'); // someone who asked for less motion gets no roll, shake, punch, slow motion or streaks
@@ -736,7 +741,7 @@ const retreat = {
   },
   tick(dt) {
     const b = $('retreat'), live = started && !paused && !intro.running() && !me.out && !w.winner && !q.has('online');
-    document.body.classList.toggle('out', !!me.out);
+    document.body.classList.toggle('out', !!me.out); document.body.classList.toggle('cam3', cams.on());
     if (retreat.on && (me.hp <= 0 || me.out || w.winner)) retreat.end();
     if (retreat.on && live) {
       const p = retreat.to();
@@ -822,7 +827,7 @@ function draw3(t00, dpr) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
   const loose = v3.frame(w, me, {dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra, still: gun.on || null});
   const P = v3.project, inView = (p, far = 1700) => p.front && p.depth < far && p.x > -250 && p.y > -250 && p.x < vw + 250 && p.y < vh + 250;
-  if (!cams.bare) for (const p of w.worlds) world3(p, P, inView);
+  lab3.length = 0; if (!cams.bare) for (const p of w.worlds) world3(p, P, inView);
   for (const o of w.rocks) if (o.holes) { // fresh cuts glow where they were made
     const turn = art.rockLook(o, w.t).turn;
     g.save(); g.globalCompositeOperation = 'lighter';
@@ -836,7 +841,9 @@ function draw3(t00, dpr) {
   for (const q of w.gems) {
     const p = P(q.x, q.y); if (!inView(p, 1400)) continue;
     const k = Math.min(p.k, 7);
-    g.save(); g.translate(p.x, p.y); g.scale(k, k); art.drawGem(g, q, w.t, {x: 0, y: 0}); g.restore();
+    g.save(); g.translate(p.x, p.y); g.scale(k, k);
+    { const pulse = .8 + .2 * Math.sin(w.t * 5 + q.x), f = g.createRadialGradient(0, 0, 0, 0, 0, 34 * pulse); f.addColorStop(0, 'rgba(120,255,170,.85)'); f.addColorStop(.3, 'rgba(60,230,130,.35)'); f.addColorStop(1, 'rgba(40,200,110,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = f; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }   // a gem glows: you can see it across the field
+    art.drawGem(g, q, w.t, {x: 0, y: 0}); g.restore();
   }
   for (const b of w.shots) {
     const p = P(b.x, b.y), z = P(S.wrap(b.x + b.vx * .01, W), S.wrap(b.y + b.vy * .01, H)); if (!inView(p) || !z.front) continue;
@@ -889,6 +896,7 @@ function draw3(t00, dpr) {
   fx.frame(performance.now() - t00);
   if (fx.ms > 30) v3.lighter();
 }
+const lab3 = [];   // the name boxes already written this frame: a second one on top of them is left out
 function world3(p, P, inView) {
   const c0 = P(p.x, p.y); if (!inView(c0, 1500)) return;
   const circle = (r, from, to, stroke, width) => {
@@ -911,7 +919,8 @@ function world3(p, P, inView) {
   g.font = `800 ${size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
   if (covered(top.x - hw, top.y - size * 2.2, top.x + hw, top.y + size * .3)) return;
-  g.fillText(p.name, top.x, top.y - size * 1.2);
+  { const r = {x0: top.x - hw, x1: top.x + hw, y0: top.y - size * 2.2, y1: top.y + size * .3}; if (lab3.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) return; lab3.push(r); }
+  g.fillText((hq.base() === p ? 'HOME \u00b7 ' : '') + p.name, top.x, top.y - size * 1.2);
   if (top.depth < 900) g.fillText(note, top.x, top.y);
 }
 const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
@@ -1017,7 +1026,7 @@ function arrows() {
       const lab = `HOME ${away}`; g.font = `800 ${15 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, ly = ay - Math.sin(a) * 30 * n + (Math.sin(a) > 0 ? -4 : 12 * n);
       g.fillStyle = 'rgba(13,11,15,.85)'; g.fillRect(ax - lw, ly - 12 * n, lw * 2, 17 * n); g.fillStyle = '#ffd166'; g.fillText(lab, ax, ly);
       game.edges.push({kind: 'home', x: ax * zoom, y: ay * zoom});
-    } else { g.strokeStyle = '#ffd166'; g.lineWidth = 3 * n; g.beginPath(); g.arc(x, y, hp.r + 20 + 4 * Math.sin(w.t * 5), 0, 7); g.stroke(); g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); }
+    } else { g.strokeStyle = '#ffd166'; g.lineWidth = 3 * n; g.beginPath(); g.arc(x, y, hp.r + 20 + 4 * Math.sin(w.t * 5), 0, 7); g.stroke(); if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
   }
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
@@ -1417,6 +1426,7 @@ function hud() {
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
+  document.body.classList.toggle('calm', me.hp >= v.hullMax - .5 && me.shield >= v.shieldMax - .5 && me.energy > v.energyMax * .4); // nothing wrong: the three bars and the colony cards step aside while you fly
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}${me.hp > 0 && me.energy < v.cost ? ' \u00b7 LOW' : ''}`);
   for (const id of ['fire', 'energy']) $(id).classList.toggle('dry', me.hp > 0 && me.energy < v.cost); // not enough for a volley
   const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next : [];
@@ -1655,6 +1665,6 @@ function frame(now) {
   while (acc >= DT) { step(w, {me: window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
 }
-{ const asked = q.get('cam'), ok = asked === 'a' || asked === 'b'; cams.set(ok ? asked : localStorage.emberCam === 'b' ? 'b' : 'a', ok); } // ?cam=a / ?cam=b, else the last one used
+{ const asked = q.get('cam'), ok = asked === 'a' || asked === 'b'; cams.set(ok ? asked : localStorage.emberCam === 'b' || localStorage.emberCam !== 'a' && matchMedia('(pointer: coarse)').matches && !navigator.webdriver ? 'b' : 'a', ok); } // ?cam=a / ?cam=b, else the last one used; a phone that has never chosen starts in 3D (test browsers keep the top view)
 requestAnimationFrame(frame);
 </script></body></html>
