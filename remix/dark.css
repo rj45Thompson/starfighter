@@ -10,3 +10,22 @@ body #tray{font-size:14px;color:#04201f}
 body #fire,body #laser{border-radius:0;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
 body #fire{width:108px;height:108px;font-size:22px}body #laser{width:74px;height:74px;font-size:13px}
 body .big:hover,body #fire:hover,body #laser:hover{filter:brightness(1.08)}body .big:active,body #fire:active,body #laser:active,body #fire.on,body #laser.on{filter:brightness(.92);transform:translateY(2px)}
+
+/* the shop, the small buttons, the stick: the same block family */
+body #base .box{border:12px solid transparent;border-image:url(ui/block-dark.svg) 10 fill / 12px;background:none}
+body #base header{background:#0b1230}
+body #base .tile,body #base .tile.no,body #base .tile.done{border:10px solid transparent;border-image:url(ui/block-dark.svg) 10 fill / 10px;background:none;color:#e8f4ff;font-family:'Chakra Petch',system-ui,sans-serif}
+body #base .tile.no{filter:brightness(.72)}body #base .tile.done{border-image-source:url(ui/block-teal.svg);color:#04201f}
+body #base .tile.first{border-image-source:url(ui/block-orange.svg);color:#2a1000}
+body #base .tile:not(.no):not(.done):active{filter:brightness(.9);transform:translateY(2px)}
+body #base .tile b,body #base header b{font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;letter-spacing:.04em}
+body #base header button,body #pause,body #mute,body #view,body #gun,body #retreat,body #fsBack,body #pauseq{border:12px solid transparent;border-image:url(ui/block-teal.svg) 10 fill / 12px;border-radius:0;background:#25b3b8;box-shadow:none;clip-path:none;color:#04201f;font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+body #pauseq{width:44px;height:44px;border-width:10px;border-image-width:10px;padding:0}body #pauseq i{background:#04201f!important;top:9px!important;height:12px!important;width:4px!important}body #pauseq i:first-child{left:8px!important}body #pauseq i:last-child{right:8px!important}
+body #stick{box-sizing:border-box;border-radius:0;border:12px solid transparent;border-image:url(ui/block-dark.svg) 10 fill / 12px;background:none;box-shadow:none}
+body #knob{box-sizing:border-box;border-radius:0;background:#f08a2a;border:3px solid #3a1604;box-shadow:inset 0 4px 0 #ffc27a,inset 0 -5px 0 #b04a10}
+body #end .row button:first-child{border-image-source:url(ui/block-orange.svg);color:#2a1000}
+
+/* the block ship as a picture on the title screen until the live 3D scene stands */
+#startship{position:absolute;left:50%;bottom:4%;width:min(56vw,300px);height:min(44vw,238px);transform:translateX(-50%);background:url(art/ship-block.webp) center/contain no-repeat;pointer-events:none;z-index:0}
+body.cam3 #startship{display:none}
+@media (max-height:420px){#startship{display:none}}

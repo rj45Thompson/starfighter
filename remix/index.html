@@ -123,8 +123,9 @@ body.cam3.touch #note{position:fixed;left:8px;top:54px;right:auto;bottom:auto;te
 body.cam3 #start{background:linear-gradient(180deg,rgba(4,6,24,.6),rgba(4,6,24,.1) 38%,rgba(4,6,24,.72))!important}body.cam3 #start::before{display:none}
 body:has(#menu[style*="flex"],#end[style*="flex"]) :is(#hud,#stick,#knob,#fire,#laser,#build,#pauseq,#tray,#traypanel,#view,#gun,#mute,#pause,#colonies,#note,#adv,#clock,#alert,#retreat){visibility:hidden!important}
 body.cam3:has(#menu[style*="flex"],#end[style*="flex"]) #c{opacity:0!important}
+body.hq #adv{top:6px!important;bottom:auto!important;left:52px!important;right:8px!important;width:auto!important;margin:0!important}
 body.cam3 #end #holds{display:none}body.cam3 #end .box{background:rgba(6,10,30,.72)!important;border:3px solid #3cc8cc!important;border-image:none!important;border-radius:0}
-body.cam3 #menu{background:rgba(5,7,24,.34)!important;backdrop-filter:blur(1.5px)}body.cam3 #end{background:rgba(5,7,24,.12)!important}
+body.cam3 #menu{background:rgba(5,7,24,.16)!important}body.cam3 #end{background:transparent!important}
 body.cam3 .row{flex-wrap:wrap;justify-content:center;gap:10px}body.cam3 .row .big{min-width:130px!important;flex:1 1 130px;font-size:14px;padding:2px 10px}
 body:has(#start:not([style*="none"])) :is(#hud,#stick,#knob,#fire,#laser,#colonies,#tray,#traypanel,#note,#adv,#clock,#alert,#view,#gun,#pauseq,#mute,#pause,#build,#retreat,#tut){visibility:hidden!important}
 body:has(#start:not([style*="none"])) #c{opacity:0!important}
@@ -143,13 +144,13 @@ body.cam3 #menu .how>section{background:rgba(6,10,30,.82);border:2px solid #3cc8
 body.cam3 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #0a4a50}
 
 @media (max-width:500px){body.touch #pauseq{left:8px}body.cam3.touch.calm:not(.hq) #barrow,body.cam3.touch:not(.hq) #barrow{top:50px}}
-body.cam3.touch:not(.hq):not(.calm) #vitals,body.cam3.touch.tray #vitals{position:fixed;top:34px;left:8px;width:min(300px,calc(100vw - 190px));display:flex;gap:3px;margin:0;z-index:3}
+body.cam3.touch:not(.hq) #vitals{position:fixed;top:34px;left:8px;width:min(300px,calc(100vw - 190px));display:flex;gap:3px;margin:0;z-index:3}
 body.cam3.touch:not(.hq) #vitals .meter{height:12px;position:relative}body.cam3.touch:not(.hq) #vitals .meter b{font-size:0;line-height:12px;color:transparent}
 body.cam3.touch:not(.hq) #vitals .meter::before{content:'';position:absolute;left:3px;top:1px;width:10px;height:10px;z-index:2;background:#fff;filter:drop-shadow(0 0 1px #000)}
 body.cam3.touch #hull::before{clip-path:polygon(50% 0,100% 20%,100% 60%,50% 100%,0 60%,0 20%);background:#ffd0b8!important}
 body.cam3.touch #shield::before{clip-path:circle(50%);background:#bff8ff!important}
 body.cam3.touch #energy::before{clip-path:polygon(60% 0,15% 55%,48% 55%,36% 100%,90% 40%,55% 40%);background:#fff0a8!important}
-@media (max-width:500px){body.cam3.touch:not(.hq):not(.calm) #vitals,body.cam3.touch.tray #vitals{top:78px;left:8px;width:calc(100vw - 190px)}}
+@media (max-width:500px){body.cam3.touch:not(.hq) #vitals{top:78px;left:8px;width:calc(100vw - 190px)}}
 body.cam3.touch.calm:not(.tray):not(.hq):not(.tut) #vitals{display:none}body.cam3.touch:not(.tray):not(.hq) #colonies{display:none}
 @media (max-width:500px){#laser{right:144px;bottom:44px}#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:146px}#colonies{top:196px}#colonies:has(button:nth-child(4)){grid-template-columns:1fr 1fr;width:min(344px,calc(100vw - 16px));max-height:calc(50vh - 244px);min-height:124px;align-content:start;overflow-y:auto;touch-action:pan-y}#colonies:has(button:nth-child(4)) button{min-height:40px}#colonies:has(button:nth-child(4)) .more{display:none!important}#colonies:has(button:nth-child(4)) img{width:24px;height:24px}
  #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
@@ -373,7 +374,7 @@ body.hq #adv{z-index:9}
 <div id="cine"><i></i><i></i><b></b></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button><button id="teach" class="big quiet">Tutorial</button></div><div id="sure"><p>Your ship, your worlds and your upgrades all go.</p><button id="no" class="big">Keep playing</button><button id="yes" class="big quiet">Yes, restart</button></div></div></div>
 <div id="end"><div class="sky"></div><div class="box"><b class="title"></b><div id="holds"></div><span></span><em id="next"></em><div class="row"><button class="big">Play again</button><button id="home" class="big quiet">Main menu</button></div></div></div>
-<div id="start"><div class="sky"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><div id="more"><button id="howbtn" class="big quiet">How to play</button><button id="credbtn" class="big quiet">Credits</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="CREDITS" target="_blank" rel="noopener">credits</a></p></div>
+<div id="start"><div class="sky"></div><div id="startship"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><div id="more"><button id="howbtn" class="big quiet">How to play</button><button id="credbtn" class="big quiet">Credits</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
@@ -586,8 +587,8 @@ addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.repeat && start
 // the opening: close on your ship, round it, and out to whichever camera is on. A tap or a key ends it.
 // the end screen sits over the 3D scene too: the camera circles your home planet while gems rain
 function endPose(P0, yaw, size) {
-  const hb = (hq.base && hq.base()) || w.worlds[0], [dx, dy] = delta(me.x, me.y, hb.x, hb.y), a = w.t * .12, R = hb.r * 3.1 + 60;
-  return {eye: {x: dx + Math.cos(a) * R, y: hb.r * .8, z: dy + Math.sin(a) * R}, look: {x: dx, y: -hb.r * .45, z: dy}, fov: 55};
+  const hb = (hq.base && hq.base()) || w.worlds[0], [dx, dy] = delta(me.x, me.y, hb.x, hb.y), a = w.t * .12, R = hb.r * 2.3 + 50;
+  return {eye: {x: dx + Math.cos(a) * R, y: hb.r * .35, z: dy + Math.sin(a) * R}, look: {x: dx, y: -hb.r * .45, z: dy}, fov: 55};
 }
 const confetti = () => { if (!v3 || cams.pose !== endPose || Math.random() > .5) return; const hb = (hq.base && hq.base()) || w.worlds[0]; for (let i = 0; i < 2; i++) v3.burst(hb.x + (Math.random() - .5) * hb.r * 6, hb.y + (Math.random() - .5) * hb.r * 6, hb.r * (1.2 + Math.random()), [0x3fe6ff, 0xff5adc, 0x7dff6a, 0xffd166, 0xffffff], 1, 14, 1.7, 3.4); };
 // the start screen sits over the live 3D scene: the ship in front of the home planet

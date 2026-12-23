@@ -24,5 +24,6 @@ ok(voices.every((v) => v.gain.calls[0][1] <= .001 && v.gain.calls.some((c) => c[
 // the loudest chord that can really happen at once: wreck + break + pop + hurt + a shot + a gem + the music bed, summed, must sit under the master level
 const sum = ['wreck', 'break', 'pop', 'hurt', 'shot', 'gem'].reduce((s, k) => s + SOUNDS[k].gain, 0) + MUSIC.gain;
 const m = nodes.find((n) => n.kind === 'gain' && n.out.includes(feeders[0]));
-ok(m && m.gain.calls[0][1] * sum <= 0.8, `six loud sounds and the music at once: ${sum.toFixed(2)} x master ${m && m.gain.calls[0][1]} stays under 0.8`);
+// the master was raised 10 dB (measured 11 dB too quiet beside the other games); the compressor on the master (threshold -3 dB, ratio 12) keeps the worst case from clipping
+ok(m && m.gain.calls[0][1] * sum <= 2.6, `six loud sounds and the music at once: ${sum.toFixed(2)} x master ${m && m.gain.calls[0][1]} stays under 2.6 (the limiter does the rest)`);
 process.exit(bad ? 1 : 0);

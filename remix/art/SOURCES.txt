@@ -2,3 +2,5 @@ backdrop.webp: generated locally with Stable Diffusion XL base 1.0 (stabilityai/
 backdrop.webp was then cross-faded edge to edge (128 px) so it repeats without a seam; a replacement has to tile too (checks/hunt-1217.py).
 
 plates/title.webp, plates/nebula-*.webp, plates/backdrop.webp (12-22): generated locally with Stable Diffusion XL base 1.0 + ByteDance SDXL-Lightning 4-step LoRA, seeds 4242 and 7 (backdrop with circular padding, so it tiles), prompts in tripo-out/ASTRO_MINER_TRIPO_LIST.md PL-01..03. art/backdrop.webp is plates/backdrop.webp darkened to 20%. 3d/sky-*.webp are the nebula plates cropped square, darkened and faded to black at the edges.
+
+art/ship-block.webp: the block ship (ship3d.js) rendered by tools/shippic.mjs; nothing downloaded.

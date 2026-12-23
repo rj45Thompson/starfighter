@@ -54,7 +54,7 @@ export function player(base = 'sound/') {
       if (!ac) {
         try { ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); } catch (e) { ac = null; return; } // no audio at all: the game plays on in silence
         const master = ac.createGain(), lim = ac.createDynamicsCompressor();
-        master.gain.setValueAtTime(.6, 0); lim.threshold.setValueAtTime(-10, 0); lim.ratio.setValueAtTime(12, 0); master.connect(lim); lim.connect(ac.destination); bus = master; // one master level and a limiter: many sounds at once do not clip
+        master.gain.setValueAtTime(1.9, 0); lim.threshold.setValueAtTime(-3, 0); lim.ratio.setValueAtTime(12, 0); master.connect(lim); lim.connect(ac.destination); bus = master; // one master level and a limiter: many sounds at once do not clip
         const names = new Set([MUSIC.file, HUM.file]); for (const s of Object.values(SOUNDS)) for (const f of s.files) names.add(f);
         names.forEach(load);
         if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { try { (document.hidden ? ac.suspend() : ac.resume())?.catch?.(() => {}); } catch (e) {} });
@@ -63,6 +63,7 @@ export function player(base = 'sound/') {
     },
     play(k, near = 1) { try { out.go(k, near); } catch (e) {} },
     go(k, near) {
+      try { const o = (globalThis.__snd ||= {}); o[k] = (o[k] || 0) + 1; } catch (e) {}   // debug: how often each cue was asked for
       if (!ac || muted || near <= 0) return;
       let climb = 1, key = k; // gems picked up one after another climb the scale, and the take grows from small to big
       if (k === 'gem') {
