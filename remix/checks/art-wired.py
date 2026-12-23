@@ -48,5 +48,5 @@ for tag, pg in pages(['desk']):
     pg.route('**/art/**', lambda route: route.abort()); pg.reload(); pg.wait_for_timeout(500); play(pg)
     pg.keyboard.press('p'); pg.evaluate(SPY); size, calls = frame(pg, 200, 200, 200)
     ok(any(c['n'] == 'fill' and c['style'] == '#4a3d33' for c in calls), 'no pictures: rocks are still drawn as shapes')
-    ok(sum(c['n'] == 'fill' and c['style'] == '#2bb6d6' for c in calls) >= 1, 'no pictures: ships are still drawn as shapes')
+    ok(sum(c['n'] == 'fill' and c['style'] == '#efe6cf' for c in calls) >= 1, 'no pictures: ships are still drawn as shapes')
 done()

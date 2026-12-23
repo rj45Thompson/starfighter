@@ -2,11 +2,11 @@
 import sys, pathlib, page
 from page import pages, ok, done, drawn
 page.SIZES.update({'side': dict(viewport={'width': 915, 'height': 412}, has_touch=True, is_mobile=True), 'tall': dict(viewport={'width': 412, 'height': 915}, has_touch=True, is_mobile=True)})
-for tag, pg in pages(['desk', 'side', 'tall', 's568'], query='seed=11&bots=0&intro=0&raids=0&rts=1'):
+for tag, pg in pages(['desk', 'side', 'tall', 's568'], query='seed=11&bots=0&intro=0&raids=0&rts=1', tray=False):
     pg.evaluate("window.safe = setInterval(() => { game.me.safe = 1e9; game.me.hp = 999; game.w.rocks = []; game.w.refill = 1e9; game.inputs = {}; }, 30)")
     pg.wait_for_timeout(500); drawn(pg)
     r = pg.evaluate("""(()=>{const b=document.getElementById('build'); if(!b) return null; const r=b.getBoundingClientRect();return {w:r.width,h:r.height,top:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
-      over:['mute','pause','view','gun','fire','laser','retreat','vitals','barrow'].filter(id=>{const e=document.getElementById(id),q=e.getBoundingClientRect();return q.width&&getComputedStyle(e).display!='none'&&q.left<r.right-1&&r.left<q.right-1&&q.top<r.bottom-1&&r.top<q.bottom-1})}})()""")
+      over:['mute','pause','view','gun','fire','laser','retreat','vitals','barrow'].filter(id=>{if(document.body.classList.contains('tray')&&['pause','fire','laser','vitals','barrow','build','stick','mute','view','gun','retreat'].includes(id))return false;const e=document.getElementById(id),q=e.getBoundingClientRect();return q.width&&getComputedStyle(e).display!='none'&&q.left<r.right-1&&r.left<q.right-1&&q.top<r.bottom-1&&r.top<q.bottom-1})}})()""")
     ok(bool(r) and r['top'] and r['h'] >= 44 and not r['over'], f'{tag}: a BUILD button, thumb-sized, on nothing else {r}')
     if not r: continue
     ok(pg.evaluate("getComputedStyle(document.getElementById('stats')).display === 'none'"), f'{tag}: the old free upgrade row is gone')

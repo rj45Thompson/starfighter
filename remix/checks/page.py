@@ -17,7 +17,7 @@ def drawn(pg): pg.evaluate('new Promise(r => requestAnimationFrame(() => request
 def play(pg):
     if pg.query_selector('#play') and pg.is_visible('#play'): pg.click('#play'); drawn(pg)
 _play = play
-def pages(tags, query='seed=11&bots=0&home=0&intro=0', play=True):
+def pages(tags, query='seed=11&bots=0&home=0&intro=0', play=True, tray=True):
     if 'rts=' not in query: query += '&rts=0'  # the older checks measure the game under its auto-building rules; the base has its own checks (rts=1)
     srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(H, directory=ROOT)); srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -27,6 +27,7 @@ def pages(tags, query='seed=11&bots=0&home=0&intro=0', play=True):
             pg = b.new_page(**SIZES[tag]); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.goto(f'http://127.0.0.1:{srv.server_address[1]}/index.html?{query}'); pg.wait_for_function('window.game', timeout=60000); pg.wait_for_timeout(500); drawn(pg)
             if play: _play(pg)
+            if tray: pg.evaluate("window.__trayHold = 1; if (document.body.classList.contains('touch')) document.body.classList.add('tray');")   # on a phone the checks see sound, camera, gunner and retreat in the open MORE tray
             yield tag, pg
             ok(not errs, f'{tag}: no page errors {errs[:2]}'); pg.close()
         b.close()

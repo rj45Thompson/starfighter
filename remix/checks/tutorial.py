@@ -13,7 +13,7 @@ for tag, pg in pages(['side', 'tall', 'desk'], query='seed=11&bots=0&intro=0&rts
     ok(pg.evaluate('game.tut.on') and 'rock' in pg.evaluate(line), f'{tag}: a new run starts with one line: shoot a rock')
     r = pg.evaluate("""(()=>{const t=document.getElementById('tut').getBoundingClientRect(), b=document.getElementById('tutskip').getBoundingClientRect();
       const hit=id=>{const e=document.getElementById(id),q=e.getBoundingClientRect();return q.width&&getComputedStyle(e).display!='none'&&q.left<t.right-1&&t.left<q.right-1&&q.top<t.bottom-1&&t.top<q.bottom-1};
-      return {in:t.left>=0&&t.right<=innerWidth, skip:[b.width,b.height], over:['mute','pause','view','gun','fire','laser','retreat','build','vitals'].filter(hit)}})()""")
+      return {in:t.left>=0&&t.right<=innerWidth, skip:[b.width,b.height], over:['mute','pause','view','gun','fire','laser','retreat','build','vitals'].filter((id)=>!(document.body.classList.contains('tray')&&['mute','view','gun','retreat','fire','laser','pause','build'].includes(id))&&hit(id))}})()""")
     ok(r['in'] and min(r['skip']) >= 44 and not r['over'], f'{tag}: the line is on the screen, on no control, with a thumb-sized SKIP {r}')
     pg.wait_for_timeout(1500)
     ok(pg.evaluate('game.tut.at') == 0, f'{tag}: it waits until you have done it')

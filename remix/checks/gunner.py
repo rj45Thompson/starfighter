@@ -1,10 +1,11 @@
 # RJ 12-16: "there's going to be another mode where you go to gunner mode, where you switch to gunner": a button puts you on a gun, you aim, the ship flies itself
 import sys, pathlib, math; sys.path.insert(0, str(pathlib.Path(__file__).parent)); from page import pages, ok, done, drawn
 for tag, pg in pages(['phone', 's568', 'desk']):
+    pg.evaluate("if (document.body.classList.contains('touch')) document.body.classList.add('tray')")   # the MORE tray is open for this measurement: it is a panel above the controls
     has = pg.evaluate("!!document.getElementById('gun')"); ok(has, f'{tag}: there is a GUNNER button')
     if not has: continue
     r = pg.evaluate("""(()=>{const b=document.getElementById('gun'),r=b.getBoundingClientRect();return {w:r.width,h:r.height,top:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
-      over:['mute','pause','view','fire','laser'].filter(id=>{const q=document.getElementById(id).getBoundingClientRect();return q.width&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom})}})()""")
+      over:['mute','pause','view','fire','laser'].filter(id=>{if(document.body.classList.contains('tray')&&['pause','fire','laser','vitals','barrow','build','stick'].includes(id))return false;const q=document.getElementById(id).getBoundingClientRect();return q.width&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom})}})()""")
     ok(r['top'] and r['w'] >= 42 and r['h'] >= 42 and not r['over'], f'{tag}: it is on the screen, thumb-sized, and on nothing else {r}')
     if tag == 's568': continue
     pg.click('#gun'); pg.wait_for_function('game.gun.on && game.cams.on()', timeout=90000); drawn(pg)

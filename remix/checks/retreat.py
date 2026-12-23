@@ -5,11 +5,12 @@ page.SIZES.update({'side': dict(viewport={'width': 915, 'height': 412}, has_touc
 away = "(()=>{const {me,w}=game, p=game.S.homeOf(w,me); me.x=(p.x+950)%2400; me.y=(p.y+420)%2400; me.vx=me.vy=0})()"
 far = "(()=>{const p=game.S.homeOf(game.w,game.me); return Math.hypot(...game.S.delta(game.me.x,game.me.y,p.x,p.y))})()"
 for tag, pg in pages(['desk', 'side', 'phone', 's740', 's667', 's568', 'tall', 'tall360'], query='seed=11&bots=0&intro=0&raids=0'):
+    pg.evaluate("if (document.body.classList.contains('touch')) document.body.classList.add('tray')")   # the MORE tray is open for this measurement: it is a panel above the controls
     has = pg.evaluate("!!document.getElementById('retreat')"); ok(has, f'{tag}: there is a RETREAT button')
     if not has: continue
     drawn(pg)
     r = pg.evaluate("""(()=>{const b=document.getElementById('retreat'),r=b.getBoundingClientRect();return {w:r.width,h:r.height,x:r.x,y:r.y,in:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,top:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
-      over:['mute','pause','view','gun','fire','laser','vitals','barrow','build','stick'].filter(id=>{const e=document.getElementById(id),q=e.getBoundingClientRect();return q.width&&getComputedStyle(e).display!='none'&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom})}})()""")
+      over:['mute','pause','view','gun','fire','laser','vitals','barrow','build','stick'].filter(id=>{if(document.body.classList.contains('tray')&&['pause','fire','laser','vitals','barrow','build','stick'].includes(id))return false;const e=document.getElementById(id),q=e.getBoundingClientRect();return q.width&&getComputedStyle(e).display!='none'&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom})}})()""")
     ok(r['in'] and r['top'] and r['w'] >= 44 and r['h'] >= 44 and not r['over'], f'{tag}: on the screen, thumb-sized, on nothing else {r}')
     if tag not in ('desk', 'side'): continue
     pg.evaluate("window.safe = setInterval(() => { game.me.safe = 1e9; game.me.hp = 999; game.w.rocks = []; game.w.refill = 1e9; game.me.energy = 999; }, 30)")

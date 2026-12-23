@@ -15,8 +15,10 @@ for tag, pg in pages(['phone']):
     drawn = pg.evaluate('spy.slice()'); low = sorted({(c['text'], round(c['px'], 1)) for c in drawn if c['px'] < 9.99})
     ok(any(c['text'] == 'Tester' for c in drawn) and not low, f'labels in the arena are 10 px or more {low[:4]}')
     small = pg.evaluate(SMALL); ok(not small, f'page words are 10 px or more {small[:6]}')
-    for sel in ('#mute', '#pause', '#stats button', '#tier button'):
+    pg.evaluate("document.body.classList.add('tray')")   # sound, camera, gunner and retreat live in the MORE tray on a phone
+    for sel in ('#mute', '#pause', '#tray', '#stats button', '#tier button'):
         h = tall(pg, sel); ok(h and min(h) >= 40, f'{sel}: {min(h) if h else 0} px high')
+    pg.evaluate("document.body.classList.remove('tray')")
     cards = tall(pg, '#colonies button'); ok(cards and min(cards) >= 22, f'cards: {min(cards)} px high, as much as nine can have above the stick')
     low = pg.evaluate("document.getElementById('colonies').getBoundingClientRect().bottom"); top = pg.evaluate("document.getElementById('stick').getBoundingClientRect().top")
     ok(low <= top, f'and they still end above the stick ({low:.0f} of {top:.0f})')

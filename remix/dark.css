@@ -1,0 +1,6 @@
+/* the painted backgrounds and the fonts of the dark look (picture and font files named here, not in index.html) */
+@font-face{font-family:'Cinzel';font-weight:400 900;font-style:normal;font-display:block;src:url(fonts/Cinzel-var.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}
+#start{background:#050407 url(art/plates/title.webp) center/cover no-repeat}
+#menu,#end{background:#050407 url(art/plates/nebula-crimson.webp) center/cover no-repeat}

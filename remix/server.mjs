@@ -7,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {createArena, MAX_PLAYERS} from './server/arena.js';
 import {FILES as PICTURES, SCALE} from './art.js';
 
-const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/sound.js': ['sound.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript']};
+const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/dark.css': ['dark.css', 'text/css'], '/sound.js': ['sound.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript']};
 for (const f of readdirSync(new URL('./sound/', import.meta.url))) FILES['/sound/' + f] = ['sound/' + f, f.endsWith('.mp3') ? 'audio/mpeg' : 'audio/ogg'];
 FILES['/CREDITS'] = ['CREDITS', 'text/plain'];
 FILES['/view3d.js'] = ['view3d.js', 'text/javascript']; // camera B and what it loads
