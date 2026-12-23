@@ -1289,14 +1289,14 @@ const tut = {
   on: false, at: 0, t: 0, m: {}, said: '',
   wanted: () => !q.has('online') && w.rts && (sessionStorage.emberTut === '1' || q.get('tut') === '1' || (q.get('tut') !== '0' && !navigator.webdriver && !localStorage.emberTut)),
   steps: [
-    {say: () => touch ? 'Shoot a rock. FIRE is on the right.' : 'Shoot a rock. Click to fire.', done: () => tut.m.broke},
+    {say: () => touch ? 'Shoot a rock. FIRE is on the right.' : 'Shoot a rock. Click to fire.', done: () => tut.m.broke || (me.broke || 0) > 0},
     {say: () => `Fly into the green gems. ${Math.min(12, me.bar + (me.bank || 0))} / 12`, done: () => me.bar + (me.bank || 0) >= 12},
     {say: () => 'Fly them home and sit on your planet.', home: true, done: () => (me.bank || 0) >= 12 || hq.base()?.levels.bay},
     {say: () => hq.open ? 'Tap the Engineering Bay.' : touch ? 'Tap BUILD.' : 'Press B, or click BUILD.', point: 'build', done: () => hq.base()?.levels.bay},
     {say: () => hq.open ? 'Now buy any ship upgrade.' : 'Open BUILD and buy a ship upgrade. This one is on us.', point: 'build', enter: () => { me.bank = Math.max(me.bank || 0, 6 * S.CLASSES[me.cls].tier); }, done: () => S.STATS.some((k) => me.stat[k] > 0)},
     {say: () => w.rent?.live ? 'Repo men! Shoot them before they land on your planet.' : 'Rent day. Repo men are coming for your planet.', home: true,
       enter: () => { if (w.rent && !w.rent.live) w.rent.in = Math.min(w.rent.in, 8); tut.m.wave = w.rent?.n || 0; }, done: () => !w.raids || !hq.base() || (w.rent && w.rent.n > tut.m.wave && !w.rent.live)},
-    {say: () => { const p = hq.base(); return p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 260 && !retreat.on ? 'Good. Now fly well away from your planet.' : touch ? 'In trouble out here? Tap RETREAT.' : 'In trouble out here? Press R to retreat.'; }, point: 'retreat', done: () => retreat.on || !hq.base()},
+    {say: () => { const p = hq.base(); return p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 260 && !retreat.on ? 'Good. Now fly well away from your planet.' : touch ? 'In trouble out here? Tap RETREAT.' : 'In trouble out here? Press R to retreat.'; }, point: 'retreat', done: () => tut.m.retreated || retreat.on || !hq.base()},
     {say: () => touch ? 'It flies you home. You have the gun: drag to aim, hold FIRE.' : 'It flies you home. You have the gun: mouse aims, click fires.', done: () => tut.m.gunfire > .35 || tut.t > 12},
     {say: () => 'That is the game. Hold 4 planets to win. Good luck.', done: () => tut.t > 6},
   ],
@@ -1304,6 +1304,13 @@ const tut = {
   end() { tut.on = false; localStorage.emberTut = 1; document.body.classList.remove('tut'); $('tut').style.display = 'none'; for (const id of ['build', 'retreat']) $(id).classList.remove('tutpoint'); },
   step() { return tut.on ? tut.steps[tut.at] : null; },
   events() { if (tut.on) for (const e of w.events) if ((e.k === 'break' || e.k === 'carve') && e.by === me.id) tut.m.broke = true; },
+  // what the player has already done, read from the game itself (never from a single event that a slow frame could skip): the lesson jumps to the first thing still undone
+  state: [() => tut.m.broke || (me.broke || 0) > 0 || me.bar > 0 || (me.bank || 0) > 0,
+    () => me.bar + (me.bank || 0) >= 12 || tut.built(),
+    () => (me.bank || 0) >= 12 || tut.built(),
+    () => !!hq.base()?.levels.bay,
+    () => S.STATS.some((k) => me.stat[k] > 0)],
+  built: () => { const p = hq.base(); return !!p && Object.values(p.levels || {}).some((n) => n > 0) || S.STATS.some((k) => me.stat[k] > 0); },
   tick(dt) {
     if (!tut.checked && started && !intro.running()) { tut.checked = true; if (tut.wanted()) tut.start(); }
     if (!tut.on) return;
@@ -1312,6 +1319,8 @@ const tut = {
     if (tut.at < 5 && w.rent && !w.rent.live) w.rent.in = Math.max(w.rent.in, S.RENT.show + 5); // rent day waits for its turn in the lesson
     if (live && !hq.open) tut.t += dt;
     if (live && gun.on && (keys.Space || fireId !== null || mouse?.left)) tut.m.gunfire = (tut.m.gunfire || 0) + dt;
+    if (live && tut.at < 5) { let far = -1; for (let i = 0; i < 5; i++) if (tut.state[i]()) far = i; if (far + 1 > tut.at) { tut.at = far + 1; tut.t = 0; tut.steps[tut.at]?.enter?.(); } }   // done out of order? the lesson moves on at once
+    if (live && retreat.on) tut.m.retreated = true;
     let s = tut.steps[tut.at];
     if (live && (tut.t > .8 || hq.open) && s.done()) {
       tut.at++; tut.t = 0;

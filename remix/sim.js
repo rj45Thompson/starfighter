@@ -59,7 +59,10 @@ export function stats(s) {
 }
 export const SHIELD_WAIT = 3, MEND_WAIT = 10, MEND = 2;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
-const say = (w, k, o, by, r) => w.events.push({k, x: o.x, y: o.y, by, r}); // r: how big the thing was, for a burst
+const say = (w, k, o, by, r) => {   // r: how big the thing was, for a burst
+  w.events.push({k, x: o.x, y: o.y, by, r});
+  if ((k === 'break' || k === 'carve') && by != null) { const sh = w.ships.find((q) => q.id === by); if (sh) sh.broke = (sh.broke || 0) + 1; }   // events live for one step; the lesson reads this count, which stays
+};
 export function hurt(w, s, dmg, by = null) {
   if (s.safe > 0 || s.hp <= 0) return;
   say(w, 'hurt', s, s.id);
