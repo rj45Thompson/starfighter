@@ -12,7 +12,7 @@ ok(!/\.(png|jpe?g|gif|webp|mp3|ogg|wav|glb|obj|woff2?)\b|https?:\/\//i.test(all)
 if (files.includes('sound.js')) {
   const {SOUNDS} = await import('../sound.js');
   const w = newWorld(9), heard = new Set(); for (let i = 0; i < 4; i++) addBot(w);
-  for (let i = 0; i < 1500 / DT && !w.winner; i++) { step(w, {}); for (const e of w.events || []) heard.add(e.k); }
+  for (let i = 0; i < 2200 / DT && !w.winner; i++) { step(w, {}); for (const e of w.events || []) heard.add(e.k); }
   const want = ['shot', 'break', 'gem', 'hurt', 'wreck', 'claim', 'built', 'learned', 'point', 'win'];
   ok(want.every((k) => heard.has(k)), 'a match raises its own events: ' + [...heard].join(', '));
   ok([...heard].every((k) => SOUNDS[k]) && new Set(Object.values(SOUNDS).map((s) => s.files.join())).size === Object.keys(SOUNDS).length, 'each has its own recorded clips');

@@ -4,3 +4,8 @@ backdrop.webp was then cross-faded edge to edge (128 px) so it repeats without a
 plates/title.webp, plates/nebula-*.webp, plates/backdrop.webp (12-22): generated locally with Stable Diffusion XL base 1.0 + ByteDance SDXL-Lightning 4-step LoRA, seeds 4242 and 7 (backdrop with circular padding, so it tiles), prompts in tripo-out/ASTRO_MINER_TRIPO_LIST.md PL-01..03. art/backdrop.webp is plates/backdrop.webp darkened to 20%. 3d/sky-*.webp are the nebula plates cropped square, darkened and faded to black at the edges.
 
 art/ship-block.webp: the block ship (ship3d.js) rendered by tools/shippic.mjs; nothing downloaded.
+
+3d/bay.glb: base-station.glb from tripo-out/minebot (Tripo Studio, owner's account, 12-23), shrunk 587 to 175 KB with gltf-transform optimize (meshopt, webp 384, simplify 0.2).
+3d/tower.glb: defence-turret.glb from tripo-out/minebot (same), 339 to 139 KB (webp 512, simplify 0.35).
+3d/yard.glb: tripo-out/astro-miner/low/colony-station-v2.glb (107 KB, as delivered).
+3d/raider.glb: pirate-raider.glb from tripo-out/minebot, 427 to 120 KB (not drawn yet).

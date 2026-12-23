@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0e1240;overflow:hidden"><canvas id="c" style="display:block;width:100vw;height:100vh"></canvas><div id="tags" style="position:fixed;inset:0;pointer-events:none;font:800 15px 'Chakra Petch',system-ui,sans-serif;color:#fff"></div>
+<script type="module">
+// the ONE still for push 2: the home planet with its three buildings, your ship twice (block hull and Tripo hull), a captured world with its gift and a raider
+import * as T from '../3d/lib/three.module.min.js';
+import {GLTFLoader} from '../3d/lib/GLTFLoader.js';
+import {MeshoptDecoder} from '../3d/lib/meshopt_decoder.module.js';
+import {shipModel} from '../ship3d.js';
+const Q = new URLSearchParams(location.search), tall = innerHeight > innerWidth;
+const R = new T.WebGLRenderer({canvas: document.getElementById('c'), antialias: true}); R.setPixelRatio(2); R.setSize(innerWidth, innerHeight, false); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.4;
+const sc = new T.Scene(); sc.background = new T.Color(0x0e1240);
+sc.add(new T.HemisphereLight(0xa8c0ff, 0x6a4a8a, 2.1)); const key = new T.DirectionalLight(0xffd2a0, 4.6); key.position.set(-5, 6, 4); sc.add(key); const rim = new T.DirectionalLight(0x8f78ff, 2.8); rim.position.set(6, 2, -5); sc.add(rim);
+// sky: the repo's nebula turned blue-violet, like the game
+const nb = new Image(); nb.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.filter = 'hue-rotate(215deg) saturate(1.6) brightness(1.7)'; g.drawImage(nb, 0, 0, 1024, 1024); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({map: t, blending: T.AdditiveBlending, depthWrite: false, opacity: .9, toneMapped: false})); s.position.set(-2, 3, -40); s.scale.set(90, 90, 1); sc.add(s); }; nb.src = '../3d/sky-nebula_a.webp';
+const stars = new Float32Array(900); for (let i = 0; i < 300; i++) { const a = Math.random() * 6.28, y = Math.random() * 2 - 1, q = Math.sqrt(1 - y * y); stars.set([Math.cos(a) * q * 60, y * 40, -Math.abs(Math.sin(a) * q) * 60 - 8], i * 3); }
+{ const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(stars, 3)); sc.add(new T.Points(g, new T.PointsMaterial({color: 0xffffff, size: 2.2, sizeAttenuation: false}))); }
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), base = '/tripo/';
+const load = (p) => L.loadAsync(base + p).then((g) => g.scene);
+// fit: height h (or length), standing with its feet on y=0
+function fit(o, h, by = 'y') { const b = new T.Box3().setFromObject(o), s = b.getSize(new T.Vector3()), k = h / s[by]; o.scale.multiplyScalar(k); const b2 = new T.Box3().setFromObject(o), c = b2.getCenter(new T.Vector3()); o.position.set(-c.x, -b2.min.y, -c.z); const g = new T.Group(); g.add(o); return g; }
+function onPlanet(planet, r, g, theta, phi) { const d = new T.Vector3(Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi)); g.position.copy(d).multiplyScalar(r * .985); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d); planet.add(g); }
+const tag = (txt, x, y, col = '#fff') => { const e = document.createElement('div'); e.style.cssText = `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);padding:3px 8px;background:#0a1030cc;border:2px solid ${col};color:${col};white-space:nowrap;font-size:${tall ? 13 : 15}px`; e.textContent = txt; document.getElementById('tags').appendChild(e); return e; };
+const [world0, world3, bay, tower, yard, raider, tripoHull] = await Promise.all(['astro-miner/low/world0.glb', 'astro-miner/low/world3.glb', 'minebot/base-station.glb', 'minebot/defence-turret.glb', 'astro-miner/low/colony-station-v2.glb', 'minebot/pirate-raider.glb', 'astro-miner/ship-rustbucket.glb'].map(load));
+const lit = (o) => o.traverse((m) => { if (m.isMesh && m.material) { const a = m.material; a.metalness = Math.min(a.metalness ?? 0, .25); if (a.map) { a.emissiveMap = a.map; a.emissive = new T.Color(m.name && /world|planet/i.test(m.name) ? 0xaaaaaa : 0x909090); a.emissiveIntensity = 1; } } });
+[bay, tower, yard, raider, tripoHull].forEach(lit); [world0, world3].forEach((o) => o.traverse((m) => { if (m.isMesh && m.material) { const a = m.material; a.metalness = 0; a.roughness = .85; if (a.map) { a.emissiveMap = a.map; a.emissive = new T.Color(0xbbbbbb); } } }));
+const HR = tall ? 1.15 : 1.6, P = tall ? [-.1, 1.0, 0] : [-2.2, -.1, 0];
+const planet = new T.Group(); const hp = fit(world0, HR * 2); hp.position.y = -HR; planet.add(hp); planet.position.set(...P); sc.add(planet);
+const dirs = tall ? [[-.5, .25, .83], [.05, .5, .86], [.5, .2, .84]] : [[-.5, .3, .81], [.02, .45, .89], [.52, .22, .82]];
+const place = (g, d) => { const v = new T.Vector3(...d).normalize(); g.position.copy(v).multiplyScalar(HR * .97); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v); sc.add(g); g.position.add(planet.position); };
+const b1 = fit(bay, HR * .4), b2 = fit(tower, HR * .42), b3 = fit(yard, HR * .38); place(b1, dirs[0]); place(b2, dirs[1]); place(b3, dirs[2]);
+// a captured world with its gift: a tower on it
+const WR = tall ? .55 : .8, WP = tall ? [.55, 3.2, -.5] : [3.9, .9, -.8];
+const w2 = new T.Group(); const wp = fit(world3, WR * 2); wp.position.y = -WR; w2.add(wp); w2.position.set(...WP); sc.add(w2);
+const gt = fit(tower.clone(true), WR * .55); { const v = new T.Vector3(-.3, .35, .88).normalize(); gt.position.copy(v).multiplyScalar(WR * .97).add(w2.position); gt.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v); sc.add(gt); }
+const rd = fit(raider, tall ? .7 : .95, 'x'); rd.position.set(...(tall ? [-.5, 3.4, 0] : [4.2, 2.2, .6])); rd.rotation.y = -.7; sc.add(rd);
+// the ship twice: block hull, tripo hull
+const blk = shipModel(T, 'cinder'); blk.scale.setScalar(tall ? .55 : .75); blk.rotation.y = Math.PI * .5 + .6;
+const tp = fit(tripoHull, tall ? 1.1 : 1.5, 'z'); tp.rotation.y = .6;
+const SP = tall ? [[-.65, -1.35], [.75, -1.45]] : [[.6, -.75], [2.5, -.9]];
+blk.position.set(SP[0][0], SP[0][1] + .1, 1.5); tp.position.set(SP[1][0], SP[1][1], 1.5); sc.add(blk, tp);
+const cam = new T.PerspectiveCamera(tall ? 52 : 40, innerWidth / innerHeight, .1, 200); cam.position.set(0, tall ? 1.4 : 1.0, tall ? 8.2 : 7.6); cam.lookAt(0, tall ? 1.2 : .3, 0);
+R.render(sc, cam);
+const pj = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; };
+const lab = (o, txt, col, dy = 0) => { const v = new T.Vector3(); o.getWorldPosition(v); const [x, y] = pj(v); tag(txt, x, y + dy, col); };
+lab(b1, 'ENGINEERING BAY', '#7fe6e4', tall ? 44 : 50); lab(b2, 'GUN TOWER', '#ffc27a', tall ? -52 : -56); lab(b3, 'SHIPYARD', '#7fe6e4', tall ? 44 : 50);
+lab(blk, 'BLOCK HULL', '#ffd166', 42); lab(tp, 'TRIPO HULL', '#ffd166', 42); lab(rd, 'RAIDER', '#ff8a7a', -30); lab(w2, 'GIFT: GUN WORLD', '#ffc27a', tall ? 40 : 60);
+window.done = true;
+</script>

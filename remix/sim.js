@@ -49,13 +49,13 @@ export function strikes(s, b) {
   return Math.hypot(Math.max(0, Math.abs(dx * c + dy * n) - (k.half - k.r)), dy * c - dx * n) < k.r + 3;
 }
 // speed and turn by mark: [fresh, per upgrade]. A new mark starts about where the maxed one below ended
-const AGILE = [[1, .18], [1.25, .07], [1.38, .06]];
+const AGILE = [[1, .18], [1.25, .075], [1.38, .07]], AGILE_TURN = [[1, .18], [1.25, .07], [1.38, .06]];   // thrust steps are felt; turning stays inside what the refit rules allow   // every step is felt: 12% or more at every mark (RJ: 'I upgraded fully, I didn't see anything happen')
 // every number a captain's ship has, with the raised stats applied
 export function stats(s) {
-  const v = s.stat, k = CLASSES[s.cls], big = 1 + .25 * (k.tier - 1), [base, per] = AGILE[k.tier - 1];
+  const v = s.stat, k = CLASSES[s.cls], big = 1 + .25 * (k.tier - 1), [base, per] = AGILE[k.tier - 1], [tbase, tper] = AGILE_TURN[k.tier - 1];
   return {hullMax: k.hull, radius: k.r, shieldMax: 40 * big * (1 + .25 * v.shield) * (has(s, 'lattice') ? 4 / 3 : 1), shieldRegen: 6 * big * (1 + .25 * v.shield),
     energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: k.regen * (1 + .25 * v.energy), accel: 260 * k.pace * (base + per * v.speed) * (has(s, 'longburn') ? 1.15 : 1),
-    turnRate: 3.5 * Math.sqrt(k.pace) * (base + per * v.turn), damage: 10 * (1 + .15 * v.damage), cooldown: .28 / (1 + .12 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
+    turnRate: 3.5 * Math.sqrt(k.pace) * (tbase + tper * v.turn), damage: 10 * (1 + .15 * v.damage), cooldown: .28 / (1 + .12 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
 }
 export const SHIELD_WAIT = 3, MEND_WAIT = 10, MEND = 2;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
@@ -114,6 +114,12 @@ export const BASE = {
   planet: {name: 'Upgrade planet', about: 'opens the next tier', price: [40, 90], needs: ['bay', 'yard']},
 };
 export const STAGES = ['Outpost', 'Town', 'City'];
+// the worlds you capture pay and each carries one gift, written on it before you take it (solo, w.rts)
+export const GIFTS = {mine: {name: 'rich mine', about: 'pays double', icon: 'mine'}, gun: {name: 'gun world', about: 'a tower stands there from the start', icon: 'gun'}, dock: {name: 'dock world', about: 'one guard ship more', icon: 'dock'}, school: {name: 'school world', about: 'ship upgrades 25% cheaper', icon: 'school'}};
+export const GIFT_KEYS = ['mine', 'gun', 'dock', 'school'], INCOME = 0.1;   // gems a second from every captured world (before its gift)
+export const giftOf = (p) => p.home ? null : GIFT_KEYS[(parseInt(String(p.id).slice(1), 10) || 0) % 4];
+export const incomeOf = (w, id) => w.worlds.filter((p) => p.owner === id && !p.home).reduce((n, p) => n + INCOME * (giftOf(p) === 'mine' ? 2 : 1), 0);
+const school = (w, s) => w.worlds.some((p) => p.owner === s.id && !p.home && giftOf(p) === 'school') ? .75 : 1;
 export const UP = [6, 10, 16, 24], HULL = {2: 40, 3: 90}, GUARD_BACK = 25;
 export const baseOf = (w, s) => homeOf(w, s) || w.worlds.find((p) => p.owner === s.id) || null;
 export const stage = (p) => p?.levels.stage || 1;
@@ -132,7 +138,7 @@ export function shop(w, s) {
     lock: !L.bay ? 'build the Engineering Bay first' : st === 2 && !L.yard ? 'build a Shipyard first' : null});
   for (const k of STATS) {
     const n = s.stat[k], top = cap(s);
-    add('up:' + k, {group: 'ship', name: k[0].toUpperCase() + k.slice(1), level: n, top, done: n >= top, cost: UP[Math.min(n, 3)] * CLASSES[s.cls].tier, lock: L.bay ? null : 'needs the Engineering Bay'});
+    add('up:' + k, {group: 'ship', name: k[0].toUpperCase() + k.slice(1), level: n, top, done: n >= top, cost: Math.ceil(UP[Math.min(n, 3)] * CLASSES[s.cls].tier * school(w, s)), lock: L.bay ? null : 'needs the Engineering Bay'});
   }
   for (const id of CLASSES[s.cls].next) {
     const c = CLASSES[id];
@@ -373,11 +379,22 @@ function fade(w, p) {
   }
 }
 // a world changes hands: half its people are left, the buildings stand
-function take(p, s) { p.home = null; p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; p.levels.yard = 0; delete p.levels.bay; delete p.levels.stage; s.founded = true; }
+function take(p, s) { p.gifted = 0; p.inc = 0; p.home = null; p.owner = s.id; p.claim = {}; p.pop = Math.max(1, p.pop / 2); p.stock = 0; p.levels.yard = 0; delete p.levels.bay; delete p.levels.stage; s.founded = true; }
 function colony(w, p, dt) {
   p.tech = w.ships.find((s) => s.id === p.owner)?.tech || [];
   p.pop = Math.min(maxPop(p), p.pop + dt / 25);
-  if (w.rts && w.ships.some((s) => s.id === p.owner && !s.bot)) { // your worlds build what you buy, nothing by themselves; a lost guard ship is replaced
+  const human = w.rts && w.ships.find((s) => s.id === p.owner && !s.bot);
+  if (human && !p.home) {   // a captured world: its gift on the day you take it, then it pays by itself
+    if (!p.gifted) {
+      p.gifted = 1; const g = giftOf(p);
+      if (g === 'gun') p.levels.battery = Math.max(1, p.levels.battery || 0);
+      if (g === 'dock') { p.levels.yard = Math.max(1, p.levels.yard || 0); launch(w, p); }
+      w.events.push({k: 'gift', x: p.x, y: p.y, by: human.id, gift: g, text: `${p.name}: ${GIFTS[g].name}, ${GIFTS[g].about}`});
+    }
+    p.inc = (p.inc || 0) + dt * INCOME * (giftOf(p) === 'mine' ? 2 : 1);
+    if (p.inc >= 1) { const n = Math.floor(p.inc); p.inc -= n; human.bank = (human.bank || 0) + n; w.events.push({k: 'income', x: p.x, y: p.y, by: human.id, n}); }
+  }
+  if (human) { // your worlds build what you buy, nothing by themselves; a lost guard ship is replaced
     const short = (p.levels.yard || 0) - w.drones.filter((d) => d.home === p.id && !d.repo).length;
     if (short > 0 && (p.refit = (p.refit ?? GUARD_BACK) - dt) <= 0) { launch(w, p); p.refit = GUARD_BACK; }
   } else {
@@ -428,10 +445,11 @@ export function wanted(w, me) {
 }
 // the line under a world: what it costs you before you have paid anything
 export function worldNote(p, me, rts = false) {
-  if (rts && p.owner === me) return p.home === me ? `your ${STAGES[stage(p)-1].toLowerCase()}: bring gems here` : 'yours: gems here are banked';
+  if (rts && p.owner === me) return p.home === me ? `your ${STAGES[stage(p)-1].toLowerCase()}: bring gems here` : `yours: +${(INCOME * (giftOf(p) === 'mine' ? 2 : 1) * 60).toFixed(0)} a minute, ${GIFTS[giftOf(p)].name}`;
   if (p.owner === me) return p.home !== me ? '' : full(p) ? 'your home: all built' : `your home: gems here build ${BUILDS[(p.levels[p.build] || 0) < MAX_LEVEL ? p.build : nextBuild(p).split(':')[1]].name}`;
   const paid = p.claim[me] || 0;
-  return paid ? `${paid}/${price(p)} gems paid` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}`;
+  const gf = rts && giftOf(p) ? ` \u00b7 ${GIFTS[giftOf(p)].name}` : '';
+  return paid ? `${paid}/${price(p)} gems paid${gf}` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}${gf}`;
 }
 // a world card's two lines: what it is building, and what a tap would switch to
 export function cardText(p) {
@@ -531,8 +549,8 @@ function stepMatch(w, dt) {
   const held = {};
   for (const p of w.worlds) if (p.owner && !p.home) held[p.owner] = (held[p.owner] || 0) + 1;
   const any = {}; for (const p of w.worlds) if (p.owner) any[p.owner] = 1;
-  const human = w.ships.find((s) => !s.bot && !s.out), open = !w.keep && w.t >= GATE && (!w.raids || !human || human.done8);
-  const holdFor = (id) => id === human?.id ? HOLD : HOLD_RIVAL, lastFor = (id) => id === human?.id ? LAST : LAST_RIVAL;
+  const human = w.ships.find((s) => !s.bot && !s.out), open = !w.keep && (!human || w.t >= GATE && (!w.raids || human.done8));   // (a match of computer captains only has no gate: there is nobody to learn)
+  const holdFor = (id) => !human || id === human.id ? HOLD : HOLD_RIVAL, lastFor = (id) => !human || id === human.id ? LAST : LAST_RIVAL;   // the long reaction time is for a human; matches of computer captains only keep the old pace
   const before = [w.lead?.id, w.alone?.id];
   if (open) {
     const top = held[w.lead?.id] >= MOST ? w.lead.id : Object.keys(held).find((id) => held[id] >= MOST);

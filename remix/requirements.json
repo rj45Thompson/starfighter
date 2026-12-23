@@ -1137,6 +1137,8 @@
   {"id": "rts-page", "title": "BUILD opens a thumb-sized shop and the buildings stand on the planet", "check": "py -3 checks/rts-page.py", "state": "done"},
   {"id": "tutorial", "title": "First run is taught by doing, one line at a time; SKIP ends it and MENU replays it", "check": "py -3 checks/tutorial.py", "state": "done"},
   {"id": "match-length", "title": "A new player's match is long enough to learn in: no loss before minute 14, no countdown before minute 10 or before the eight missions, a rival's hold 4 minutes, KEEP PLAYING, no solo time limit", "check": "node checks/match-length.mjs", "state": "done", "timeout": 600, "note": "plays 20 whole matches: about 200 s of CPU"},
-  {"id": "shop-taps", "title": "Every shop tile answers a touch at its centre and its corners, in three states, and the shop never closes under the finger", "check": "py -3 checks/shop-taps.py", "state": "done"}
+  {"id": "shop-taps", "title": "Every shop tile answers a touch at its centre and its corners, in three states, and the shop never closes under the finger", "check": "py -3 checks/shop-taps.py", "state": "done"},
+  {"id": "world-pay", "title": "A captured world pays by itself and carries one gift (rich mine, gun, dock, school), written on it before you take it", "check": "node checks/world-pay.mjs", "state": "done"},
+  {"id": "upgrade-steps", "title": "Every ship upgrade step changes its value by at least 6% at every mark (tier 1: 11-18%); the tile says was > now", "check": "node checks/upgrade-steps.mjs", "state": "done"}
  ]
 }

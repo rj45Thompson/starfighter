@@ -6,6 +6,7 @@ import {GLTFLoader} from './3d/lib/GLTFLoader.js';
 import {MeshoptDecoder} from './3d/lib/meshopt_decoder.module.js';
 import {make as makePlanets} from './planet3d.js';
 import {shipModel} from './ship3d.js';
+const BUILDINGS = {bay: .5, tower: .46, yard: .46};   // the real models that stand on a planet (Tripo: base-station, defence-turret, colony-station-v2), as a fraction of the planet's radius
 const VOX = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion']);   // block-built toy hulls (ship3d.js)
 
 const SIZE = {cinder: 20, kite: 24, maul: 28, heron: 32, bastion: 38, drone: 11, guard: 25}; // half the hull's longest side, in arena units (the models are 2 long; guard.glb is 1 long, so its number is the whole side)
@@ -76,6 +77,7 @@ export async function make(S, art, before) {
         const box = new T.Box3().setFromObject(g.scene), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3()), k = UNIT[name] / size.z, wrap = new T.Group();
         g.scene.position.sub(mid); g.scene.scale.multiplyScalar(k); g.scene.position.multiplyScalar(k); wrap.add(g.scene); models[name] = wrap; return wrap;
       }
+      if (BUILDINGS[name]) { const box = new T.Box3().setFromObject(g.scene), sz = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3()), k = 1 / sz.y, wrap = new T.Group(); g.scene.position.set(-c.x, -box.min.y, -c.z); g.scene.scale.setScalar(1); const inner = new T.Group(); inner.add(g.scene); inner.scale.setScalar(k); wrap.add(inner); models[name] = wrap; return wrap; }
       models[name] = g.scene; return g.scene;
     }, (e) => { delete pending[name]; throw e; });
   }
@@ -181,6 +183,21 @@ export async function make(S, art, before) {
     return post;
   }
 
+  let bubble = null;
+  // buildings stand on the planets they belong to, turn with them, and are loaded when first wanted
+  const bld = {}, SLOT = {bay: [1.0, 0], tower: [1.0, 2.1], yard: [1.0, 4.2]}, UP3 = new T.Vector3(0, 1, 0);
+  function decorate(g, p) {
+    const B = bld[p.id] ||= {}, need = {bay: !!p.levels.bay, tower: (p.levels.battery || 0) > 0, yard: (p.levels.yard || 0) > 0};
+    for (const k in need) {
+      if (need[k] && !B[k]) {
+        const m = models[k]; if (!m) { want(k).catch(() => {}); continue; }
+        const [pol, az] = SLOT[k], d = new T.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az)), o = new T.Group(), inner = m.clone(true);
+        o.add(inner); o.position.copy(d).multiplyScalar(.985); o.quaternion.setFromUnitVectors(UP3, d); B[k] = o; g.add(o);
+        inner.traverse((x) => { if (x.isMesh && x.material) { x.material = x.material.clone(); x.material.metalness = Math.min(x.material.metalness ?? 0, .3); if (x.material.map) { x.material.emissiveMap = x.material.map; x.material.emissive = new T.Color(0x555555); } } });
+      } else if (!need[k] && B[k]) { g.remove(B[k]); B[k] = null; }
+      if (B[k]) { const lvl = k === 'tower' ? p.levels.battery : k === 'yard' ? p.levels.yard : 1; B[k].scale.setScalar(BUILDINGS[k] * (1 + .14 * ((lvl || 1) - 1))); }
+    }
+  }
   const O = {x: 0, y: 0}; // the arena point at the middle of the 3D scene: your ship, so the wrap never shows
   const roll = new Map();
   let yaw = null, speedK = 0, W0 = 0, H0 = 0, last = null;
@@ -228,8 +245,12 @@ export async function make(S, art, before) {
       m.rotation.set(held ? 0 : r.v, -s.a, 0);
       m.scale.setScalar(SIZE[cls]);
       { const hd = m.userData.inner.getObjectByName('head'); if (hd) { const k = Math.max(0, Math.sin(w.t * .9 + dx * .01) * 2 - 1); hd.rotation.y = Math.PI * smooth(Math.min(1, k)); } }   // now and then the miner looks back at you
-      { const fl = m.userData.inner.getObjectByName('flames'); if (fl) fl.scale.set(1, 1, .45 + speedK * 1.1 + .12 * Math.sin(w.t * 38 + dx)); }
+      { const fl = m.userData.inner.getObjectByName('flames'); if (fl) fl.scale.set(1, 1, (.45 + speedK * 1.1 + .12 * Math.sin(w.t * 38 + dx)) * (1 + .35 * (s.stat?.speed || 0))); }   // the speed upgrades are a longer flame, for good
       m.userData.inner.rotation.y = Math.PI / 2; // the hulls' noses point +Z (Tripo): turn them onto the arena's +x
+    }
+    {   // shield upgrades: a bubble round your ship, thicker with every step
+      if (!bubble) { bubble = new T.Mesh(new T.SphereGeometry(1, 28, 18), new T.MeshBasicMaterial({color: 0x6fe0ff, transparent: true, opacity: .1, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false})); scene.add(bubble); }
+      const lv = me.stat?.shield || 0; bubble.visible = lv > 0 && me.hp > 0; if (bubble.visible) { bubble.position.set(0, 0, 0); bubble.scale.setScalar((SIZE[me.cls] || 20) * (1.05 + .1 * lv)); bubble.material.opacity = (.05 + .05 * lv) * (.85 + .15 * Math.sin(w.t * 3)); }
     }
     for (const d of w.drones) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
@@ -249,20 +270,13 @@ export async function make(S, art, before) {
       m.scale.set(rk.r * 1.06 * L.sx * L.flip, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06);   // every rock a little squashed or mirrored
       if (Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 1.25 + 8) m.visible = false; // never look out from inside a rock
     }
-    for (const p of w.worlds) { // a shipyard's station circles its world, clear of the globe
-      if (!p.owner || !p.levels?.yard) continue;
-      const [dx, dy] = S.delta(O.x, O.y, p.x, p.y); if (Math.hypot(dx, dy) > FAR) continue;
-      const m = take('station'); if (!m) continue;
-      const a = w.t * .25 + art.worldKind(p), far = p.r * 1.3 + 30;
-      m.position.set(dx + Math.cos(a) * far, p.r * .2, dy + Math.sin(a) * far); m.rotation.set(.8, w.t * .2, 0); m.scale.setScalar(66);
-    }
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
       const s = planet(n, p), [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = art.worldKind(p);
       s.position.set(dx, -p.r * .55, dy); s.scale.setScalar(p.r * 1.02);
       s.rotation.y = w.t * .05 + n; s.rotation.x = .25; if (s.userData.clouds) s.userData.clouds.rotation.y = w.t * .02;
       PL.rim(s, p.owner ? new T.Color(o.colour(p.owner)).lerp(new T.Color(PL.base(s, k)), .35) : PL.base(s, k));
-      s.visible = Math.hypot(dx, dy) < FAR;
+      s.visible = Math.hypot(dx, dy) < FAR; if (s.visible) decorate(s, p);
     });
     for (const id in planets) if (planets[id] && !w.worlds[id]) planets[id].visible = false;
     sparks(dt);

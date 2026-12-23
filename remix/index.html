@@ -125,12 +125,16 @@ body.touch #pauseq{display:block;position:fixed;top:6px;left:316px;width:36px;he
 body.touch #pauseq i{position:absolute;top:10px;width:5px;height:16px;background:#e6dcc4}body.touch #pauseq i:first-child{left:11px}body.touch #pauseq i:last-child{right:11px}
 body.intro #pauseq,body.touch:has(#menu[style*="flex"],#end[style*="flex"],#start:not([style*="none"])) #pauseq{display:none!important}
 body.cam3.touch #tag{display:none}
+body.cam3.touch #clock{left:360px;right:104px;top:6px;text-align:center;z-index:4}body.cam3.touch #banner{top:50px}
+@media (max-width:500px){body.cam3.touch #clock{left:8px;right:8px;top:150px;text-align:center}body.cam3.touch #banner{top:196px}}
 body.cam3.touch #note{position:fixed;left:8px;top:54px;right:auto;bottom:auto;text-align:left;transform:none;width:auto;max-width:calc(100vw - 190px);z-index:3}
 @media (max-width:500px){body.cam3.touch #note{top:112px!important;right:auto!important}body.cam3.touch #build{bottom:200px;min-width:0;width:92px;padding:0 6px;font-size:12px;gap:4px;letter-spacing:.04em}}
 body.cam3 #start{background:linear-gradient(180deg,rgba(4,6,24,.6),rgba(4,6,24,.1) 38%,rgba(4,6,24,.72))!important}body.cam3 #start::before{display:none}
 body:has(#menu[style*="flex"],#end[style*="flex"]) :is(#hud,#stick,#knob,#fire,#laser,#build,#pauseq,#tray,#traypanel,#view,#gun,#mute,#pause,#colonies,#note,#adv,#clock,#alert,#retreat){visibility:hidden!important}
 body.cam3:has(#menu[style*="flex"],#end[style*="flex"]) #c{opacity:0!important}
 body.hq #base{padding-top:36px}
+#base .tile img{filter:brightness(2.1) contrast(1.1) saturate(1.2) drop-shadow(0 0 4px rgba(120,200,255,.7))}
+@media (max-height:460px){#base .tile{min-height:50px;padding:0}#base .tile small{font-size:10px;line-height:11px}#base .tile b{font-size:12px;line-height:13px}#base .grid.ship .tile{min-height:46px}#base h3{margin:4px 0 2px}#base .tile svg,#base .tile img{height:24px}}
 body.hq #adv{top:6px!important;bottom:auto!important;left:52px!important;right:8px!important;width:auto!important;margin:0!important}
 body.cam3 #end #holds{display:none}body.cam3 #end .box{background:rgba(6,10,30,.72)!important;border:3px solid #3cc8cc!important;border-image:none!important;border-radius:0}
 body.cam3 #menu{background:rgba(5,7,24,.16)!important}body.cam3 #end{background:transparent!important}
@@ -550,6 +554,7 @@ function draw() {
   g.save(); if (fx.roll) { g.translate(vw / 2, vh / 2); g.rotate(fx.roll); g.translate(-vw / 2, -vh / 2); // the bank: the world leans, the instruments and the words do not (leaning text also costs a phone half its frames)
     const r = -fx.roll, write = CanvasRenderingContext2D.prototype.fillText; g.fillText = (t, x, y) => { g.save(); g.translate(x, y); g.rotate(r); write.call(g, t, 0, 0); g.restore(); }; }
   for (const p of w.worlds) drawWorld(p);
+  drawFloats((f) => { const [x, y] = at(f); return [x, y]; });
   for (const o of w.rocks) { const [x, y] = at(o); if (seen(x, y, 60) && art.drawRock(g, o, w.t, {x, y})) drawCraters(o, x, y); else if (seen(x, y, 60)) poly(x, y, rockShape(o), o.hp < S.toughness(o) ? '#6a5443' : '#4a3d33', 0, o.hp < S.toughness(o) ? '#d9b38a' : '#8a735c'); }
   for (const q of w.gems) { const [x, y] = at(q); if (seen(x, y, 14)) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(80,255,140,${.16 + .06 * Math.sin(w.t * 6 + x)})`; g.beginPath(); g.ellipse(x, y, 11, 11, 0, 0, 7); g.fill(); g.restore(); } if (seen(x, y, 12) && !art.drawGem(g, q, w.t, {x, y}) && (q.life > 8 || (w.t * 6 | 0) % 2)) poly(x, y, [[0, -5], [4, 0], [0, 5], [-4, 0]], '#39e75f', 0, '#baffc8'); }
   for (const b of w.shots) { const [x, y] = at(b); if (seen(x, y, 20)) art.drawShot(g, b, w.t, {x, y, colour: colour(b.by)}); }
@@ -891,7 +896,10 @@ function draw3(t00, dpr) {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
   const loose = v3.frame(w, me, {dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra, still: gun.on || null});
   const P = v3.project, inView = (p, far = 1700) => p.front && p.depth < far && p.x > -250 && p.y > -250 && p.x < vw + 250 && p.y < vh + 250;
-  lab3.length = 0; if (!cams.bare) for (const p of w.worlds) world3(p, P, inView);
+  lab3.length = 0; lab3.only = null;
+  if (!cams.bare) { let best = 1e9; for (const p of w.worlds) { const q = P(p.x, p.y, p.r * .75 + 14); if (q.front && q.depth < 1500) { const d = Math.hypot(q.x - vw / 2, (q.y - vh * .4) * 1.4); if (d < best) { best = d; lab3.only = p.id; } } } }   // one world label at a time, the one nearest the middle
+  if (!cams.bare) for (const p of w.worlds) world3(p, P, inView);
+  if (!cams.bare) drawFloats((f) => { const q = P(f.x, f.y, f.r * 1.2); return q.front ? [q.x, q.y] : null; });
   for (const o of w.rocks) if (o.holes) { // fresh cuts glow where they were made
     const turn = art.rockLook(o, w.t).turn;
     g.save(); g.globalCompositeOperation = 'lighter';
@@ -960,6 +968,15 @@ function draw3(t00, dpr) {
   fx.frame(performance.now() - t00);
   if (fx.ms > 30) v3.lighter();
 }
+const floats = [];   // '+3' rising over a world that has just paid you
+function drawFloats(where) {
+  for (let i = floats.length - 1; i >= 0; i--) {
+    const f = floats[i], age = w.t - f.t; if (age > 1.9 || age < 0) { floats.splice(i, 1); continue; }
+    const q = where(f); if (!q) continue;
+    g.save(); g.globalAlpha = Math.min(1, (1.9 - age) * 1.4); g.font = '800 22px "Chakra Petch",system-ui'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(4,10,30,.95)'; g.fillStyle = '#7dff9a';
+    const txt = `+${f.n}`; g.strokeText(txt, q[0], q[1] - 30 * age); g.fillText(txt, q[0], q[1] - 30 * age); g.restore();
+  }
+}
 const lab3 = [];   // the name boxes already written this frame: a second one on top of them is left out
 function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, so they read over the nebula
   const c0 = P(p.x, p.y); if (!inView(c0, 1500)) return;
@@ -972,13 +989,13 @@ function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, s
     }
     g.stroke();
   };
-  if (w.rts && p.owner === me.id) { const b0 = P(p.x, p.y, -p.r * .55); if (b0.front && b0.k > 0) hq.draw(p, b0.x, b0.y, p.r * 1.06 * b0.k); }
+  // (the buildings are real models standing on the planet in 3D (view3d.js decorate); nothing is drawn by code here)
   if (p.owner) circle(p.r + 10, 0, 6.283, colour(p.owner), 2.5);
   else { g.setLineDash([4, 6]); circle(p.r + REACH_DRAW, 0, 6.283, 'rgba(160,180,255,.3)', 1); g.setLineDash([]); }
   const lead = Object.entries(p.claim).sort((a, b) => b[1] - a[1])[0];
   if (lead) circle(p.r + 16, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
   if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points)) circle(p.r + 4, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3);
-  const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front) return;
+  const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front || (lab3.only && lab3.only !== p.id)) return;
   const size = Math.max(14, Math.min(21, 16 * Math.sqrt(top.k / 3)));
   g.font = `800 ${size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
@@ -1329,6 +1346,12 @@ const ICONS = {
   'up:damage': icon('<path d="M20 2v8M20 22v8M6 16h8M26 16h8"/><circle cx="20" cy="16" r="11"/>'),
   'up:fire': icon('<path d="M8 26V8M20 26V4M32 26V8M4 12l4-5 4 5M16 8l4-5 4 5M28 12l4-5 4 5"/>'),
 };
+// what an upgrade does, as numbers: 'was > now' (shield and energy as points, the rest as a percentage of the ship's own start)
+function upLine(k) {
+  const key = {shield: 'shieldMax', energy: 'energyMax', speed: 'accel', turn: 'turnRate', damage: 'damage', fire: 'cooldown'}[k], at = (n) => S.stats({...me, stat: {...me.stat, [k]: n}})[key], n0 = me.stat[k];
+  const f = (v) => k === 'shield' || k === 'energy' ? Math.round(v) : Math.round((k === 'fire' ? at(0) / v : v / at(0)) * 100) + '%';
+  return `${f(at(n0))} \u203a ${f(at(n0 + 1))}`;
+}
 const hq = {
   open: false, drawn: {}, base: () => S.baseOf(w, me),
   show() {
@@ -1343,7 +1366,7 @@ const hq = {
   render() {
     const p = S.baseOf(w, me), items = S.shop(w, me), box = $('base'), firstId = (items.find((it) => it.id === 'bay' && !it.done && !it.why) || items.find((it) => it.group !== 'ship' && !it.done && !it.why) || items.find((it) => !it.done && !it.why))?.id, tile = (it) => {
       const price = it.done ? (it.top > 1 ? 'MAX' : 'BUILT') : `<i class="gemi"></i> ${it.cost}`, pic = it.group === 'hull' ? `<img alt="" src="${art.url(it.id.slice(5))}">` : ICONS[it.id];
-      const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
+      const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why : it.group === 'ship' && !it.done ? upLine(it.id.slice(3)) : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
       return `<button class="tile${it.done ? ' done' : it.why ? ' no' : it.id === firstId ? ' first' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
     };
     const part = (g0, title, cls = '') => { const l = items.filter((it) => it.group === g0); return l.length ? `<h3>${title}</h3><div class="grid ${cls}">${l.map(tile).join('')}</div>` : ''; };
@@ -1544,7 +1567,7 @@ function hud() {
   const ship = $('ship'); if (ship.dataset.cls !== me.cls) { ship.dataset.cls = me.cls; ship.firstElementChild.src = art.url(me.cls); }
   html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
   $('bar').firstElementChild.style.width = Math.min(100, 100 * me.bar / (w.rts ? 25 : S.hold(me))) + '%';
-  $('bar').querySelector('b span').textContent = w.rts ? (me.bar ? `CARGO ${me.bar} \u00b7 FLY IT HOME` : 'CARGO 0') : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : '');
+  $('bar').querySelector('b span').textContent = w.rts ? ((me.bar ? `CARGO ${me.bar} \u00b7 FLY IT HOME` : 'CARGO 0') + (S.incomeOf(w, me.id) ? ` \u00b7 +${Math.round(S.incomeOf(w, me.id) * 60)} A MIN` : '')) : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : '');
   const away = pocket();
   html($('prompt'), me.hp <= 0 || away ? '' : can.length ? '<span>Pick a new ship (upgrades start over, like everything else)</span>' : me.points && !S.maxed(me) ? `<span>${tuck.can ? (touch ? 'Tap an upgrade' : 'Upgrade: press 1-6') : `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}`}</span>` : '');
   for (const b of $('stats').children) {
@@ -1685,6 +1708,8 @@ function sounds() {
   for (const e of w.events) {
     const own = e.by === me.id;
     fx.on(e); if (own && e.k === 'shot') firedOnce = true;
+    if (own && e.k === 'income') floats.push({x: e.x, y: e.y, r: (w.worlds.find((p) => Math.abs(p.x - e.x) < 1 && Math.abs(p.y - e.y) < 1)?.r) || 40, n: e.n, t: w.t});
+    if (own && e.k === 'gift') news = {text: e.text, until: w.t + 6};
     if (v3 && cams.on() && e.x != null) {   // chips and sparks in the 3D view
       const gemc = [0x3fe6ff, 0xff5adc, 0x7dff6a], rock = [0xd8b07a, 0x9a7a5a, 0xf0e0c0];
       if (e.k === 'carve') v3.burst(e.x, e.y, 0, [...rock, 0xffe08a], 6, 70, 1.4, .55);
@@ -1757,6 +1782,7 @@ if (!started) $('play').focus();
   if (demo === 'shop' || demo === 'landed') { const hb = S.baseOf(w, me); if (hb) { me.x = hb.x; me.y = hb.y; me.vx = me.vy = 0; me.bank = 14; me.safe = 1e9; me.delivered = 1; if (demo === 'shop') setTimeout(() => hq.show(), 400); } }
   else if (demo === 'gems') { me.x += 60; me.safe = 1e9; me.delivered = 1; for (let i = 0; i < 8; i++) w.gems.push({x: me.x + 40 + i * 7, y: me.y + (i % 2 ? 14 : -14), vx: 0, vy: 0, life: 30}); setTimeout(() => { const hb = S.baseOf(w, me); if (hb) { me.x = hb.x; me.y = hb.y; me.vx = me.vy = 0; } }, 5000); }
   else if (demo === 'hold') { const rv = w.ships.find((s) => s.id !== me.id); if (rv) { me.done8 = 1; me.safe = 1e9; w.t = Math.max(w.t, 601); rv.founded = true; let n = 0; for (const p of w.worlds) if (!p.home && p.owner !== me.id && n < 4) { p.owner = rv.id; p.pop = 1; n++; } } }
+  else if (demo === 'base') { me.safe = 1e9; me.delivered = 1; me.bank = 999; const hb = S.baseOf(w, me); me.x = hb.x - hb.r * 2.3; me.y = hb.y; me.vx = me.vy = 0; me.a = 0; for (const id of ['bay', 'tower', 'yard']) S.buy(w, me, id); w.worlds.filter((p) => !p.home && !p.owner).slice(0, 2).forEach((p) => { p.owner = me.id; p.pop = 1; p.gifted = 0; }); }
   else if (demo === 'end') setTimeout(() => { w.t = Math.max(w.t, 247); me.kills = 3; w.winner = me.id; w.why = 'most'; }, 600); }, 300); }, 300); }
 
 const again = () => { sessionStorage.emberGo = '1'; location.reload(); };
