@@ -1,7 +1,7 @@
 // rent day: repo ships come for your home on a clock; shot down they pay, left alone they take the world
 import * as S from '../sim.js';
 let bad = 0; const ok = (c, m) => { bad += !c; console.log((c ? 'ok   ' : 'FAIL ') + m); };
-const make = (raids) => { const w = S.newWorld(5); w.gentle = true; w.raids = raids; const me = S.addShip(w, 'me'); w.rocks = []; w.refill = 1e9; return {w, me, home: S.homeOf(w, me)}; };
+const make = (raids) => { const w = S.newWorld(5); w.gentle = true; w.raids = raids; const me = S.addShip(w, 'me'); me.delivered = 1; w.rocks = []; w.refill = 1e9; return {w, me, home: S.homeOf(w, me)}; };
 const seen = [];
 const run = (w, me, secs, each = () => {}) => { for (let k = 0; k < secs * 30; k++) { me.safe = 1e9; me.hp = 999; each(); S.step(w, {me: {}}, 1 / 30); w.rocks = []; seen.push(...w.events); } };
 const repo = (w) => w.drones.filter((d) => d.repo);
@@ -29,4 +29,10 @@ ok(home.owner === 'me' && seen.some((e) => e.k === 'lost' && /landed/.test(e.tex
 for (let k = 0; k < 6 && home.owner; k++) run(w, me, 60, () => { home.levels = {}; home.pop = Math.min(home.pop, 1.4); });
 ok(home.owner === null && seen.some((e) => e.k === 'lost' && /repossessed/.test(e.text)), 'keep ignoring them and the world is repossessed');
 ok(S.alerts(w, 'me').some((t) => /No world left/.test(t)), 'and you are told that the next wreck ends it');
+{ // a new player meets no bailiff before the first delivery, however long it takes
+  const {w, me} = make(true); me.delivered = 0; for (let t = 0; t < 400 / S.DT; t++) S.step(w, {});
+  ok(!w.drones.some((d) => d.repo) && (!w.rent || w.rent.n === 0), 'no bailiff comes in the first 400 s if nothing has been delivered');
+  me.delivered = 1; for (let t = 0; t < 120 / S.DT; t++) S.step(w, {});
+  ok(w.drones.some((d) => d.repo) || w.rent.n > 0, 'and after a first delivery the rent clock runs as before');
+}
 process.exit(bad ? 1 : 0);

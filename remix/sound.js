@@ -5,7 +5,13 @@ export const SOUNDS = {
   shot: {files: ['shotTick-1.ogg', 'shotTick-2.ogg'], gain: .12, jitter: .12},
   break: {files: ['wallBroken-1.ogg', 'wallBroken-2.ogg'], gain: .2, jitter: .1},
   carve: {files: ['hitWall.ogg'], gain: .13, jitter: .2},
-  gem: {files: ['itemBought.ogg'], gain: .15, jitter: .12},
+  gem: {files: ['itemBought.ogg'], gain: .15, jitter: .12},   // (gem1-3 below take over while the pack is loaded)
+  gem1: {files: ['gem1-1.mp3', 'gem1-2.mp3', 'gem1-3.mp3'], gain: .3, jitter: .03},
+  gem2: {files: ['gem2-1.mp3', 'gem2-2.mp3', 'gem2-3.mp3'], gain: .3, jitter: .03},
+  gem3: {files: ['gem3-1.mp3', 'gem3-2.mp3', 'gem3-3.mp3'], gain: .32, jitter: .03},
+  full: {files: ['full-1.mp3', 'full-2.mp3'], gain: .3, jitter: .02},
+  home: {files: ['home-1.mp3', 'home-2.mp3'], gain: .4, jitter: .02},
+  splinter: {files: ['splinter-1.mp3', 'splinter-2.mp3', 'splinter-3.mp3'], gain: .38, jitter: .05},
   point: {files: ['menuPick.ogg'], gain: .2, jitter: .06},
   hurt: {files: ['hitShip.ogg', 'hitWall.ogg'], gain: .2, jitter: .1},
   wreck: {files: ['bigBombBlast.ogg', 'bombBlast-1.ogg'], gain: .35, jitter: .08},
@@ -22,9 +28,13 @@ export const SOUNDS = {
   defeat: {files: ['gameOver.ogg'], gain: .3, jitter: 0.01},
 };
 // the match's music bed: a clean 16 s loop, kept far under the effects
+const FALL = {splinter: 'break', home: 'pay', full: 'point'};
+export const HUM = {file: 'hum.mp3', gain: .1};   // the laser's drone, looped while the beam is on
+// the audio session's synthesised pack (mp3 only, no ogg twin): checks treat it apart from the recorded clips
+export const PACK = new Set([...['gem1', 'gem2', 'gem3', 'full', 'home', 'splinter'].flatMap((k) => SOUNDS[k].files), HUM.file]);
 export const MUSIC = {file: 'musicBattle.ogg', gain: .12, loop: true};
 export function player(base = 'sound/') {
-  let ac = null, bus = null, mg = null, muted = false, streak = 0, gemAt = -9; const clips = {}, last = {}, pick = {};
+  let ac = null, bus = null, mg = null, muted = false, streak = 0, gemAt = -9, humSrc = null; const clips = {}, last = {}, pick = {};
   const level = () => { if (mg) mg.gain.setValueAtTime(muted ? 0 : MUSIC.gain, ac.currentTime); };
   const startMusic = () => {
     if (!clips[MUSIC.file] || out.music) return;
@@ -45,7 +55,7 @@ export function player(base = 'sound/') {
         try { ac = new (globalThis.AudioContext || globalThis.webkitAudioContext)(); } catch (e) { ac = null; return; } // no audio at all: the game plays on in silence
         const master = ac.createGain(), lim = ac.createDynamicsCompressor();
         master.gain.setValueAtTime(.6, 0); lim.threshold.setValueAtTime(-10, 0); lim.ratio.setValueAtTime(12, 0); master.connect(lim); lim.connect(ac.destination); bus = master; // one master level and a limiter: many sounds at once do not clip
-        const names = new Set([MUSIC.file]); for (const s of Object.values(SOUNDS)) for (const f of s.files) names.add(f);
+        const names = new Set([MUSIC.file, HUM.file]); for (const s of Object.values(SOUNDS)) for (const f of s.files) names.add(f);
         names.forEach(load);
         if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { try { (document.hidden ? ac.suspend() : ac.resume())?.catch?.(() => {}); } catch (e) {} });
       }
@@ -53,16 +63,29 @@ export function player(base = 'sound/') {
     },
     play(k, near = 1) { try { out.go(k, near); } catch (e) {} },
     go(k, near) {
-      const r = SOUNDS[k];
-      if (!r || !ac || muted || near <= 0 || ac.currentTime - (last[k] || 0) < .05) return;
+      if (!ac || muted || near <= 0) return;
+      let climb = 1, key = k; // gems picked up one after another climb the scale, and the take grows from small to big
+      if (k === 'gem') {
+        streak = ac.currentTime - gemAt < 1.2 ? Math.min(12, streak + 1) : 0; gemAt = ac.currentTime; climb = 1 + .06 * Math.min(streak, 8);
+        if (clips['gem1-1.mp3']) key = streak < 3 ? 'gem1' : streak < 6 ? 'gem2' : 'gem3'; else climb = Math.pow(2, streak / 24);
+      }
+      let r = SOUNDS[key];
+      if (r && !r.files.some((f) => clips[f]) && FALL[key]) r = SOUNDS[FALL[key]];   // pack not there (yet): the older clip
+      if (!r || ac.currentTime - (last[k] || 0) < .05) return;
       const ready = r.files.filter((f) => clips[f]); if (!ready.length) return;
       last[k] = ac.currentTime;
-      let climb = 1; // gems picked up one after another climb the scale, up to half an octave
-      if (k === 'gem') { streak = ac.currentTime - gemAt < 1.2 ? Math.min(12, streak + 1) : 0; gemAt = ac.currentTime; climb = Math.pow(2, streak / 24); }
-      let f = ready[Math.floor(Math.random() * ready.length)]; if (ready.length > 1 && f === pick[k]) f = ready[(ready.indexOf(f) + 1) % ready.length]; pick[k] = f;
+      let f = ready[Math.floor(Math.random() * ready.length)]; if (ready.length > 1 && f === pick[key]) f = ready[(ready.indexOf(f) + 1) % ready.length]; pick[key] = f;
       const t = ac.currentTime, gain = ac.createGain(), src = ac.createBufferSource();
       gain.gain.setValueAtTime(.0001, t); gain.gain.linearRampToValueAtTime(r.gain * near, t + .004); gain.connect(bus);
       src.buffer = clips[f]; src.playbackRate.setValueAtTime(climb * (1 + (2 * Math.random() - 1) * r.jitter), t); src.connect(gain); src.start(t);
+    },
+    // the laser's drone: on while the beam is held, off when it is let go
+    hum(on) {
+      try {
+        if (!ac || !clips[HUM.file]) return;
+        if (on && !humSrc && !muted) { const g = ac.createGain(); g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.linearRampToValueAtTime(HUM.gain, ac.currentTime + .08); g.connect(bus); const s = ac.createBufferSource(); s.buffer = clips[HUM.file]; s.loop = true; s.connect(g); s.start(); humSrc = {s, g}; }
+        else if ((!on || muted) && humSrc) { const {s, g} = humSrc; humSrc = null; g.gain.cancelScheduledValues(ac.currentTime); g.gain.setValueAtTime(g.gain.value, ac.currentTime); g.gain.linearRampToValueAtTime(.0001, ac.currentTime + .1); s.stop(ac.currentTime + .15); }
+      } catch (e) {}
     }};
   return out;
 }

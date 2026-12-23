@@ -34,17 +34,19 @@ const world = ({can = 'probably', decodeOk = (u) => true, style = 'promise', fet
   globalThis.webkitAudioContext = undefined;
 };
 const settle = () => new Promise((r) => setTimeout(r, 30));
-const clipFiles = new Set([MUSIC.file]); for (const s of Object.values(SOUNDS)) for (const f of s.files) clipFiles.add(f);
+const {PACK} = await import('../sound.js');   // the synthesised pack is mp3 only, apart from the recorded clips
+const clipFiles = new Set([MUSIC.file]); for (const s of Object.values(SOUNDS)) for (const f of s.files) if (!PACK.has(f)) clipFiles.add(f);
+const rec = (l) => l.filter((u) => ![...PACK].some((p) => u.endsWith(p)));
 // 1 a browser that cannot play Ogg Opus asks for the mp3 copies only
 world({can: ''}); let a = player(); a.wake(); await settle(); a.play('shot'); now = 1;
-ok(asked.length === clipFiles.size && asked.every((u) => u.endsWith('.mp3')), `no Ogg Opus: only mp3 copies are fetched (${asked.length} of ${clipFiles.size})`);
+ok(rec(asked).length === clipFiles.size && rec(asked).every((u) => u.endsWith('.mp3')), `no Ogg Opus: only mp3 copies are fetched (${rec(asked).length} of ${clipFiles.size})`);
 ok(started >= 1, 'the mp3 music starts');
 // 2 a browser that says yes asks for ogg first, mp3 never
 world(); a = player(); a.wake(); await settle();
-ok(asked.length === clipFiles.size && asked.every((u) => u.endsWith('.ogg')), 'Ogg Opus supported: only the ogg files are fetched');
+ok(rec(asked).length === clipFiles.size && rec(asked).every((u) => u.endsWith('.ogg')), 'Ogg Opus supported: only the ogg files are fetched');
 // 3 it said yes but the decode fails: the mp3 copy is tried and plays
 world({decodeOk: (u) => u.endsWith('.mp3')}); a = player(); a.wake(); await settle(); const s0 = started; now = 1; a.play('wreck');
-ok(asked.filter((u) => u.endsWith('.mp3')).length === clipFiles.size && started > s0, 'ogg decode fails: the mp3 copy is fetched, decoded and played');
+ok(rec(asked).filter((u) => u.endsWith('.mp3')).length === clipFiles.size && started > s0, 'ogg decode fails: the mp3 copy is fetched, decoded and played');
 // 4 old Safari decodeAudioData (callbacks, no promise)
 world({style: 'callback', can: ''}); a = player(); a.wake(); await settle(); const s1 = started; now = 1; a.play('wreck');
 ok(started > s1, 'the old callback-style decodeAudioData works');

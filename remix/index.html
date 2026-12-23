@@ -107,10 +107,28 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
 body.cam3.touch.calm #build:not(.can):not(.tutpoint){display:none!important}   /* BUILD only when there is enough to buy */
-body.cam3.touch.calm:not(.hq) #barrow{position:fixed;top:6px;left:8px;width:min(300px,calc(100vw - 190px));z-index:3}
-body.cam3.touch.calm:not(.hq) #barrow #ship{display:none}
-@media (max-width:500px){body.cam3.touch.calm:not(.hq) #barrow{top:44px;width:calc(100vw - 190px)}}
-body.cam3.touch.calm:not(.tray):not(.hq):not(.tut) #vitals{display:none}body.cam3.touch.calm:not(.tray):not(.hq) #colonies{display:none}
+body.cam3.touch:not(.hq) #barrow{position:fixed;top:6px;left:8px;width:min(300px,calc(100vw - 190px));z-index:3}
+body.cam3.touch:not(.hq) #barrow #ship{display:none}
+@media (max-width:500px){body.cam3.touch:not(.hq) #barrow{top:44px;width:calc(100vw - 190px)}}
+#pauseq{display:none}
+body.touch #pauseq{display:block;position:fixed;top:6px;left:316px;width:36px;height:36px;padding:0;background:#0d0b0f;border:1px solid #6e5326;border-radius:0;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);z-index:4;touch-action:none}
+body.touch #pauseq i{position:absolute;top:10px;width:5px;height:16px;background:#e6dcc4}body.touch #pauseq i:first-child{left:11px}body.touch #pauseq i:last-child{right:11px}
+body.intro #pauseq,body.touch:has(#menu[style*="flex"],#end[style*="flex"],#start:not([style*="none"])) #pauseq{display:none!important}
+body.cam3.touch #tag{display:none}
+body.cam3 #start{background:linear-gradient(180deg,rgba(4,6,24,.6),rgba(4,6,24,.1) 38%,rgba(4,6,24,.72))!important}body.cam3 #start::before{display:none}
+body.cam3 #menu,body.cam3 #end{background:rgba(5,7,24,.62)!important;backdrop-filter:blur(3px)}
+body.cam3 .big{border:3px solid #06222a;border-image:none;border-radius:10px;background:linear-gradient(#3cc8cc,#15858c);color:#05222a;text-shadow:0 1px 0 #ffffff55;box-shadow:0 5px 0 #0a4a50,0 9px 14px rgba(0,0,0,.5);clip-path:none}
+body.cam3 #play.big,body.cam3 #resume.big{background:linear-gradient(#ffae52,#e8601a);color:#2a1000;border-color:#3a1604;box-shadow:0 5px 0 #8a3510,0 9px 14px rgba(0,0,0,.5)}
+body.cam3 .row{flex-wrap:wrap;justify-content:center;gap:10px}body.cam3 .row .big{min-width:130px!important;flex:1 1 130px;font-size:14px;padding:2px 10px}
+body:has(#start:not([style*="none"])) :is(#hud,#stick,#knob,#fire,#laser,#colonies,#tray,#traypanel,#note,#adv,#clock,#alert,#view,#gun,#pauseq,#mute,#pause,#build,#retreat,#tut){visibility:hidden!important}
+body:has(#start:not([style*="none"])) #c{opacity:0!important}
+body.cam3 .big:active{transform:translateY(3px);box-shadow:0 2px 0 #0a4a50}
+
+@media (max-width:500px){body.touch #pauseq{left:8px}body.cam3.touch.calm:not(.hq) #barrow,body.cam3.touch:not(.hq) #barrow{top:50px}}
+body.cam3.touch:not(.hq):not(.calm) #vitals,body.cam3.touch.tray #vitals{position:fixed;top:34px;left:8px;width:min(300px,calc(100vw - 190px));display:flex;gap:3px;margin:0;z-index:3}
+body.cam3.touch:not(.hq) #vitals .meter{height:12px}body.cam3.touch:not(.hq) #vitals .meter b{font-size:10px;line-height:12px}
+@media (max-width:500px){body.cam3.touch:not(.hq):not(.calm) #vitals,body.cam3.touch.tray #vitals{top:78px;left:8px;width:calc(100vw - 190px)}}
+body.cam3.touch.calm:not(.tray):not(.hq):not(.tut) #vitals{display:none}body.cam3.touch:not(.tray):not(.hq) #colonies{display:none}
 @media (max-width:500px){#laser{right:144px;bottom:44px}#hud{width:calc(100vw - 12px);bottom:158px}#tag{font-size:13px}#clock{top:26px;right:96px}#alert{top:96px;right:96px}#mute{top:98px}#pause{top:146px}#colonies{top:196px}#colonies:has(button:nth-child(4)){grid-template-columns:1fr 1fr;width:min(344px,calc(100vw - 16px));max-height:calc(50vh - 244px);min-height:124px;align-content:start;overflow-y:auto;touch-action:pan-y}#colonies:has(button:nth-child(4)) button{min-height:40px}#colonies:has(button:nth-child(4)) .more{display:none!important}#colonies:has(button:nth-child(4)) img{width:24px;height:24px}
  #note{right:96px;top:250px}#note .pill{font-size:16px;padding:8px 12px}
  .how{grid-template-columns:1fr}#start .title{font-size:34px}#stats button{padding-left:0;padding-right:0;letter-spacing:-.02em}#ship span{display:none}}
@@ -325,7 +343,7 @@ body.hq #adv{z-index:9}
 @media (prefers-reduced-motion:reduce){#base .tile.first{animation:none;filter:brightness(1.2) drop-shadow(0 0 7px #ffd166)}}
 </style><link rel="stylesheet" href="dark.css"></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
-<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
+<div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><button id="pauseq" aria-label="Pause"><i></i><i></i></button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
 <div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="adv"><b id="advn"></b><span id="advt"></span></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
@@ -485,6 +503,7 @@ function rockShape(o) {
 }
 function draw() {
   const t00 = performance.now(), dpr = Math.min(2, devicePixelRatio || 1), three = cams.on();
+  document.body.classList.toggle('cam3', three);
   if (intro.fade !== null) { const k = Math.min(1, (fx.now - intro.fade) / .55); c.style.opacity = k; if (k >= 1) { intro.fade = null; c.style.opacity = ''; } }
   if (v3) v3.show(three || intro.fade !== null);
   if (three) return draw3(t00, dpr);
@@ -543,6 +562,12 @@ game.cams = cams; Object.defineProperty(game, 'v3', {get: () => v3});
 $('view').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cams.set(cams.view === 'b' ? 'a' : 'b', true); });
 addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.repeat && started && !paused) cams.set(cams.view === 'b' ? 'a' : 'b', true); });
 // the opening: close on your ship, round it, and out to whichever camera is on. A tap or a key ends it.
+// the start screen sits over the live 3D scene: the ship in front of the home planet
+function menuPose(P0, yaw, size) {
+  const hb = (typeof hq !== 'undefined' && hq.base && hq.base()) || w.worlds[0], [dx, dy] = delta(me.x, me.y, hb.x, hb.y), L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, back = size * 3.6 + 40, up = size * 1.6 + 16;
+  const sx = -uy * size * (innerWidth > innerHeight ? 3.4 : 1.4), sz = ux * size * (innerWidth > innerHeight ? 3.4 : 1.4);   // the ship stands to the left, clear of the title and buttons
+  return {eye: {x: -ux * back + sx, y: up, z: -uy * back + sz}, look: {x: ux * Math.min(L, 400) * .55 + sx, y: -size * .1, z: uy * Math.min(L, 400) * .55 + sz}, fov: 50};
+}
 const intro = {
   at: null, fade: null, held: null,
   running: () => intro.at !== null || intro.held !== null,
@@ -1027,7 +1052,7 @@ function arrows() {
       const lab = `HOME ${away}`; g.font = `800 ${15 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, ly = ay - Math.sin(a) * 30 * n + (Math.sin(a) > 0 ? -4 : 12 * n);
       g.fillStyle = 'rgba(13,11,15,.85)'; g.fillRect(ax - lw, ly - 12 * n, lw * 2, 17 * n); g.fillStyle = '#ffd166'; g.fillText(lab, ax, ly);
       game.edges.push({kind: 'home', x: ax * zoom, y: ay * zoom});
-    } else { g.strokeStyle = '#ffd166'; g.lineWidth = 3 * n; g.beginPath(); g.arc(x, y, hp.r + 20 + 4 * Math.sin(w.t * 5), 0, 7); g.stroke(); if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
+    } else { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
   }
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
@@ -1308,6 +1333,7 @@ const hq = {
   },
 };
 game.base = hq;
+$('pauseq').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (started && !paused) pause(true); });
 $('build').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hq.show(); });
 let shopAt = null;
 $('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); shopAt = [e.clientX, e.clientY]; });
@@ -1575,6 +1601,7 @@ const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown'];
 let news = {text: '', until: 0};
 function sounds() {
   tut.events();
+  audio.hum(started && !paused && !me.out && me.hp > 0 && (laserId !== null || keys.KeyE || keys.ShiftLeft || keys.ShiftRight));
   for (const e of w.events) {
     const own = e.by === me.id;
     fx.on(e);
@@ -1593,7 +1620,11 @@ function sounds() {
     if (e.k === 'lost' || e.k === 'built' || e.k === 'raid' || e.k === 'rent') news = {text: e.text, until: w.t + (e.k === 'built' ? 3.5 : 5)};
     if (e.k === 'countdown' && own) continue; // your own countdown is on the clock
     const k = e.k === 'raid' ? 'threat' : e.k === 'rent' ? 'claim' : own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
-    audio.play(k, own || EVERYWHERE.includes(e.k) ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600));
+    const loud = own || EVERYWHERE.includes(e.k) ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600);
+    if (own && e.k === 'pay' && w.t - (sounds.payAt ?? -9) > 1.5) audio.play('home', 1);   // the bell as you dock
+    if (own && e.k === 'pay') sounds.payAt = w.t;
+    if (own && e.k === 'gem' && S.hold && me.bar >= S.hold(me)) audio.play('full', 1);       // the hold is full
+    audio.play(k === 'break' ? 'splinter' : k, loud);
   }
 }
 // the menu freezes a solo match; a shared arena cannot stop for one player
@@ -1626,7 +1657,7 @@ let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
 $('start').style.display = started ? 'none' : '';
-function begin() { if (started) return; started = true; mouse = null; audio.wake(); $('start').style.display = 'none'; intro.open(); }
+function begin() { if (started) return; started = true; if (cams.pose === menuPose) cams.pose = null; mouse = null; audio.wake(); $('start').style.display = 'none'; intro.open(); }
 if (started && !q.has('online')) requestAnimationFrame(() => intro.open()); // Play again and Restart are runs too
 if (INTRO3) cams.load().catch((e) => { console.error(e); cams.loading = null; }); // fetched while the start screen is read
 $('play').addEventListener('click', begin);
@@ -1675,5 +1706,6 @@ function frame(now) {
   draw();
 }
 { const asked = q.get('cam'), ok = asked === 'a' || asked === 'b'; cams.set(ok ? asked : localStorage.emberCam === 'b' || localStorage.emberCam !== 'a' && matchMedia('(pointer: coarse)').matches && !navigator.webdriver ? 'b' : 'a', ok); } // ?cam=a / ?cam=b, else the last one used; a phone that has never chosen starts in 3D (test browsers keep the top view)
+if (!started && cams.view === 'b') cams.pose = menuPose;   // phones and ?cam=b: the title sits over the live scene
 requestAnimationFrame(frame);
 </script></body></html>

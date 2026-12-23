@@ -6,7 +6,7 @@ for tag, pg in pages(['phone', 'desk'], query='seed=11&bots=0&intro=0'):
     ok(pg.evaluate("game.w.raids === true"), f'{tag}: a solo match has rent day')
     pg.wait_for_timeout(700)
     ok(pg.evaluate(chip) == '', f'{tag}: it says nothing about rent in the first seconds')
-    pg.evaluate("game.w.rent.in = 40"); pg.wait_for_timeout(400); drawn(pg)
+    pg.evaluate("game.me.delivered = 1; game.w.rent.in = 40"); pg.wait_for_timeout(400); drawn(pg)
     t = pg.evaluate(chip); ok(t.startswith('RENT DAY 0:') and 'GO HOME' not in t, f'{tag}: the clock shows when rent is due ({t})')
     pg.evaluate("(()=>{const {me,w}=game, p=game.S.homeOf(w,me); game.inputs={}; me.x=(p.x+1150)%2400; me.y=(p.y+300)%2400; me.vx=me.vy=0; w.rent.in=15})()")
     pg.wait_for_timeout(1500); drawn(pg)

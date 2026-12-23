@@ -339,9 +339,12 @@ export const DWELL = 1; // passing over is not paying with points
 function stepWorlds(w, dt) {
   for (const s of w.ships) {
     const p = s.hp > 0 && w.worlds.find((q) => (q.owner !== s.id || s.bar && !s.bot && (w.rts || !full(q))) && dist(q, s) < q.r + REACH);
+    if (!p && w.rts && !s.bot && s.bar && s.hp > 0) {   // a ship with gems aboard that drifts close to its own home is drawn in: the reach is 1.5 times as wide for the pull, so a clumsy approach still docks
+      const h = homeOf(w, s); if (h) { const d = dist(h, s), near = (h.r + REACH) * 1.5; if (d < near && d > .5) { const [dx, dy] = delta(s.x, s.y, h.x, h.y), k = 150 * dt / d; if (Math.hypot(s.vx, s.vy) < 160) { s.vx += dx * k; s.vy += dy * k; } } }
+    }
     s.over = p && p.id === s.at ? s.over + dt : 0; s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
     if (!p || s.unload || s.over < DWELL) continue; // crossing a world costs nothing
-    if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = w.rts ? .06 : .1; if (w.rts && !s.bot) s.bank = (s.bank || 0) + 1; else p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
+    if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = w.rts ? .06 : .1; if (w.rts && !s.bot) { s.bank = (s.bank || 0) + 1; s.delivered = 1; } else p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
     if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
     if (!s.bar) continue;
     s.bar--; s.unload = s.bot && w.gentle ? .2 : .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
@@ -510,6 +513,7 @@ function stepRent(w, dt) {
   const p = homeOf(w, you) || w.worlds.find((q) => q.owner === you.id);
   r.at = p ? p.id : null;
   if (!p) { r.in = Math.max(r.in, RENT.warn); return; }
+  if (!you.delivered && !r.n) { r.in = Math.max(r.in, RENT.warn + 5); return; }   // a new player meets no bailiff before the first delivery
   r.in -= dt;
   if (r.in > 0) return;
   const v = wave(++r.n), from = rnd(w) * 6.2832;

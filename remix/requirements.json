@@ -418,6 +418,8 @@
    "id": "mark-three",
    "title": "A normal match reaches the third ship tier",
    "check": "node checks/mark-three.mjs",
+   "timeout": 600,
+   "note": "pure-node simulation of whole matches: passes (exit 0) but needs 200-300 s of CPU (12-23: match-ends 297 s, mark-three 227 s, playthrough 203 s). Run with a 600 s limit; it is slow, not hanging.",
    "state": "done",
    "red_at": "2026-12-14 18:16",
    "done_at": "2026-12-14 18:24"
@@ -498,6 +500,8 @@
    "id": "match-always-ends",
    "title": "Every match reaches a result within 20 minutes",
    "check": "node checks/match-ends.mjs",
+   "timeout": 600,
+   "note": "pure-node simulation of whole matches: passes (exit 0) but needs 200-300 s of CPU (12-23: match-ends 297 s, mark-three 227 s, playthrough 203 s). Run with a 600 s limit; it is slow, not hanging.",
    "state": "done",
    "red_at": "2026-12-14 17:41",
    "done_at": "2026-12-14 17:57"
@@ -834,6 +838,8 @@
    "id": "playthrough",
    "title": "A scripted new player (not the perfect bot) reaches first upgrade, first planet and a win in solo, and a mid-match joiner survives its first minute",
    "check": "node checks/playthrough.mjs",
+   "timeout": 600,
+   "note": "pure-node simulation of whole matches: passes (exit 0) but needs 200-300 s of CPU (12-23: match-ends 297 s, mark-three 227 s, playthrough 203 s). Run with a 600 s limit; it is slow, not hanging.",
    "state": "done",
    "red_at": "2026-12-15 12:27",
    "done_at": "2026-12-15 12:45"

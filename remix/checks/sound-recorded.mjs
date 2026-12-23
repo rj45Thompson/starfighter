@@ -11,16 +11,19 @@ ok(!/createOscillator|Math\.random\(\) \* 2 - 1|'sawtooth'|'square'|'triangle'|e
 const kinds = new Set([...readFileSync(here('sim.js'), 'utf8').matchAll(/say\(w, '(\w+)'/g)].map((m) => m[1]).concat(['theirclaim', 'defeat', 'lost', 'wreck', 'pop', 'break', 'gem', 'point', 'hurt', 'claim', 'win', 'threat', 'countdown', 'pay', 'learned']));
 kinds.delete('yard');
 let mod; try { mod = await import('../sound.js'); } catch (e) { mod = {}; }
-const {SOUNDS = {}, MUSIC = null, player} = mod;
+const {SOUNDS = {}, MUSIC = null, player, PACK = new Set(), HUM = null} = mod;
 const missing = [...kinds].filter((k) => !SOUNDS[k] || !(SOUNDS[k].files || []).length);
 ok(!missing.length && Object.keys(SOUNDS).length >= 17, `every event has a clip ${missing.join(' ')}`);
 const files = new Set(); for (const s of Object.values(SOUNDS)) for (const f of s.files || []) files.add(f);
 if (MUSIC) files.add(MUSIC.file);
+if (HUM) files.add(HUM.file);   // the laser's drone
 const gone = [...files].filter((f) => !existsSync(here('sound/' + f)));
 ok(files.size > 10 && !gone.length, `${files.size} clip files exist ${gone.join(' ')}`);
 const size = (f) => statSync(here('sound/' + f)).size;
 const sfx = new Set(); for (const s of Object.values(SOUNDS)) for (const f of s.files || []) sfx.add(f);
-const total = [...files].reduce((n, f) => n + (existsSync(here('sound/' + f)) ? size(f) : 0), 0);
+const total = [...files].filter((f) => !PACK.has(f)).reduce((n, f) => n + (existsSync(here('sound/' + f)) ? size(f) : 0), 0);
+const packKB = [...PACK].reduce((n, f) => n + (existsSync(here('sound/' + f)) ? size(f) : 0), 0);
+ok(packKB <= 200e3, `the synthesised pack ${(packKB / 1e3).toFixed(0)} KB, budget 200 KB`);
 ok(total <= 420e3, `all clips ${(total / 1e3).toFixed(0)} KB, budget 420 KB`);
 ok([...sfx].every((f) => !existsSync(here('sound/' + f)) || size(f) <= 45e3), 'no effect over 45 KB');
 const stray = existsSync(here('sound')) ? readdirSync(here('sound')).filter((f) => !files.has(f) && !(f.endsWith('.mp3') && files.has(f.replace(/\.mp3$/, '.ogg')))) : [];
@@ -31,14 +34,16 @@ ok(MUSIC && MUSIC.loop === true && MUSIC.gain > 0 && MUSIC.gain <= .2 && /\.ogg$
 // credits: the file, author, licence, source
 const credits = existsSync(here('CREDITS')) ? readFileSync(here('CREDITS'), 'utf8') : '';
 const lines = credits.split('\n');
-const unc = [...files].filter((f) => !lines.some((l) => l.includes(f) && /CC0/.test(l) && /https:\/\//.test(l)));
+const unc = [...files].filter((f) => !PACK.has(f) && !lines.some((l) => l.includes(f) && /CC0/.test(l) && /https:\/\//.test(l)));
+const uncPack = [...PACK].filter((f) => !lines.some((l) => l.includes(f.replace(/-\d\.mp3$/, '-*.mp3').replace(/\d-\*/, '*-*')) || l.includes(f)) && !credits.includes('synthesised by the audio session'));
+ok(!uncPack.length, `the synthesised pack is credited as such ${uncPack.join(' ')}`);
 ok(credits && !unc.length, `every file has a credit line (file, author, CC0, source) ${unc.join(' ')}`);
 const page = readFileSync(here('index.html'), 'utf8'), start = page.slice(page.indexOf('<div id="start">'), page.indexOf('<div id="start">') + 1500);
 ok(/Sound and music/.test(start) && /href="CREDITS"/.test(start), 'the start screen has a credits line linking to CREDITS');
 // served
 const srv = await serve({port: 0, bots: 0, seed: 5}), base = `http://127.0.0.1:${srv.port}`;
 const got = async (p) => { const r = await fetch(base + p); return [r.status, r.headers.get('content-type') || '']; };
-const notServed = []; for (const f of files) { const [s, t] = await got('/sound/' + f); if (s !== 200 || !/ogg/.test(t)) notServed.push(f); }
+const notServed = []; for (const f of files) { const [s, t] = await got('/sound/' + f); if (s !== 200 || !(PACK.has(f) ? /mpeg/ : /ogg/).test(t)) notServed.push(f); }
 ok(!notServed.length, `clips are served as audio/ogg ${notServed.slice(0, 3).join(' ')}`);
 ok((await got('/CREDITS'))[0] === 200, '/CREDITS is served');
 ok((await got('/sound/../server.mjs'))[0] === 404 && (await got('/sound/nope.ogg'))[0] === 404, 'nothing else under /sound is served');

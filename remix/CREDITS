@@ -35,3 +35,5 @@ Licences were read from each pack's own License.txt and from each OpenGameArt pa
 
 Every .ogg also has a same-named .mp3 in sound/: the same clip, same licence and author, re-encoded (MP3, 40 kbps mono / 56 kbps stereo music) by tools/make-fallback.py
 for browsers that cannot play Ogg Opus (Safari before 18.4). The game plays one or the other, never both.
+
+sound/gem*-*.mp3, full-*.mp3, home-*.mp3, hum.mp3, splinter-*.mp3: synthesised by the audio session (audio/astro/tools/build.py on anchor-demo main 2272c50e). Nothing third-party.
