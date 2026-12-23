@@ -311,6 +311,10 @@ body.adv #hud{bottom:32px}
 body.intro #adv,body.wait #adv{display:none!important}
 #build{align-self:flex-start!important}   /* BUILD sits at the left end of the panel: the ship in the middle stays in view */
 .meter{height:17px}.meter b{line-height:17px;font-size:14px}#barrow{height:20px}
+body.hq #adv{z-index:9}
+#base .tile.first{animation:firstbuy 1.2s ease-in-out infinite;position:relative;z-index:1}
+@keyframes firstbuy{50%{filter:brightness(1.35) drop-shadow(0 0 9px #ffd166)}}
+@media (prefers-reduced-motion:reduce){#base .tile.first{animation:none;filter:brightness(1.2) drop-shadow(0 0 7px #ffd166)}}
 </style><link rel="stylesheet" href="dark.css"></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
@@ -1222,15 +1226,16 @@ const hq = {
   show() {
     if (!w.rts || !started || paused || intro.running() || me.out || w.winner) return;
     if (!S.baseOf(w, me)) { news = {text: 'You have no planet to build on. Claim one.', until: w.t + 3}; return; }
-    hq.open = true; hq.render(); $('base').style.display = 'flex';
+    if (S.shop(w, me).every((it) => it.done || it.why)) { news = {text: (me.bank || 0) ? 'Nothing you can buy yet. Mine more gems and bring them here.' : 'Nothing to spend yet. Mine gems, bring them here.', until: w.t + 3.5}; return; }   // no full-screen shop with empty pockets
+    hq.open = true; hq.since = w.t; document.body.classList.add('hq'); hq.render(); $('base').style.display = 'flex';
     if (mouse) mouse.left = mouse.right = false; fireId = laserId = null;
   },
-  hide() { hq.open = false; $('base').style.display = 'none'; },
+  hide() { hq.open = false; document.body.classList.remove('hq'); $('base').style.display = 'none'; },
   render() {
-    const p = S.baseOf(w, me), items = S.shop(w, me), box = $('base'), tile = (it) => {
+    const p = S.baseOf(w, me), items = S.shop(w, me), box = $('base'), firstId = (items.find((it) => it.id === 'bay' && !it.done && !it.why) || items.find((it) => it.group !== 'ship' && !it.done && !it.why) || items.find((it) => !it.done && !it.why))?.id, tile = (it) => {
       const price = it.done ? (it.top > 1 ? 'MAX' : 'BUILT') : `<i class="gemi"></i> ${it.cost}`, pic = it.group === 'hull' ? `<img alt="" src="${art.url(it.id.slice(5))}">` : ICONS[it.id];
       const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
-      return `<button class="tile${it.done ? ' done' : it.why ? ' no' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
+      return `<button class="tile${it.done ? ' done' : it.why ? ' no' : it.id === firstId ? ' first' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
     };
     const part = (g0, title, cls = '') => { const l = items.filter((it) => it.group === g0); return l.length ? `<h3>${title}</h3><div class="grid ${cls}">${l.map(tile).join('')}</div>` : ''; };
     box.querySelector('header b').textContent = `${p.name} \u00b7 ${S.STAGES[S.stage(p) - 1]}`;
@@ -1248,6 +1253,7 @@ const hq = {
     const b = $('build'), p = w.rts && !me.out && !w.winner && S.baseOf(w, me);
     b.classList.toggle('has', !!p);
     if (hq.open && (!p || paused)) hq.hide();
+    if (hq.open && p && w.t - (hq.since || 0) > .8 && Math.hypot(me.vx, me.vy) > 70 && Math.hypot(...delta(me.x, me.y, p.x, p.y)) > p.r + 60) hq.hide();   // fly off and the shop gets out of your way
     if (!p) return;
     const items = S.shop(w, me), ready = items.filter((it) => !it.why);
     b.classList.toggle('can', ready.some((it) => it.group !== 'ship') || (ready.length > 0 && !!p.levels.bay));
@@ -1297,6 +1303,9 @@ $('base').addEventListener('click', (e) => {
   else if (e.target.id === 'basedone' || e.target === $('base')) hq.hide();
 });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && hq.open) { e.stopImmediatePropagation(); hq.hide(); } }, true);
+// the shop stops the match while it is open, so anything that means "fly" closes it: the stick side of the screen, the dim area round the card, or a movement key
+$('base').addEventListener('pointerdown', (e) => { if (hq.open && e.pointerType === 'touch' && (e.target === $('base') || (e.clientX < innerWidth * .32 && e.clientY > innerHeight * .55))) hq.hide(); }, true);
+addEventListener('keydown', (e) => { if (hq.open && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) hq.hide(); }, true);
 // the first run is taught by doing: one short line, and it waits until you have done it. SKIP ends it; MENU > Tutorial plays it again.
 const tut = {
   on: false, at: 0, t: 0, m: {}, said: '',
@@ -1366,6 +1375,7 @@ const adv = {
     ];
   },
   next(tasks) {   // out of the lesson: the best move for the game as it stands
+    if (hq.open) { const sh = S.shop(w, me), bay = sh.find((it) => it.id === 'bay'); if (bay && !bay.done) return bay.why ? `Engineering Bay: ${bay.why}. Fly out to mine` : `Tap the Engineering Bay, ${bay.cost} gems`; if (!tasks.find((t) => t.k === 'up').done) return 'Buy any ship upgrade'; }
     const open = tasks.find((t) => !t.done); if (open) return open.text;
     const shop = S.shop(w, me), bank = me.bank || 0;
     const aff = shop.find((it) => it.group === 'build' && !it.done && !it.why && it.id !== 'planet');

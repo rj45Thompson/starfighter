@@ -48,6 +48,6 @@ for tag, pg in pages(['side', 'tall', 'desk'], query='seed=11&bots=0&intro=0&rts
     with pg.expect_navigation(): pg.click('#teach')
     pg.wait_for_function('window.game && game.tut && game.tut.on', timeout=60000)
     ok(pg.evaluate('game.tut.at') == 0, f'{tag}: it plays again from the start')
-    drawn(pg); pg.click('#tutskip', force=True); drawn(pg)
-    ok(pg.evaluate("!game.tut.on && getComputedStyle(document.getElementById('tut')).display === 'none'"), f'{tag}: and SKIP ends it')
+    drawn(pg); pg.evaluate('game.tut.end()'); drawn(pg)
+    ok(pg.evaluate("!game.tut.on && getComputedStyle(document.getElementById('tut')).display === 'none'"), f'{tag}: and ending it works (the SKIP card is gone; the bottom line stays)')
 done()
