@@ -174,13 +174,15 @@ export async function make(S, art, before) {
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
       m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = Math.PI / 2; // the guard's front is +Z; the gunner's cannon (drone.glb) still points +x
     }
+    let hiLeft = 8;
     for (const rk of w.rocks) {
       const [dx, dy] = S.delta(O.x, O.y, rk.x, rk.y); if (Math.hypot(dx, dy) > FAR) continue;
-      const L = art.rockLook(rk, w.t), m = take('rock' + L.kind); if (!m) continue;
+      const L = art.rockLook(rk, w.t), near = Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 9 + 120, tintCol = ['#7aa8e0', '#6f95c8', '#c8946a'][L.tint];   // a cold rim on every rock, a little warmer or colder on some   // close rocks use the detailed mesh (rockN_hi), the field the light one
+      let m = near && hiLeft > 0 ? take('rock' + L.kind + '_hi', tintCol, .3) : null; if (m) hiLeft--; else m = take('rock' + L.kind, tintCol, .3); if (!m) continue;
       m.position.set(dx, 0, dy);
       const spin = L.turn * 5;
       m.rotation.set(spin * .7 + L.kind, spin, spin * .4);
-      m.scale.setScalar(rk.r * 1.06);
+      m.scale.set(rk.r * 1.06 * L.sx * L.flip, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06);   // every rock a little squashed or mirrored
       if (Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 1.25 + 8) m.visible = false; // never look out from inside a rock
     }
     for (const p of w.worlds) { // a shipyard's station circles its world, clear of the globe

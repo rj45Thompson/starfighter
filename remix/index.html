@@ -296,7 +296,8 @@ body.touch #traypanel #gun.flash{animation:none}
 #retreat small{display:inline;margin-left:6px}
 body.touch #retreat small{display:none}
 body.touch #gunhint,body.touch #retreathint{display:none!important}
-#note .pill{max-width:min(92vw,560px);white-space:normal;line-height:1.25}
+#note .pill{white-space:nowrap;line-height:1.25}
+@media (min-width:501px){#alert .pill,#clock .pill{white-space:nowrap}}
 @media (max-height:460px){#note .pill{font-size:14px;padding:3px 8px;line-height:1.1}}
 body.touch:has(#menu[style*="flex"],#end[style*="flex"],#start:not([style*="none"])) :is(#traypanel,#tray){display:none!important}
 </style><link rel="stylesheet" href="dark.css"></head>

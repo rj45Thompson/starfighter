@@ -86,14 +86,19 @@ export function drawDrone(ctx, drone, t = 0, opts = {}) {
 export function rockLook(o, t) {
   const h = hash(o.r0 ?? o.r, o.vx || 0, o.vy || 0), way = h & 8 ? -1 : 1, rate = 3 + (h >>> 4) % 5; // frames a second
   const frame = (((h >>> 8) % ROCK_FRAMES + Math.floor(t * rate) * way) % ROCK_FRAMES + ROCK_FRAMES) % ROCK_FRAMES;
-  return {kind: h % ROCK_KINDS, frame, turn: (h >>> 16) % 628 / 100 + t * way * .05};
+  return {kind: h % ROCK_KINDS, frame, turn: (h >>> 16) % 628 / 100 + t * way * .05, tint: (h >>> 12) % 3, flip: h & 16 ? -1 : 1, sx: .88 + (h >>> 24) % 25 / 100};   // tint 0 as painted, 1 colder, 2 warmer; a mirror and a squash, so three shapes do not read as three shapes
 }
 
+// the same painted sheet in a colder or a warmer cast, made once
+const rockSheet = (kind, tint) => !tint ? img['rock' + kind] : kept(`rock${kind} tint${tint}`, () => {
+  const src = img['rock' + kind], c = canvas(src.width, src.height), g = c.getContext('2d');
+  g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint === 1 ? 'rgba(70,120,190,.26)' : 'rgba(200,120,70,.24)'; g.fillRect(0, 0, c.width, c.height); c.url = src.url; c.src = src.src; return c;   // (same picture, a different cast)
+});
 export function drawRock(ctx, rock, t = 0, opts = {}) {
   if (!ready) return false;
   const [x, y] = place(rock, opts), {kind, frame, turn} = rockLook(rock, t);
-  const sheet = img['rock' + kind], c = sheet.width / ROCK_COLS, d = rock.r * 2.12;
-  ctx.save(); ctx.translate(x, y); ctx.rotate(turn);
+  const L = rockLook(rock, t), sheet = rockSheet(kind, L.tint), c = sheet.width / ROCK_COLS, d = rock.r * 2.12 * (rock.r > 40 ? 1 : 1);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(turn); ctx.scale(L.sx * L.flip, 2 - L.sx);
   ctx.drawImage(sheet, frame % ROCK_COLS * c, Math.floor(frame / ROCK_COLS) * c, c, c, -d / 2, -d / 2, d, d);
   ctx.restore();
   if (rock.hp !== undefined) { // struck: it smoulders

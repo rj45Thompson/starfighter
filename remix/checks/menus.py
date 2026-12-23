@@ -40,7 +40,7 @@ EMPIRE = """(n)=>{const {me,w,S}=game; me.safe=1e9; w.rocks=[]; w.refill=1e9; me
 HUD = '#tier button, #stats button, #vitals .meter, #barrow, #prompt, #ship, #mute, #pause, #clock .pill, #alert .pill, #note .pill, #colonies button'
 which = sys.argv[1]
 for tag in (*PHONES, 'desk'):
-    for _, pg in pages([tag], 'seed=11&bots=2', play=which != 'start'):
+    for _, pg in pages([tag], 'seed=11&bots=2', play=which != 'start', tray=False):
         if which == 'start':
             ok(pg.is_visible('#start') and pg.is_visible('#play'), f'{tag}: a start screen with a PLAY button')
             if not pg.is_visible('#play'): continue

@@ -26,7 +26,7 @@ for (const detail of ['phone', 'pc']) {
   let inside = true; const kinds = new Set();
   for (let i = 0; i < 200; i++) {
     const rock = {r: 16 + i * .17, vx: i % 13 - 6, vy: i % 7 - 3, x: 0, y: 0};
-    for (const t of [0, 1.3, 977]) { const a = drawn(() => art.drawRock(g, rock, t))[0]; inside &&= a[1] >= 0 && a[2] >= 0 && a[1] + a[3] <= a[0].width && a[2] + a[4] <= a[0].height && a[7] >= rock.r * 2; kinds.add(a[0].url); }
+    for (const t of [0, 1.3, 977]) { const a = drawn(() => art.drawRock(g, rock, t)).find((c) => c.length >= 9); inside &&= a[1] >= 0 && a[2] >= 0 && a[1] + a[3] <= a[0].width && a[2] + a[4] <= a[0].height && a[7] >= rock.r * 2; kinds.add(a[0].url); }
   }
   ok(inside && kinds.size === art.ROCK_KINDS, `${detail}: rock frames stay inside their sheets, cover the hit circle, ${kinds.size} kinds`);
   const one = {r: 30, vx: 5, vy: -2};
