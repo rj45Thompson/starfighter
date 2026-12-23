@@ -7,6 +7,7 @@ for tag, pg in pages(['phone', 'pt', 'desk'], 'seed=11&bots=0&home=0'):
     pg.evaluate("(()=>{const {me,w}=game; w.rocks=[{x:me.x+150,y:me.y,r:42,vx:0,vy:0}]; w.refill=1e9; me.a=0; me.safe=1e9})()"); drawn(pg)
     if tag != 'desk':
         L = pg.evaluate(BOX, '#laser'); ok(L is not None and L['r'] - L['l'] >= 40 and L['b'] - L['t'] >= 40, f'{tag}: a LASER button, 40 px or more: {L}')
+        pg.evaluate("document.body.classList.remove('tray')")   # the MORE tray is a drawer that opens over the controls for a moment; the buttons are measured with it shut
         others = {k: pg.evaluate(BOX, k) for k in ('#fire', '#pause', '#mute', '#hud', '#stick')}
         ok(L and not [k for k, b in others.items() if b and hit(L, b)], f'{tag}: it is clear of FIRE, MENU, SOUND, the panel and the stick {[k for k, b in others.items() if b and L and hit(L, b)]}')
         ok(L and L['l'] >= 0 and L['t'] >= 0 and L['r'] <= pg.viewport_size['width'] and L['b'] <= pg.viewport_size['height'], f'{tag}: on the screen')

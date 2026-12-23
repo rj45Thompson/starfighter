@@ -22,5 +22,5 @@ for tag, pg in pages(['phone']):
     cards = tall(pg, '#colonies button'); ok(cards and min(cards) >= 22, f'cards: {min(cards)} px high, as much as nine can have above the stick')
     low = pg.evaluate("document.getElementById('colonies').getBoundingClientRect().bottom"); top = pg.evaluate("document.getElementById('stick').getBoundingClientRect().top")
     ok(low <= top, f'and they still end above the stick ({low:.0f} of {top:.0f})')
-    pg.click('#pause'); h = tall(pg, '#menu button'); ok(min(h) >= 40, f'menu buttons: {min(h)} px high')
+    pg.evaluate("window.__trayHold = 1; if (document.body.classList.contains('touch')) document.body.classList.add('tray')"); pg.click('#pause'); h = tall(pg, '#menu button'); ok(min(h) >= 40, f'menu buttons: {min(h)} px high')
 done()

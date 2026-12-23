@@ -152,6 +152,28 @@ export async function make(S, art, before) {
     });
     return stands[k] = {top, low, out};
   }
+  // sparks and splinters: little glowing chips thrown by hits and breaks
+  const PN = 320, parts = [], pim = new T.InstancedMesh(new T.OctahedronGeometry(1, 0), new T.MeshBasicMaterial({toneMapped: false}), PN), pc = new T.Color(), pm = new T.Matrix4(), pq = new T.Quaternion(), pv = new T.Vector3(), ps = new T.Vector3();
+  pim.frustumCulled = false; pim.count = 0; pim.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(pim);
+  function burst(x, y, h, cols, n, speed, size, life) {
+    for (let i = 0; i < n; i++) {
+      if (parts.length >= PN) parts.shift();
+      const a = Math.random() * 6.283, sp = speed * (.3 + Math.random() * .7);
+      parts.push({x, y, h, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vh: (Math.random() - .2) * speed * .8, c: cols[i % cols.length], s: size * (.5 + Math.random()), life: life * (.6 + Math.random() * .6), t: 0});
+    }
+  }
+  function sparks(dt) {
+    let n = 0;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i]; p.t += dt; if (p.t >= p.life) { parts.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.h += p.vh * dt; p.vh -= 30 * dt; p.vx *= 1 - dt * 1.2; p.vy *= 1 - dt * 1.2;
+    }
+    for (const p of parts) {
+      const [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = 1 - p.t / p.life;
+      pv.set(dx, p.h, dy); ps.setScalar(p.s * (.3 + k * .7)); pm.compose(pv, pq, ps); pim.setMatrixAt(n, pm); pim.setColorAt(n, pc.setHex(p.c)); n++;
+    }
+    pim.count = n; pim.instanceMatrix.needsUpdate = true; if (pim.instanceColor) pim.instanceColor.needsUpdate = true;
+  }
   let post = null; // the turret's pedestal
   function pedestal(from, to, r) {
     if (!post) { post = new T.Mesh(new T.CylinderGeometry(.82, 1, 1, 12), new T.MeshStandardMaterial({color: 0x39425e, metalness: .5, roughness: .55, flatShading: true})); scene.add(post); }
@@ -242,6 +264,7 @@ export async function make(S, art, before) {
       s.visible = Math.hypot(dx, dy) < FAR;
     });
     for (const id in planets) if (planets[id] && !w.worlds[id]) planets[id].visible = false;
+    sparks(dt);
     if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
     R.render(scene, cam);
     return loose;
@@ -258,7 +281,7 @@ export async function make(S, art, before) {
   }
 
   return {
-    want, frame, project, canvas, SIZE, stand, cam,
+    want, frame, project, canvas, SIZE, stand, cam, burst,
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
     loaded: (name) => !!models[name],

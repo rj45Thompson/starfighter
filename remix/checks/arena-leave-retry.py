@@ -6,7 +6,7 @@ port = srv.stdout.readline().strip()
 FAKE = "window.WebSocket = class { constructor(){ this.readyState = 0; setTimeout(() => this.onclose && this.onclose(), 1200) } send(){} close(){} }"
 for tag, pg in pages(['phone', 'desk'], play=False):
     pg.goto(f'http://127.0.0.1:{port}/?online=1'); pg.wait_for_function("window.game && game.me && game.me.id.startsWith('p')", timeout=20000); pg.wait_for_timeout(500)
-    pg.click('#pause'); pg.wait_for_timeout(300)
+    pg.evaluate("window.__trayHold = 1; if (document.body.classList.contains('touch')) document.body.classList.add('tray')"); pg.click('#pause'); pg.wait_for_timeout(300)
     t = pg.evaluate("[...document.querySelectorAll('#menu button')].filter(b=>b.getClientRects().length).map(b=>b.textContent.trim().toUpperCase())")
     ok('RESUME' in t and any('LEAVE' in x for x in t), f'{tag}: the arena menu can leave the arena: {t}')
     b = pg.query_selector('#leave')

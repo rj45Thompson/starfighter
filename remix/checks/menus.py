@@ -76,7 +76,7 @@ for tag in (*PHONES, 'desk'):
                     top = pg.evaluate("document.getElementById('stick').getBoundingClientRect().top")
                     ok(low <= top + .5 and left <= pg.viewport_size['width'] / 2 - 40, f'{tag} {n} worlds: clear of the thumb and the middle (to {left:.0f} across, {low:.0f} of {top:.0f} down)')
         if which == 'overlays':
-            pg.evaluate(EMPIRE, 3); drawn(pg); pg.click('#pause'); drawn(pg)
+            pg.evaluate(EMPIRE, 3); drawn(pg); pg.evaluate("window.__trayHold = 1; if (document.body.classList.contains('touch')) document.body.classList.add('tray')"); pg.click('#pause'); drawn(pg)
             screen(pg, tag, 'pause', '#menu', '#menu button', '#menu, #menu .how > section')
             pg.click('#resume'); pg.evaluate("(()=>{const {w}=game, id=w.ships[1].id; w.worlds.slice(3).forEach(p=>p.owner=id); w.lead={id,left:.02}})()"); pg.wait_for_function('game.w.winner', timeout=30000); drawn(pg)
             screen(pg, tag, 'end', '#end', '#end button', '#end, #end .box')
