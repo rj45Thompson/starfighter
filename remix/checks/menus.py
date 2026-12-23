@@ -61,7 +61,7 @@ for tag in (*PHONES, 'desk'):
             pg.wait_for_function("[...document.querySelectorAll('#tier img')].every(e=>e.complete)", timeout=20000)
             ok(pg.evaluate("[...document.querySelectorAll('#tier img')].filter(e=>e.complete&&e.naturalWidth).length") == 2, f'{tag}: each refit shows its ship')
             pg.evaluate("(()=>{const {me,w,S}=game; w.worlds[6].owner=me.id; me.safe=0; S.hurt(w,me,9999)})()"); drawn(pg); drawn(pg)
-            screen(pg, tag, 'destroyed', '#note', '#mute, #pause', '#note .pill')
+            screen(pg, tag, 'destroyed', '#note', '#mute, #pause, #tray', '#note .pill')
             pg.evaluate("(()=>{const {w,me}=game; w.worlds.slice(0,6).forEach(p=>Object.assign(p,{owner:me.id,pop:3}))})()"); drawn(pg); drawn(pg)
             crossed(pg, tag, 'destroyed', '#note .pill, #clock .pill')
         if which == 'cards':
