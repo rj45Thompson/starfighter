@@ -297,6 +297,7 @@ body.touch #traypanel #gun.flash{animation:none}
 body.touch #retreat small{display:none}
 body.touch #gunhint,body.touch #retreathint{display:none!important}
 #note .pill{white-space:nowrap;line-height:1.25}
+@media (max-width:500px){#note .pill{white-space:normal;max-width:calc(100vw - 20px);box-sizing:border-box}}
 @media (min-width:501px){#alert .pill,#clock .pill{white-space:nowrap}}
 @media (max-height:460px){#note .pill{font-size:14px;padding:3px 8px;line-height:1.1}}
 body.touch:has(#menu[style*="flex"],#end[style*="flex"],#start:not([style*="none"])) :is(#traypanel,#tray){display:none!important}
@@ -309,6 +310,7 @@ body.adv #adv{display:flex}
 body.adv #hud{bottom:32px}
 @media (max-width:500px){body.adv #adv{width:calc(100vw - 12px);bottom:158px}body.adv #hud{bottom:186px}}
 body.intro #adv,body.wait #adv{display:none!important}
+@media (max-width:500px){#adv{height:auto;min-height:24px;padding:3px 10px}#advt{white-space:normal;text-align:right;line-height:1.15;font-size:13px}body.adv #hud{bottom:198px}}   /* a narrow phone: the line wraps to two lines instead of running off the edge */
 #build{align-self:flex-start!important}   /* BUILD sits at the left end of the panel: the ship in the middle stays in view */
 .meter{height:17px}.meter b{line-height:17px;font-size:14px}#barrow{height:20px}
 body.hq #adv{z-index:9}
@@ -1071,6 +1073,8 @@ function drawWorld(p) {
   // under the world, unless that is under a thumb control: then above it
   const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150); let ly = hidden ? y - p.r - 12 - line : under;
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
+  for (const id of ['build', 'vitals', 'barrow', 'adv']) { const r = $(id).getBoundingClientRect(); // under BUILD, the bars or the bottom line: above the planet instead, so "bring gems here" can be read
+    if (r.width && (lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) { ly = y - p.r - 12 - line * 1.4; break; } }
   if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = $(id).getBoundingClientRect(); // still under a button: up over it
     if ((lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) ly = (r.top - 4) / zoom - line * 1.3; }
   if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.save(); g.fillStyle = 'rgba(13,11,15,.72)'; g.fillRect(lx - hw - 2, ly - line + 3 / zoom, hw * 2 + 4, line * 2.35); g.restore(); g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); }   // a small dark plate behind the words, so they read over rocks
@@ -1138,7 +1142,8 @@ function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
     box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
-    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); press(b, () => { if (w.rts) return hq.show(); const p = w.worlds.find((q) => q.id === id); tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
+    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); press(b, () => { if (w.rts) { const q = w.worlds.find((x) => x.id === id); news = {text: `${q.name}: ${S.worldNote(q, me.id, true)}`, until: w.t + 3.5}; return; } const p = w.worlds.find((q) => q.id === id);   // the planet cards tell you about the planet; only BUILD (or B) opens the shop
+ tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
     if (call.isConnected) box.appendChild(call); // the guard ship button stays last
   }
   mine.forEach((p, n) => {

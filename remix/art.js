@@ -43,6 +43,7 @@ const glow = (colour, soft) => kept(`glow ${colour} ${soft}`, () => {
   g.fillStyle = f; g.fillRect(0, 0, 64, 64); g.globalCompositeOperation = 'source-in'; g.fillStyle = colour; g.fillRect(0, 0, 64, 64); return c;
 });
 
+const shade = () => kept('shade', () => { const c = canvas(64, 64), g = c.getContext('2d'), f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, 'rgba(4,3,8,.7)'); f.addColorStop(.6, 'rgba(4,3,8,.4)'); f.addColorStop(1, 'rgba(4,3,8,0)'); g.fillStyle = f; g.fillRect(0, 0, 64, 64); return c; });
 // the hull with a thin rim in the captain's colour, made once per picture and colour
 const rimmed = (name, colour) => kept(`${name} ${colour}`, () => {
   const src = img[name], line = Math.max(1, Math.round(1.6 * scale)), pad = line + 1;
@@ -56,7 +57,8 @@ const rimmed = (name, colour) => kept(`${name} ${colour}`, () => {
 
 function craft(ctx, name, o, t, opts) {
   const [x, y] = place(o, opts), colour = opts.colour || '#2bb6d6';
-  const pic = rimmed(name, colour), w = pic.width / scale, h = pic.height / scale;
+  const K = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 1.15 : 1;   // a little larger under a thumb
+  const pic = rimmed(name, colour), w = pic.width / scale * K, h = pic.height / scale * K;
   ctx.save(); ctx.translate(x, y); ctx.rotate(o.a || 0);
   const half = img[name].width / scale / 2, speed = Math.hypot(o.vx || 0, o.vy || 0);
   ctx.drawImage(glow(colour, .5), -w * .95, -w * .95, w * 1.9, w * 1.9);   // a soft glow in the captain's colour, so a dark hull is easy to find
@@ -66,7 +68,12 @@ function craft(ctx, name, o, t, opts) {
     ctx.drawImage(glow('#ff9a45', .95), -half - len, -h * .14, len * 1.6, h * .28);
     ctx.globalCompositeOperation = 'source-over';
   }
+  // a soft dark halo first, so a dark hull never melts into a rock of its own colour; the hull itself is lifted a little, and the drive always glows
+  ctx.drawImage(shade(), -w * .75, -w * .75, w * 1.5, w * 1.5);
+  ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glow('#ff9a45', .55), -half * K - w * .14, -h * .12, w * .34, h * .24); ctx.globalCompositeOperation = 'source-over';
+  if ('filter' in ctx) ctx.filter = 'brightness(1.5) contrast(1.06)';
   ctx.drawImage(pic, -w / 2, -h / 2, w, h);
+  if ('filter' in ctx) ctx.filter = 'none';
   ctx.restore();
 }
 
