@@ -2,5 +2,11 @@
 @font-face{font-family:'Cinzel';font-weight:400 900;font-style:normal;font-display:block;src:url(fonts/Cinzel-var.woff2) format('woff2')}
 @font-face{font-family:'Chakra Petch';font-weight:500;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-500.woff2) format('woff2')}
 @font-face{font-family:'Chakra Petch';font-weight:700;font-style:normal;font-display:block;src:url(fonts/ChakraPetch-700.woff2) format('woff2')}
-#start{background:#050407 url(art/plates/title.webp) center/cover no-repeat}
-#menu,#end{background:#050407 url(art/plates/nebula-crimson.webp) center/cover no-repeat}
+/* one family: the stars on dark blue before the scene is ready (no painted backgrounds, nothing red), block plates as pictures for every big button */
+#start,#menu,#end{background-color:#060a22;background-image:radial-gradient(60% 50% at 72% 28%,rgba(90,70,200,.35),transparent),radial-gradient(50% 40% at 20% 75%,rgba(40,120,200,.25),transparent),radial-gradient(1.5px 1.5px at 8% 14%,#fff 50%,transparent 55%),radial-gradient(1px 1px at 18% 62%,#cfe0ff 50%,transparent 55%),radial-gradient(2px 2px at 27% 31%,#fff 50%,transparent 55%),radial-gradient(1px 1px at 36% 84%,#fff 50%,transparent 55%),radial-gradient(1.5px 1.5px at 44% 9%,#ffe8b8 50%,transparent 55%),radial-gradient(1px 1px at 53% 47%,#fff 50%,transparent 55%),radial-gradient(2px 2px at 61% 71%,#cfe0ff 50%,transparent 55%),radial-gradient(1px 1px at 69% 19%,#fff 50%,transparent 55%),radial-gradient(1.5px 1.5px at 77% 55%,#fff 50%,transparent 55%),radial-gradient(1px 1px at 84% 88%,#ffe8b8 50%,transparent 55%),radial-gradient(2px 2px at 91% 36%,#fff 50%,transparent 55%),radial-gradient(1px 1px at 96% 66%,#cfe0ff 50%,transparent 55%),radial-gradient(1px 1px at 5% 91%,#fff 50%,transparent 55%)}
+body .big,body .big.quiet,body #build,body #fire,body #laser,body #tray{white-space:nowrap;font-family:'Chakra Petch',system-ui,sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:.08em;border:12px solid transparent;border-image:url(ui/block-teal.svg) 10 fill / 12px;border-radius:0;background:none;box-shadow:none;clip-path:none;color:#04201f;text-shadow:none;padding:0 14px;box-sizing:border-box}
+body #play,body #resume,body #build,body #fire,body .big.go{border-image-source:url(ui/block-orange.svg);color:#2a1000}
+body #tray{font-size:14px;color:#04201f}
+body #fire,body #laser{border-radius:0;display:flex;align-items:center;justify-content:center;padding:0;line-height:1}
+body #fire{width:108px;height:108px;font-size:22px}body #laser{width:74px;height:74px;font-size:13px}
+body .big:hover,body #fire:hover,body #laser:hover{filter:brightness(1.08)}body .big:active,body #fire:active,body #laser:active,body #fire.on,body #laser.on{filter:brightness(.92);transform:translateY(2px)}

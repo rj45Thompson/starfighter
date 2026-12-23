@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="en"><head>
+<meta name="color-scheme" content="dark"><style>html,body{background:#060a22}</style>
 <meta name="build" content="astro-1223-f">
 <script src="fit.js" data-home="https://rj45thompson.github.io/anchor-demo/arcade/"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Broke Astro Miner Simulator</title><link rel="icon" href="data:,">
 <style>
 :root{--ink:#f4f6ff;--soft:#c4cdf5;--gold:#ffd166;--ember:#ff8a3c;--line:#4c5ca8;--panel:linear-gradient(180deg,#1f2a58,#101733)}
-html,body{margin:0;height:100%;overflow:hidden;background:#05060f;touch-action:none;font:600 14px/1.3 system-ui,"Segoe UI",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#060a22;touch-action:none;font:600 14px/1.3 system-ui,"Segoe UI",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 canvas{display:block}
 #hit{position:fixed;inset:0;pointer-events:none;opacity:0}
 /* one kind of panel and one kind of button for every screen */
@@ -118,11 +119,12 @@ body.touch #pauseq i{position:absolute;top:10px;width:5px;height:16px;background
 body.intro #pauseq,body.touch:has(#menu[style*="flex"],#end[style*="flex"],#start:not([style*="none"])) #pauseq{display:none!important}
 body.cam3.touch #tag{display:none}
 body.cam3.touch #note{position:fixed;left:8px;top:54px;right:auto;bottom:auto;text-align:left;transform:none;width:auto;max-width:calc(100vw - 190px);z-index:3}
-@media (max-width:500px){body.cam3.touch #note{top:112px!important;right:auto!important}body.cam3.touch #build{bottom:200px;min-width:0;width:104px;padding:0 6px;font-size:12px;gap:4px;letter-spacing:.04em}}
+@media (max-width:500px){body.cam3.touch #note{top:112px!important;right:auto!important}body.cam3.touch #build{bottom:200px;min-width:0;width:92px;padding:0 6px;font-size:12px;gap:4px;letter-spacing:.04em}}
 body.cam3 #start{background:linear-gradient(180deg,rgba(4,6,24,.6),rgba(4,6,24,.1) 38%,rgba(4,6,24,.72))!important}body.cam3 #start::before{display:none}
-body.cam3 #menu,body.cam3 #end{background:rgba(5,7,24,.34)!important;backdrop-filter:blur(1.5px)}
-body.cam3 .big{border:3px solid #06222a;border-image:none;border-radius:10px;background:linear-gradient(#3cc8cc,#15858c);color:#05222a;text-shadow:0 1px 0 #ffffff55;box-shadow:0 5px 0 #0a4a50,0 9px 14px rgba(0,0,0,.5);clip-path:none}
-body.cam3 #play.big,body.cam3 #resume.big{background:linear-gradient(#ffae52,#e8601a);color:#2a1000;border-color:#3a1604;box-shadow:0 5px 0 #8a3510,0 9px 14px rgba(0,0,0,.5)}
+body:has(#menu[style*="flex"],#end[style*="flex"]) :is(#hud,#stick,#knob,#fire,#laser,#build,#pauseq,#tray,#traypanel,#view,#gun,#mute,#pause,#colonies,#note,#adv,#clock,#alert,#retreat){visibility:hidden!important}
+body.cam3:has(#menu[style*="flex"],#end[style*="flex"]) #c{opacity:0!important}
+body.cam3 #end #holds{display:none}body.cam3 #end .box{background:rgba(6,10,30,.72)!important;border:3px solid #3cc8cc!important;border-image:none!important;border-radius:0}
+body.cam3 #menu{background:rgba(5,7,24,.34)!important;backdrop-filter:blur(1.5px)}body.cam3 #end{background:rgba(5,7,24,.12)!important}
 body.cam3 .row{flex-wrap:wrap;justify-content:center;gap:10px}body.cam3 .row .big{min-width:130px!important;flex:1 1 130px;font-size:14px;padding:2px 10px}
 body:has(#start:not([style*="none"])) :is(#hud,#stick,#knob,#fire,#laser,#colonies,#tray,#traypanel,#note,#adv,#clock,#alert,#view,#gun,#pauseq,#mute,#pause,#build,#retreat,#tut){visibility:hidden!important}
 body:has(#start:not([style*="none"])) #c{opacity:0!important}
@@ -135,7 +137,6 @@ body.cam3 #menu.showhow .how>section{display:none}body.cam3 #menu.showhow .how>s
 body.cam3 #menu.showhow .row:not(#howNav){display:none!important}body.cam3 #menu.showhow #howNav{display:flex}
 body.cam3 #menu .box{background:transparent!important;border:0!important;border-image:none!important;box-shadow:none!important;max-width:min(420px,92vw)}
 body.cam3 #menu .title{font-size:34px;text-shadow:0 3px 0 #000a}
-body.cam3 .big.quiet{background:linear-gradient(#3cc8cc,#15858c)!important;color:#05222a!important;border:3px solid #06222a!important}
 body.cam3 #menu .row{flex-direction:column;align-items:stretch}body.cam3 #menu .row .big{flex:none;width:100%}
 body.cam3 #menu #howNav{flex-direction:row;flex-wrap:wrap}body.cam3 #menu #howNav .big{flex:1 1 90px;width:auto}
 body.cam3 #menu .how>section{background:rgba(6,10,30,.82);border:2px solid #3cc8cc;border-radius:12px;padding:12px 14px}
@@ -156,7 +157,7 @@ body.cam3.touch.calm:not(.tray):not(.hq):not(.tut) #vitals{display:none}body.cam
 /* the BACK button from fit.js has the top left corner: the name, the cards and the title make room for it */
 @media (max-width:500px){body:has(#fsBack) #clock{left:calc(max(8px,env(safe-area-inset-left)) + 104px)}}
 /* fit.js offers full screen in a pill: any first tap already asks, so on the start screen it only covered the words */
-body:has(#start:not([style*="none"])) #fsPrompt{display:none!important}
+body:has(#start:not([style*="none"])) #fsPrompt,body:has(#menu[style*="flex"],#end[style*="flex"],#base[style*="flex"]) #fsPrompt{display:none!important}
 body:has(#fsBack) #tag{left:calc(max(8px,env(safe-area-inset-left)) + 112px)}
 @media (min-width:501px) and (min-height:461px){body:has(#fsBack) #colonies{top:calc(max(8px,env(safe-area-inset-top)) + 50px)}}
 /* a sideways phone has no room for it beside the cards and the stick: there it is on the start, pause and end screens */
@@ -583,6 +584,12 @@ game.cams = cams; Object.defineProperty(game, 'v3', {get: () => v3});
 $('view').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); cams.set(cams.view === 'b' ? 'a' : 'b', true); });
 addEventListener('keydown', (e) => { if (e.code === 'KeyC' && !e.repeat && started && !paused) cams.set(cams.view === 'b' ? 'a' : 'b', true); });
 // the opening: close on your ship, round it, and out to whichever camera is on. A tap or a key ends it.
+// the end screen sits over the 3D scene too: the camera circles your home planet while gems rain
+function endPose(P0, yaw, size) {
+  const hb = (hq.base && hq.base()) || w.worlds[0], [dx, dy] = delta(me.x, me.y, hb.x, hb.y), a = w.t * .12, R = hb.r * 3.1 + 60;
+  return {eye: {x: dx + Math.cos(a) * R, y: hb.r * .8, z: dy + Math.sin(a) * R}, look: {x: dx, y: -hb.r * .45, z: dy}, fov: 55};
+}
+const confetti = () => { if (!v3 || cams.pose !== endPose || Math.random() > .5) return; const hb = (hq.base && hq.base()) || w.worlds[0]; for (let i = 0; i < 2; i++) v3.burst(hb.x + (Math.random() - .5) * hb.r * 6, hb.y + (Math.random() - .5) * hb.r * 6, hb.r * (1.2 + Math.random()), [0x3fe6ff, 0xff5adc, 0x7dff6a, 0xffd166, 0xffffff], 1, 14, 1.7, 3.4); };
 // the start screen sits over the live 3D scene: the ship in front of the home planet
 function menuPose(P0, yaw, size) {
   const hb = (typeof hq !== 'undefined' && hq.base && hq.base()) || w.worlds[0], [dx, dy] = delta(me.x, me.y, hb.x, hb.y), L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, back = size * 3.6 + 40, up = size * 1.6 + 16;
@@ -1068,7 +1075,14 @@ function arrows() {
     const [x, y] = at(hp), n = base / zoom, away = Math.round(Math.hypot(...delta(me.x, me.y, hp.x, hp.y)) / 10);
     if (!seen(x, y, -hp.r)) {
       const dx = x - cx, dy = y - cy, k = edge(dx, dy), a = Math.atan2(dy, dx);
-      const [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34).map((v) => v / zoom);
+      let [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34).map((v) => v / zoom);
+      if (cams.on()) {   // 3D: the arrow rides the very edge of the picture (clear of the bars, the ship and the thumbs), never over what you aim at
+        const Wd = innerWidth, Hd = innerHeight, m = 30, top3 = 120, bot3 = Hd * .58, ux = x * zoom - Wd / 2, uy = y * zoom - Hd / 2;
+        const kk = Math.min(ux ? ((ux > 0 ? Wd - m : m) - Wd / 2) / ux : 9, uy ? ((uy > 0 ? bot3 : top3) - Hd / 2) / uy : 9, 9);
+        let px = Wd / 2 + ux * kk, py = Hd / 2 + uy * kk;
+        if (Math.abs(px - Wd / 2) < Wd * .28) px = ux < 0 ? m + 26 : Wd - m - 26;   // straight behind you: slide to a side
+        ax = px / zoom; ay = py / zoom;
+      }
       poly(ax, ay, [[22, 0], [-12, 16], [-4, 0], [-12, -16]].map((v) => v.map((z) => z * n * 1.5 * (1 + .12 * Math.sin(w.t * 5)))), '#ffd166', a, '#000');
       const lab = `HOME ${away}`; g.font = `800 ${15 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, ly = ay - Math.sin(a) * 30 * n + (Math.sin(a) > 0 ? -4 : 12 * n);
       g.fillStyle = 'rgba(13,11,15,.85)'; g.fillRect(ax - lw, ly - 12 * n, lw * 2, 17 * n); g.fillStyle = '#ffd166'; g.fillText(lab, ax, ly);
@@ -1235,6 +1249,7 @@ function match() {
   const time = w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
   html($('clock'), (time ? `<span class="pill">${time}</span> ` : '') + rentChip());
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
+  { const on = !!(w.winner || me.out) && cams.view === 'b' && started; if (on && !cams.pose) cams.pose = endPose; else if (!on && cams.pose === endPose) cams.pose = null; confetti(); }
   if (w.winner || me.out) html($('holds'), w.worlds.slice(0, 7).map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
   html($('next'), net && w.winner && w.next ? `Next match in ${w.next} s. Rent resets.` : '');
   if (me.out && !w.winner) {
