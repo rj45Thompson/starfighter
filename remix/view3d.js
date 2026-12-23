@@ -128,7 +128,7 @@ export async function make(S, art, before) {
   function chasePose(me, out) {
     const s = SIZE[me.cls] || 20, tall = H0 > W0 ? 1 : 0, back = (s * 2.5 + 38) * (1 + .16 * speedK) * (tall ? 1.35 : 1), up = (s * .95 + 17) * (tall ? 1.5 : 1), ahead = s * 3 + 70;
     out.eye.set(-Math.cos(yaw) * back, up, -Math.sin(yaw) * back);
-    out.look.set(Math.cos(yaw) * ahead, 0, Math.sin(yaw) * ahead);
+    out.look.set(Math.cos(yaw) * ahead, -s * .75, Math.sin(yaw) * ahead);   // aim a little below the ship: it rides higher on the screen, clear of the bars
     out.fov = tall ? 68 : 50; return out;
   }
   const P0 = {eye: new T.Vector3(), look: new T.Vector3(), fov: 50};

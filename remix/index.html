@@ -300,10 +300,21 @@ body.touch #gunhint,body.touch #retreathint{display:none!important}
 @media (min-width:501px){#alert .pill,#clock .pill{white-space:nowrap}}
 @media (max-height:460px){#note .pill{font-size:14px;padding:3px 8px;line-height:1.1}}
 body.touch:has(#menu[style*="flex"],#end[style*="flex"],#start:not([style*="none"])) :is(#traypanel,#tray){display:none!important}
+/* the bottom line: how far you are (left) and the one best next thing to do (right), read from the live game; never a pop-up, never in the way */
+#tut{display:none!important}
+#adv{position:fixed;left:0;right:0;margin:0 auto;bottom:4px;width:min(460px,calc(100vw - 300px));height:24px;box-sizing:border-box;display:none;align-items:center;gap:10px;padding:0 10px;background:#0d0b0fe6;border:1px solid #6e5326;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px);z-index:2;pointer-events:none;font:700 14px/1 'Chakra Petch',sans-serif;color:var(--ink)}
+#adv b{flex:none;font:800 14px Cinzel,serif;color:var(--gold);letter-spacing:.04em}
+#advt{margin-left:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.adv #adv{display:flex}
+body.adv #hud{bottom:32px}
+@media (max-width:500px){body.adv #adv{width:calc(100vw - 12px);bottom:158px}body.adv #hud{bottom:186px}}
+body.intro #adv,body.wait #adv{display:none!important}
+#build{align-self:flex-start!important}   /* BUILD sits at the left end of the panel: the ship in the middle stays in view */
+.meter{height:17px}.meter b{line-height:17px;font-size:13px}#barrow{height:20px}
 </style><link rel="stylesheet" href="dark.css"></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
-<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
+<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="adv"><b id="advn"></b><span id="advt"></span></div><div id="clock"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">LASER</button>
 <div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
@@ -990,15 +1001,17 @@ function arrows() {
     g.lineWidth = 4 * n; g.strokeStyle = 'rgba(255,59,48,.25)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.stroke();
     g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(ax, ay, rr, -1.571, -1.571 + 6.283 * k0); g.stroke();
   }
-  const hp = !rp && tut.step()?.home && hq.base();
+  const hp = w.rts && !me.out && !w.winner && hq.base();   // the way home, always: the gold arrow at the edge with the distance, or a gold ring round it
   if (hp) {
-    const [x, y] = at(hp), n = base / zoom;
+    const [x, y] = at(hp), n = base / zoom, away = Math.round(Math.hypot(...delta(me.x, me.y, hp.x, hp.y)) / 10);
     if (!seen(x, y, -hp.r)) {
       const dx = x - cx, dy = y - cy, k = edge(dx, dy), a = Math.atan2(dy, dx);
       const [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34).map((v) => v / zoom);
-      poly(ax, ay, [[22, 0], [-12, 16], [-4, 0], [-12, -16]].map((v) => v.map((z) => z * n * (1 + .12 * Math.sin(w.t * 5)))), '#ffd166', a, '#000');
-      game.edges.push({kind: 'tut', x: ax * zoom, y: ay * zoom});
-    } else { g.strokeStyle = '#ffd166'; g.lineWidth = 3 * n; g.beginPath(); g.arc(x, y, hp.r + 20 + 4 * Math.sin(w.t * 5), 0, 7); g.stroke(); }
+      poly(ax, ay, [[22, 0], [-12, 16], [-4, 0], [-12, -16]].map((v) => v.map((z) => z * n * 1.5 * (1 + .12 * Math.sin(w.t * 5)))), '#ffd166', a, '#000');
+      const lab = `HOME ${away}`; g.font = `800 ${15 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, ly = ay - Math.sin(a) * 30 * n + (Math.sin(a) > 0 ? -4 : 12 * n);
+      g.fillStyle = 'rgba(13,11,15,.85)'; g.fillRect(ax - lw, ly - 12 * n, lw * 2, 17 * n); g.fillStyle = '#ffd166'; g.fillText(lab, ax, ly);
+      game.edges.push({kind: 'home', x: ax * zoom, y: ay * zoom});
+    } else { g.strokeStyle = '#ffd166'; g.lineWidth = 3 * n; g.beginPath(); g.arc(x, y, hp.r + 20 + 4 * Math.sin(w.t * 5), 0, 7); g.stroke(); g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); }
   }
   for (const {p, by} of S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r)) continue;
@@ -1056,7 +1069,7 @@ function drawWorld(p) {
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
   if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = $(id).getBoundingClientRect(); // still under a button: up over it
     if ((lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) ly = (r.top - 4) / zoom - line * 1.3; }
-  if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); }
+  if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.save(); g.fillStyle = 'rgba(13,11,15,.72)'; g.fillRect(lx - hw - 2, ly - line + 3 / zoom, hw * 2 + 4, line * 2.35); g.restore(); g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); }   // a small dark plate behind the words, so they read over rocks
   (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom};
 }
 // the mining laser: a hot beam with a bright core, a glow and sparks where it cuts; craters on the rock are drawn with the rock
@@ -1335,11 +1348,49 @@ const tut = {
     for (const id of ['build', 'retreat']) $(id).classList.toggle('tutpoint', s.point === id && !hq.open && !(id === 'retreat' && retreat.on));
   },
 };
+// the adviser: progress and the single best next thing, read from the game state every frame
+const adv = {
+  keep: (() => { try { return JSON.parse(localStorage.emberAdv || '{}'); } catch { return {}; } })(),
+  mark(k) { if (!adv.keep[k]) { adv.keep[k] = 1; try { localStorage.emberAdv = JSON.stringify(adv.keep); } catch { /* private mode */ } } },
+  tasks() {
+    const p = hq.base(), bay = !!p?.levels.bay, held = me.bar + (me.bank || 0), bayCost = p ? S.shop(w, me).find((it) => it.id === 'bay')?.cost : undefined;
+    return [
+      {k: 'rock', done: tut.m.broke || (me.broke || 0) > 0 || held > 0, text: touch ? 'Shoot a rock: hold FIRE' : 'Shoot a rock: click to fire'},
+      {k: 'gems', done: held >= 12 || bay, text: `Scoop green gems ${Math.min(12, held)}/12`},
+      {k: 'home', done: (me.bank || 0) >= 12 || bay, text: me.bar ? `Fly your ${me.bar} gems home to ${p?.name || 'your planet'}` : `Fly home to ${p?.name || 'your planet'} and sit on it`},
+      {k: 'bay', done: bay, text: (me.bank || 0) < (bayCost ?? 0) ? `Bank ${bayCost - (me.bank || 0)} more gems for an Engineering Bay` : touch ? 'Tap BUILD: an Engineering Bay' : 'Press B: build an Engineering Bay'},
+      {k: 'up', done: S.STATS.some((k) => me.stat[k] > 0), text: 'Buy a ship upgrade at BUILD'},
+      {k: 'rent', done: (w.rent && w.rent.n > 0 && !w.rent.live) || adv.keep.rent, text: w.rent?.live ? 'Repo men! Shoot them before they land' : 'Rent day is coming: keep a gun near home'},
+      {k: 'retreat', done: tut.m.retreated || adv.keep.retreat, text: touch ? 'Far from home? Tap RETREAT' : 'Far from home? Press R to retreat'},
+      {k: 'gun', done: (tut.m.gunfire || 0) > .35 || adv.keep.gun, text: 'Try the gunner seat: GUNNER'},
+    ];
+  },
+  next(tasks) {   // out of the lesson: the best move for the game as it stands
+    const open = tasks.find((t) => !t.done); if (open) return open.text;
+    const shop = S.shop(w, me), bank = me.bank || 0;
+    const aff = shop.find((it) => it.group === 'build' && !it.done && !it.why && it.id !== 'planet');
+    const free = w.worlds.filter((q) => !q.owner && q.name).map((q) => ({q, c: S.price(q)})).sort((a, b) => a.c - b.c)[0];
+    if (free && bank >= free.c) return `Claim ${free.q.name}, ${free.c} gems`;
+    if (aff) return `Build ${aff.name}`;
+    const up = shop.find((it) => it.group === 'ship' && !it.done && !it.why); if (up) return `Upgrade ${up.name}`;
+    if (free) return `Bank ${Math.max(0, free.c - bank)} more gems to claim ${free.q.name}`;
+    return 'Hold 4 planets to win';
+  },
+  tick() {
+    const on = !!w.rts && started && !intro.running() && !me.out && !w.winner && !paused;
+    document.body.classList.toggle('adv', on);
+    if (!on) return;
+    const t = adv.tasks(); for (const x of t) if (x.done && ['rent', 'retreat', 'gun'].includes(x.k)) adv.mark(x.k);
+    $('advn').textContent = `${t.filter((x) => x.done).length}/${t.length}`;
+    const txt = adv.next(t); if ($('advt').textContent !== txt) $('advt').textContent = txt;
+  },
+};
+game.adv = adv;
 game.tut = tut;
 $('tutskip').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tut.end(); });
 $('teach').addEventListener('click', () => { sessionStorage.emberTut = '1'; again(); });
 function hud() {
-  tut.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000));
+  tut.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); adv.tick();
   hq.tick();
   retreat.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000));
   coach.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); coach.at = performance.now();
@@ -1433,7 +1484,7 @@ const pic = (name, cls, style) => `<img alt="" class="${cls}" style="${style}" s
   st.addEventListener('click', (e) => { if ((st.classList.contains('how') || st.classList.contains('cred')) && !e.target.closest('#help, .credit, #more')) close(); });
   addEventListener('keydown', (e) => { if (e.code === 'Escape') close(); });
 }
-{ const panel = $('traypanel'), tray = $('tray'); for (const id of ['mute', 'view', 'gun', 'retreat']) panel.appendChild($(id));   // the four buttons move into the tray (display:contents on a computer, so nothing changes there)
+{ const panel = $('traypanel'), tray = $('tray'); for (const id of ['mute', 'view', 'gun', 'retreat', 'pause']) panel.appendChild($(id));   // the four buttons move into the tray (display:contents on a computer, so nothing changes there)
   let t = 0; const set = (on) => { if (!on && window.__trayHold) return; document.body.classList.toggle('tray', on); clearTimeout(t); if (on) t = setTimeout(() => set(false), 9000); };
   tray.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); set(!document.body.classList.contains('tray')); });
   panel.addEventListener('pointerup', () => setTimeout(() => set(false), 250));

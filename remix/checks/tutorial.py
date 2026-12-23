@@ -11,10 +11,10 @@ for tag, pg in pages(['side', 'tall', 'desk'], query='seed=11&bots=0&intro=0&rts
         if (hold === 'home') { me.x = p.x; me.y = p.y; me.vx = me.vy = 0 } if (hold === 'away') { me.x = (p.x + 1000) % 2400; me.y = (p.y + 500) % 2400; me.vx = me.vy = 0 } }, 20); hold = 'away'""")
     drawn(pg); drawn(pg)
     ok(pg.evaluate('game.tut.on') and 'rock' in pg.evaluate(line), f'{tag}: a new run starts with one line: shoot a rock')
-    r = pg.evaluate("""(()=>{const t=document.getElementById('tut').getBoundingClientRect(), b=document.getElementById('tutskip').getBoundingClientRect();
+    r = pg.evaluate("""(()=>{const t=document.getElementById('adv').getBoundingClientRect();
       const hit=id=>{const e=document.getElementById(id),q=e.getBoundingClientRect();return q.width&&getComputedStyle(e).display!='none'&&q.left<t.right-1&&t.left<q.right-1&&q.top<t.bottom-1&&t.top<q.bottom-1};
-      return {in:t.left>=0&&t.right<=innerWidth, skip:[b.width,b.height], over:['mute','pause','view','gun','fire','laser','retreat','build','vitals'].filter((id)=>!(document.body.classList.contains('tray')&&['mute','view','gun','retreat','fire','laser','pause','build'].includes(id))&&hit(id))}})()""")
-    ok(r['in'] and min(r['skip']) >= 44 and not r['over'], f'{tag}: the line is on the screen, on no control, with a thumb-sized SKIP {r}')
+      return {in:t.width>0&&t.left>=0&&t.right<=innerWidth, over:['pause','fire','laser','build','vitals','barrow','stick'].filter(hit), text:document.getElementById('advt').textContent, n:document.getElementById('advn').textContent}})()""")
+    ok(r['in'] and not r['over'] and 'rock' in r['text'].lower() and r['n'] == '0/8', f'{tag}: the slim bottom line is on the screen, on no control, saying how far you are and the next thing {r}')
     pg.wait_for_timeout(1500)
     ok(pg.evaluate('game.tut.at') == 0, f'{tag}: it waits until you have done it')
     pg.evaluate("game.tut.m.broke = true"); ok(at(pg, 1) and 'gems' in pg.evaluate(line), f'{tag}: rock broken: now grab gems')
