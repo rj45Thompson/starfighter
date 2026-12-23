@@ -734,6 +734,8 @@
    "id": "new-player-wrecks",
    "title": "A new player (slow, shaky) is wrecked about once a minute: a first-mark wreck keeps its upgrades and captains leave a just-wrecked ship alone for a while",
    "check": "node checks/novice-wrecks.mjs",
+   "timeout": 600,
+   "note": "pure-node simulation of 12 whole matches: passes (exit 0) in 154 s alone, longer when the machine is busy. Run with a 600 s limit.",
    "state": "done",
    "red_at": "2026-12-15 02:25",
    "done_at": "2026-12-15 02:43"

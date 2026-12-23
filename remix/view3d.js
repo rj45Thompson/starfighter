@@ -243,6 +243,7 @@ export async function make(S, art, before) {
       const L = art.rockLook(rk, w.t), near = Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 9 + 120, tintCol = ['#7aa8e0', '#6f95c8', '#c8946a'][L.tint];   // a cold rim on every rock, a little warmer or colder on some   // close rocks use the detailed mesh (rockN_hi), the field the light one
       let m = near && hiLeft > 0 ? take('rock' + L.kind + '_hi', tintCol, .3) : null; if (m) hiLeft--; else m = take('rock' + L.kind, tintCol, .3); if (!m) continue;
       m.position.set(dx, 0, dy);
+      { const gm = m.children[1], de = Math.hypot(dx - eye.x, eye.y, dy - eye.z); if (gm) gm.scale.setScalar(clamp(de / (rk.r * 7 + 60), .4, 1) * (H0 > W0 ? .75 : 1)); }   // gems shrink when the rock is close, so they never fill the screen
       const spin = L.turn * 5;
       m.rotation.set(spin * .7 + L.kind, spin, spin * .4);
       m.scale.set(rk.r * 1.06 * L.sx * L.flip, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06);   // every rock a little squashed or mirrored
