@@ -31,3 +31,11 @@ body #end .row button:first-child{border-image-source:url(ui/block-orange.svg);c
 #startship{position:absolute;left:50%;bottom:4%;width:min(56vw,300px);height:min(44vw,238px);transform:translateX(-50%);background:url(art/ship-block.webp) center/contain no-repeat;pointer-events:none;z-index:0}
 body.cam3 #startship{display:none}
 @media (max-height:420px){#startship{display:none}}
+/* RJ 12-24: one lettering and one plate family everywhere (the pixel plates of FIRE and MINE, Chakra Petch), no serif letters, no gold frames */
+html body,html body *{font-family:'Chakra Petch',system-ui,sans-serif !important}
+html:root{--gold:#ffc27a;--line:#3cc8cc;--ink:#f4f6ff;--soft:#c4cdf5}
+html body .pill,html body .meter,html body #barrow,html body #prompt>span,html body #adv,html body #pauseq,html body #tier button{border-color:#3cc8cc;background-color:#0d1636;clip-path:none;border-radius:0;box-shadow:none}
+html body .title{color:#ffc27a;text-shadow:0 2px 0 #1b0e05}
+html body #gunhint,html body #coach b{border:3px solid #3cc8cc;border-image:none;background:#0d1636;color:#ffc27a;clip-path:none;border-radius:0}
+html body.touch #tut{top:74px}
+html body.touch #note{top:74px}

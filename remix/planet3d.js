@@ -20,7 +20,8 @@ function vnoise(x, y, z) {
 }
 const fbm = (x, y, z) => vnoise(x, y, z) * .6 + vnoise(x * 2.1, y * 2.1, z * 2.1) * .3 + vnoise(x * 4.3, y * 4.3, z * 4.3) * .1;
 
-export function make(T) {
+export function make(T, opt = {}) {
+  const blocky = !!opt.block;   // the coarse, flat-faced look that sits with the block ships
   const cache = new Map();
   const NOISE = `float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -57,7 +58,7 @@ float riv(vec3 p){ return min(abs(f3(p * 2.6 + vec3(7.0, 3.0, 11.0)) - .5), abs(
       return {h, dent};
     };
     const river = (d) => Math.min(Math.abs(fbm(d.x * 2.6 + ex, d.y * 2.6 + ex, d.z * 2.6 + oz) - .5), Math.abs(fbm(d.x * 5.5 + oz, d.y * 5.5 + ox, d.z * 5.5 + ex) - .5) * 1.5 + .004);   // two scales: rivers that branch
-    const geo = new T.IcosahedronGeometry(1, 16), pos = geo.attributes.position, n = pos.count, col = new Float32Array(n * 3), tmp = new T.Vector3(), c = new T.Color();
+    const geo = new T.IcosahedronGeometry(1, blocky ? 3 : 16), pos = geo.attributes.position, n = pos.count, col = new Float32Array(n * 3), tmp = new T.Vector3(), c = new T.Color();
     const rad = (hh, dent) => 1 + (Math.max(hh, L.sea) - .5) * L.relief * 2 + dent * L.relief * .5;
     for (let i = 0; i < n; i++) {
       tmp.fromBufferAttribute(pos, i).normalize();
@@ -66,10 +67,11 @@ float riv(vec3 p){ return min(abs(f3(p * 2.6 + vec3(7.0, 3.0, 11.0)) - .5), abs(
       col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       pos.setXYZ(i, tmp.x * r, tmp.y * r, tmp.z * r);
     }
+    if (blocky) for (let i = 0; i < n; i += 3) { const r = (col[i * 3] + col[i * 3 + 3] + col[i * 3 + 6]) / 3, gg = (col[i * 3 + 1] + col[i * 3 + 4] + col[i * 3 + 7]) / 3, b2 = (col[i * 3 + 2] + col[i * 3 + 5] + col[i * 3 + 8]) / 3, q = (x) => Math.round(x * 5) / 5; for (let j = 0; j < 3; j++) { col[(i + j) * 3] = q(r); col[(i + j) * 3 + 1] = q(gg); col[(i + j) * 3 + 2] = q(b2); } }   // one flat colour per facet, in a few steps
     geo.setAttribute('color', new T.BufferAttribute(col, 3)); geo.computeVertexNormals();
-    const nor = geo.attributes.normal; for (let i = 0; i < n; i++) { tmp.fromBufferAttribute(pos, i).normalize().multiplyScalar(.6); tmp.x += nor.getX(i) * .4; tmp.y += nor.getY(i) * .4; tmp.z += nor.getZ(i) * .4; tmp.normalize(); nor.setXYZ(i, tmp.x, tmp.y, tmp.z); }
+    const nor = geo.attributes.normal; if (!blocky) for (let i = 0; i < n; i++) { tmp.fromBufferAttribute(pos, i).normalize().multiplyScalar(.6); tmp.x += nor.getX(i) * .4; tmp.y += nor.getY(i) * .4; tmp.z += nor.getZ(i) * .4; tmp.normalize(); nor.setXYZ(i, tmp.x, tmp.y, tmp.z); }
     const uRim = {value: new T.Color(L.rim)};
-    const body = new T.MeshStandardMaterial({vertexColors: true, roughness: .8, metalness: .02}); rimShader(body, uRim, L.lava ? .06 : .22, !!L.lava);
+    const body = new T.MeshStandardMaterial({vertexColors: true, roughness: .8, metalness: .02, flatShading: blocky, emissive: new T.Color(0x14183a)}); rimShader(body, uRim, L.lava ? .06 : .22, !!L.lava);
     g.add(new T.Mesh(geo, body));
 
     // faces picked by a rule (for lava, clouds): one mesh from the facets whose middle passes
@@ -84,7 +86,7 @@ float riv(vec3 p){ return min(abs(f3(p * 2.6 + vec3(7.0, 3.0, 11.0)) - .5), abs(
       const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); gg.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); gg.setAttribute('color', new T.Float32BufferAttribute(C, 3));
       return new T.Mesh(gg, mat);
     };
-    if (L.clouds) {
+    if (L.clouds && !blocky) {
       const cl = facets((d) => fbm(d.x * 2.4 + oy, d.y * 2.4 + ex, d.z * 2.4 + ox) > .68 - L.clouds * .12 ? .035 + hash(Math.round(d.x * 50), Math.round(d.y * 50), 5) * .02 : 0, 0, new T.MeshStandardMaterial({color: 0xffffff, emissive: 0x405070, flatShading: true, roughness: 1, transparent: true, opacity: .92}));
       if (cl) { g.add(cl); g.userData.clouds = cl; }
     }

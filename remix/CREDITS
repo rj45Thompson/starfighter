@@ -37,3 +37,45 @@ Every .ogg also has a same-named .mp3 in sound/: the same clip, same licence and
 for browsers that cannot play Ogg Opus (Safari before 18.4). The game plays one or the other, never both.
 
 sound/gem*-*.mp3, full-*.mp3, home-*.mp3, hum.mp3, splinter-*.mp3: synthesised by the audio session (audio/astro/tools/build.py on anchor-demo main 2272c50e). Nothing third-party.
+
+Audio session bank cuts (Sonniss #GameAudioGDC 2019, edited form only, no synthesis; sources listed in audio/astroshots/CREDITS.md and audio/astrogrow/CREDITS.md of the anchor-demo repository), mp3 mono:
+alert_horn-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+arrow_switch-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+arrow_switch-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+beam_end-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+beam_loop-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+beam_start-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+block_pop-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+block_pop-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+block_pop-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+block_pop-4.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+block_pop-5.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+boom_large-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+boom_large-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+boom_small-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+boom_small-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+boom_small-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+cannon-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+cannon-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+cannon-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+cannon-4.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+cannon-5.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+enemy_shot-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+enemy_shot-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+enemy_shot-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+gem_pull-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+gem_pull-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+gem_pull-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+gem_pull-4.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+giant_break-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+giant_break-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+giant_break-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+giant_crack-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+giant_crack-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+giant_crack-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+hit_rock-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+hit_rock-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+hit_rock-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+hit_shield-1.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+hit_shield-2.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc
+hit_shield-3.mp3 | shooting, beam, hits, booms, giants | Sonniss GDC 2019 bundle, cut by the audio session | various | Sonniss licence (royalty free) | https://sonniss.com/gameaudiogdc

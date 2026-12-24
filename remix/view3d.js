@@ -6,10 +6,13 @@ import {GLTFLoader} from './3d/lib/GLTFLoader.js';
 import {MeshoptDecoder} from './3d/lib/meshopt_decoder.module.js';
 import {make as makePlanets} from './planet3d.js';
 import {shipModel} from './ship3d.js';
+import {buildingModel} from './bldg3d.js';
+import {rockModel} from './rock3d.js';
 const BUILDINGS = {bay: .5, tower: .46, yard: .46};   // the real models that stand on a planet (Tripo: base-station, defence-turret, colony-station-v2), as a fraction of the planet's radius
-const VOX = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion']);   // block-built toy hulls (ship3d.js)
+const VOX = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion', 'guard']);   // the block-built hulls of ship3d.js, one block size, one palette
+const HULLS = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion']);
 
-const SIZE = {cinder: 20, kite: 24, maul: 28, heron: 32, bastion: 38, drone: 11, guard: 25}; // half the hull's longest side, in arena units (the models are 2 long; guard.glb is 1 long, so its number is the whole side)
+const SIZE = {cinder: 22, kite: 30, maul: 26, heron: 29, bastion: 32, drone: 11, guard: 25}; // half the hull's longest side, in arena units (the models are 2 long; guard.glb is 1 long, so its number is the whole side)
 const FAR = 2300;
 const UNIT = {cinder: 2, kite: 2, maul: 2, heron: 2, bastion: 2, guard: 1};   // models made by Tripo (+Z front); the older ones (rocks, the gunner's cannon) are left as they were
 const PAINT = {cinder: 0xf0a060, kite: 0x7cc4f0, maul: 0xe0604e, heron: 0x86d890, bastion: 0xe0c868};   // toy paint per hull
@@ -70,6 +73,7 @@ export async function make(S, art, before) {
   // models, fetched when first wanted
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = {}, pending = {};
   function want(name) {
+    { const rm = /^rock(\d)(_hi)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = rockModel(T, +rm[1]))); }
     if (VOX.has(name)) return pending[name] ||= Promise.resolve().then(() => (models[name] = shipModel(T, name)));
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .3); if (name.startsWith('rock')) { m.color.setRGB(1.6, 1.38, 1.1); m.emissive = new T.Color(0x241a38); } if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
@@ -77,7 +81,7 @@ export async function make(S, art, before) {
         const box = new T.Box3().setFromObject(g.scene), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3()), k = UNIT[name] / size.z, wrap = new T.Group();
         g.scene.position.sub(mid); g.scene.scale.multiplyScalar(k); g.scene.position.multiplyScalar(k); wrap.add(g.scene); models[name] = wrap; return wrap;
       }
-      if (BUILDINGS[name]) { const box = new T.Box3().setFromObject(g.scene), sz = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3()), k = 1 / sz.y, wrap = new T.Group(); g.scene.position.set(-c.x, -box.min.y, -c.z); g.scene.scale.setScalar(1); const inner = new T.Group(); inner.add(g.scene); inner.scale.setScalar(k); wrap.add(inner); models[name] = wrap; return wrap; }
+      if (BUILDINGS[name] || name === 'raider') { const box = new T.Box3().setFromObject(g.scene), sz = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3()), k = name === 'raider' ? 1 / Math.max(sz.x, sz.z) : 1 / sz.y, wrap = new T.Group(); g.scene.position.set(-c.x, -box.min.y, -c.z); g.scene.scale.setScalar(1); const inner = new T.Group(); inner.add(g.scene); inner.scale.setScalar(k); wrap.add(inner); models[name] = wrap; return wrap; }
       models[name] = g.scene; return g.scene;
     }, (e) => { delete pending[name]; throw e; });
   }
@@ -99,6 +103,7 @@ export async function make(S, art, before) {
   }
   // gems growing out of the rocks, glowing in strong colours: this is what to shoot
   const GEM = [0x3fe6ff, 0xff5adc, 0x7dff6a], gemGeo = {}, gemMat = GEM.map((c) => new T.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: 1.9, roughness: .25, flatShading: true, toneMapped: false}));
+  const blockGem = new T.MeshBasicMaterial({vertexColors: true, toneMapped: false});
   function gems(name, r) {
     if (gemGeo[name]) return gemGeo[name];
     const pos = [], nor = [], q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), m4 = new T.Matrix4(), nm = new T.Matrix3(); let sd = name.length * 17 + 3; const rr = () => (sd = sd * 16807 % 2147483647) / 2147483647;
@@ -115,9 +120,13 @@ export async function make(S, art, before) {
     let o = pool[n - 1];
     if (!o) {
       o = new T.Group(); const inner = src.clone(true); o.add(inner); o.userData.inner = inner;
-      if (colour) inner.traverse((x) => { if (x.isMesh && !x.userData.keep) x.material = tinted(x.material, colour, strength, name); });
+      if (colour && !src.userData.gems) inner.traverse((x) => { if (x.isMesh && !x.userData.keep) x.material = tinted(x.material, colour, strength, name); });
       if (UNIT[name] && name !== 'guard' && !VOX.has(name)) { const ol = []; inner.traverse((x) => { if (x.isMesh) ol.push(x); }); for (const x of ol) { const h = new T.Mesh(x.geometry, outline()); h.renderOrder = -1; x.add(h); } }   // a dark outline round every hull: the toy look
-      if (name.startsWith('rock')) { const bb = new T.Box3().setFromObject(src), r = Math.max(...bb.getSize(new T.Vector3()).toArray()) / 2, ti = Math.max(0, ['#7aa8e0', '#6f95c8', '#c8946a'].indexOf(colour)); o.add(new T.Mesh(gems(name, r), gemMat[ti])); }
+      if (VOX.has(name)) {   // the nose lamps burn in the owner's colour
+        const lc = colour ? new T.Color().setStyle(colour) : new T.Color(0x6fe0ff); inner.getObjectByName('lamps')?.children.forEach((l) => { l.material = new T.MeshBasicMaterial({color: lc, toneMapped: false}); });
+      }
+      if (name === 'raider') { const lg = new T.SphereGeometry(.05, 8, 6), lm = new T.MeshBasicMaterial({color: 0xff2a1a, toneMapped: false}); for (const [x, z] of [[-.3, .2], [.3, .2], [0, -.35]]) { const l = new T.Mesh(lg, lm); l.position.set(x, .12, z); inner.add(l); } }
+      if (name.startsWith('rock')) { const bb = new T.Box3().setFromObject(src), r = Math.max(...bb.getSize(new T.Vector3()).toArray()) / 2, ti = Math.max(0, ['#7aa8e0', '#6f95c8', '#c8946a'].indexOf(colour)); o.add(src.userData.gems ? new T.Mesh(src.userData.gems, blockGem) : new T.Mesh(gems(name, r), gemMat[ti])); }
       o.rotation.order = 'YXZ'; scene.add(o); pool.push(o);
     }
     o.visible = true; return o;
@@ -126,9 +135,9 @@ export async function make(S, art, before) {
   function outline() {
     return ink ||= (() => { const m = new T.MeshBasicMaterial({color: 0x07060c, side: T.BackSide}); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.02;'); }; m.customProgramCacheKey = () => 'ink'; return m; })();
   }
-  const planets = [], PL = makePlanets(T);
+  const planets = [], PL = makePlanets(T), PLB = makePlanets(T, {block: true}), PMODE = new URLSearchParams(location.search).get('planets') || 'block';   // ?planets=round|block|mixed (mixed: the home world round, the others block)
   function planet(n, p) {
-    const g = PL.get(p, art.worldKind(p));
+    const g = (PMODE === 'round' || PMODE === 'mixed' && p.home ? PL : PLB).get(p, art.worldKind(p));
     if (!g.parent) scene.add(g);
     g.visible = true; planets[n] = g; return g;
   }
@@ -183,19 +192,33 @@ export async function make(S, art, before) {
     return post;
   }
 
+  const kicks = {};
   let bubble = null;
-  // buildings stand on the planets they belong to, turn with them, and are loaded when first wanted
-  const bld = {}, SLOT = {bay: [1.0, 0], tower: [1.0, 2.1], yard: [1.0, 4.2]}, UP3 = new T.Vector3(0, 1, 0);
-  function decorate(g, p) {
-    const B = bld[p.id] ||= {}, need = {bay: !!p.levels.bay, tower: (p.levels.battery || 0) > 0, yard: (p.levels.yard || 0) > 0};
+  // buildings stand upright on the rim of the planet that faces you: left shoulder, top, right shoulder, base on the ground, top pointing away from the planet,
+  // each on a flat pad with a contact shadow; they face the camera (the planet turns under them), and carry the owner's colour as a lamp and lit windows
+  const bld = {}, SLOT = {bay: [-.7, .42], tower: [0, .74], yard: [.7, .42]}, UP3 = new T.Vector3(0, 1, 0);
+  const padGeo = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), padMat = new T.MeshBasicMaterial({color: 0x0a0e24, transparent: true, opacity: .8, depthWrite: false}), shadowMat = new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: .35, depthWrite: false});
+  function decorate(s, p, col) {
+    const B = bld[p.id] ||= {root: new T.Group()}, need = {bay: !!p.levels.bay, tower: (p.levels.battery || 0) > 0, yard: (p.levels.yard || 0) > 0};
+    if (!B.root.parent) scene.add(B.root);
+    B.root.position.copy(s.position); B.root.scale.copy(s.scale);
+    const e = cam.matrixWorld.elements, R = v.set(e[0], e[1], e[2]).clone().normalize(), U = new T.Vector3(e[4], e[5], e[6]).normalize(), F = new T.Vector3(e[8], e[9], e[10]).normalize();
     for (const k in need) {
       if (need[k] && !B[k]) {
-        const m = models[k]; if (!m) { want(k).catch(() => {}); continue; }
-        const [pol, az] = SLOT[k], d = new T.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az)), o = new T.Group(), inner = m.clone(true);
-        o.add(inner); o.position.copy(d).multiplyScalar(.985); o.quaternion.setFromUnitVectors(UP3, d); B[k] = o; g.add(o);
-        inner.traverse((x) => { if (x.isMesh && x.material) { x.material = x.material.clone(); x.material.metalness = Math.min(x.material.metalness ?? 0, .3); if (x.material.map) { x.material.emissiveMap = x.material.map; x.material.emissive = new T.Color(0x555555); } } });
-      } else if (!need[k] && B[k]) { g.remove(B[k]); B[k] = null; }
-      if (B[k]) { const lvl = k === 'tower' ? p.levels.battery : k === 'yard' ? p.levels.yard : 1; B[k].scale.setScalar(BUILDINGS[k] * (1 + .14 * ((lvl || 1) - 1))); }
+        const m = (models['b_' + k] ||= buildingModel(T, k));
+        const o = new T.Group(), inner = m.clone(true), pad = new T.Mesh(padGeo, padMat), sh = new T.Mesh(padGeo, shadowMat);
+        pad.scale.setScalar(.5); sh.scale.setScalar(.75); pad.position.y = .004; sh.position.y = .002; o.add(sh, pad, inner);
+        
+        const lamp = new T.Mesh(new T.SphereGeometry(.07, 10, 8), new T.MeshBasicMaterial({color: new T.Color(col), toneMapped: false})); lamp.position.y = 1.08; lamp.name = 'lamp'; inner.add(lamp);   // a lamp on top in the owner's colour
+        o.userData = {inner, lamp}; B[k] = o; B.root.add(o);
+      } else if (!need[k] && B[k]) { B.root.remove(B[k]); B[k] = null; }
+      if (B[k]) {
+        const [a, b] = SLOT[k], d = F.clone().multiplyScalar(.6).addScaledVector(U, a < 0 ? .0 : 0).addScaledVector(R, a).addScaledVector(U, b).normalize(), lvl = k === 'tower' ? p.levels.battery : k === 'yard' ? p.levels.yard : 1;
+        B[k].position.copy(d).multiplyScalar(.99); B[k].quaternion.setFromUnitVectors(UP3, d);
+        B[k].userData.inner.scale.setScalar(.4 * (1 + .12 * ((lvl || 1) - 1)));
+        if (k === 'tower') { const tt = B[k].userData.inner.getObjectByName('turret'); if (tt) tt.rotation.y = Math.sin(performance.now() / 1500 + p.x) * 1.2; }
+        B[k].userData.lamp.material.color.set(col).multiplyScalar(.7 + .3 * Math.sin(performance.now() / 300));
+      }
     }
   }
   const O = {x: 0, y: 0}; // the arena point at the middle of the 3D scene: your ship, so the wrap never shows
@@ -204,9 +227,9 @@ export async function make(S, art, before) {
   const v = new T.Vector3(), eye = new T.Vector3(), look = new T.Vector3();
 
   function chasePose(me, out) {
-    const s = SIZE[me.cls] || 20, tall = H0 > W0 ? 1 : 0, back = (s * 2.9 + 38) * (tall ? 1 : .9) * (1 + .1 * speedK), up = back * .47, ahead = s * 3 + 60;
+    const s = SIZE[me.cls] || 20, tall = H0 > W0 ? 1 : 0, back = (s * 3.6 + 38) * (tall ? 1 : .9) * (1 + .1 * speedK), up = back * .75, ahead = s * 3 + 60;
     out.eye.set(-Math.cos(yaw) * back, up, -Math.sin(yaw) * back);
-    out.look.set(Math.cos(yaw) * ahead, up - (tall ? .24 : .235) * (ahead + back), Math.sin(yaw) * ahead);   // the ship rides in the lower third, a fifth to a quarter of the height
+    out.look.set(Math.cos(yaw) * ahead, up - (tall ? .46 : .52) * (ahead + back), Math.sin(yaw) * ahead);   // the ship rides in the lower third, a fifth to a quarter of the height
     out.fov = tall ? 68 : 50; return out;
   }
   const P0 = {eye: new T.Vector3(), look: new T.Vector3(), fov: 50};
@@ -242,7 +265,9 @@ export async function make(S, art, before) {
       r.v += (clamp(rate * .16, -.6, .6) - r.v) * (1 - Math.exp(-dt * 5));
       const held = s === me && o.still; // the hull under a turret neither banks nor bobs, or it would swing up through the gun
       m.position.set(dx, held ? 0 : Math.sin(w.t * 1.7 + dx * .01) * 1.2, dy);
-      m.rotation.set(held ? 0 : r.v, -s.a, 0);
+      r.b = r.b === undefined ? s.a : r.b + turnTo(r.b, s.a) * (1 - Math.exp(-dt * 6));   // the hull follows the aim a little late: the turret is what swivels
+      m.rotation.set(held ? 0 : r.v, s === me && o.spin !== undefined ? o.spin : -r.b, 0);
+      { const t = m.userData.inner.getObjectByName('turret'); if (t) { t.rotation.y = r.b - s.a; const k = kicks[s.id] = Math.max(0, (kicks[s.id] || 0) - dt * 6); t.position.z = t.userData.base.z - k * t.userData.unit * 1.6; const fl = t.getObjectByName('flash'); if (fl) fl.visible = k > .82; } }
       m.scale.setScalar(SIZE[cls]);
       { const hd = m.userData.inner.getObjectByName('head'); if (hd) { const k = Math.max(0, Math.sin(w.t * .9 + dx * .01) * 2 - 1); hd.rotation.y = Math.PI * smooth(Math.min(1, k)); } }   // now and then the miner looks back at you
       { const fl = m.userData.inner.getObjectByName('flames'); if (fl) fl.scale.set(1, 1, (.45 + speedK * 1.1 + .12 * Math.sin(w.t * 38 + dx)) * (1 + .35 * (s.stat?.speed || 0))); }   // the speed upgrades are a longer flame, for good
@@ -254,7 +279,7 @@ export async function make(S, art, before) {
     }
     for (const d of w.drones) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
-      const m = take('guard', o.colour(d.by)); if (!m) continue;
+      const m = d.repo ? take('raider', '#ff4a3a', .6) : take('guard', o.colour(d.by)); if (!m) continue;
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
       m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = Math.PI / 2; // the guard's front is +Z; the gunner's cannon (drone.glb) still points +x
     }
@@ -273,10 +298,10 @@ export async function make(S, art, before) {
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
       const s = planet(n, p), [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = art.worldKind(p);
-      s.position.set(dx, -p.r * .55, dy); s.scale.setScalar(p.r * 1.02);
+      s.position.set(dx, -p.r * 1.04, dy); s.scale.setScalar(p.r * 1.02);
       s.rotation.y = w.t * .05 + n; s.rotation.x = .25; if (s.userData.clouds) s.userData.clouds.rotation.y = w.t * .02;
       PL.rim(s, p.owner ? new T.Color(o.colour(p.owner)).lerp(new T.Color(PL.base(s, k)), .35) : PL.base(s, k));
-      s.visible = Math.hypot(dx, dy) < FAR; if (s.visible) decorate(s, p);
+      s.visible = Math.hypot(dx, dy) < FAR; if (s.visible) decorate(s, p, p.owner ? o.colour(p.owner) : '#9aa8c8');
     });
     for (const id in planets) if (planets[id] && !w.worlds[id]) planets[id].visible = false;
     sparks(dt);
@@ -296,7 +321,7 @@ export async function make(S, art, before) {
   }
 
   return {
-    want, frame, project, canvas, SIZE, stand, cam, burst,
+    want, frame, project, canvas, SIZE, stand, cam, burst, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
     loaded: (name) => !!models[name],

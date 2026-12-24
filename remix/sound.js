@@ -2,9 +2,16 @@
 // picked at random (never the same twice in a row) and played at a slightly random pitch so nothing repeats identically.
 // gain: loudness before the master level; jitter: how far the pitch may move, as a fraction (0.1 = 10 %).
 export const SOUNDS = {
-  shot: {files: ['shotTick-1.ogg', 'shotTick-2.ogg'], gain: .12, jitter: .12},
+  shot: {files: ['cannon-1.mp3', 'cannon-2.mp3', 'cannon-3.mp3', 'cannon-4.mp3', 'cannon-5.mp3'], gain: .42, jitter: .04},   // the audio session's bank cuts (audio/astroshots)
+  foeshot: {files: ['enemy_shot-1.mp3', 'enemy_shot-2.mp3', 'enemy_shot-3.mp3'], gain: .3, jitter: .04},
+  hitrock: {files: ['hit_rock-1.mp3', 'hit_rock-2.mp3', 'hit_rock-3.mp3'], gain: .4, jitter: .05},
+  hitshield: {files: ['hit_shield-1.mp3', 'hit_shield-2.mp3', 'hit_shield-3.mp3'], gain: .4, jitter: .05},
+  boom: {files: ['boom_small-1.mp3', 'boom_small-2.mp3', 'boom_small-3.mp3'], gain: .45, jitter: .05},
+  boomL: {files: ['boom_large-1.mp3', 'boom_large-2.mp3'], gain: .5, jitter: .04},
+  beamon: {files: ['beam_start-1.mp3'], gain: .35, jitter: .02},
+  beamoff: {files: ['beam_end-1.mp3'], gain: .35, jitter: .02},
   break: {files: ['wallBroken-1.ogg', 'wallBroken-2.ogg'], gain: .2, jitter: .1},
-  carve: {files: ['hitWall.ogg'], gain: .13, jitter: .2},
+  carve: {files: ['hit_rock-1.mp3', 'hit_rock-2.mp3', 'hit_rock-3.mp3'], gain: .3, jitter: .1},
   gem: {files: ['itemBought.ogg'], gain: .15, jitter: .12},   // (gem1-3 below take over while the pack is loaded)
   gem1: {files: ['gem1-1.mp3', 'gem1-2.mp3', 'gem1-3.mp3'], gain: .3, jitter: .03},
   gem2: {files: ['gem2-1.mp3', 'gem2-2.mp3', 'gem2-3.mp3'], gain: .3, jitter: .03},
@@ -13,9 +20,9 @@ export const SOUNDS = {
   home: {files: ['home-1.mp3', 'home-2.mp3'], gain: .4, jitter: .02},
   splinter: {files: ['splinter-1.mp3', 'splinter-2.mp3', 'splinter-3.mp3'], gain: .38, jitter: .05},
   point: {files: ['menuPick.ogg'], gain: .2, jitter: .06},
-  hurt: {files: ['hitShip.ogg', 'hitWall.ogg'], gain: .2, jitter: .1},
-  wreck: {files: ['bigBombBlast.ogg', 'bombBlast-1.ogg'], gain: .35, jitter: .08},
-  pop: {files: ['bombBlast-2.ogg', 'bombBlast-3.ogg'], gain: .15, jitter: .1},
+  hurt: {files: ['hit_shield-1.mp3', 'hit_shield-2.mp3', 'hit_shield-3.mp3'], gain: .4, jitter: .06},
+  wreck: {files: ['boom_large-1.mp3', 'boom_large-2.mp3'], gain: .5, jitter: .05},
+  pop: {files: ['boom_small-1.mp3', 'boom_small-2.mp3', 'boom_small-3.mp3'], gain: .35, jitter: .06},
   claim: {files: ['ceaseFire.ogg'], gain: .25, jitter: .04},
   built: {files: ['wallsPlaced-1.ogg', 'wallsPlaced-2.ogg'], gain: .2, jitter: .06},
   learned: {files: ['ringClosed.ogg'], gain: .2, jitter: .03},
@@ -29,9 +36,9 @@ export const SOUNDS = {
 };
 // the match's music bed: a clean 16 s loop, kept far under the effects
 const FALL = {splinter: 'break', home: 'pay', full: 'point'};
-export const HUM = {file: 'hum.mp3', gain: .1};   // the laser's drone, looped while the beam is on
+export const HUM = {file: 'beam_loop-1.mp3', gain: .35};   // the laser's drone, looped while the beam is on
 // the audio session's synthesised pack (mp3 only, no ogg twin): checks treat it apart from the recorded clips
-export const PACK = new Set([...['gem1', 'gem2', 'gem3', 'full', 'home', 'splinter'].flatMap((k) => SOUNDS[k].files), HUM.file]);
+export const PACK = new Set([...['shot', 'foeshot', 'hitrock', 'hitshield', 'boom', 'boomL', 'beamon', 'beamoff'].flatMap((k) => SOUNDS[k].files), ...['gem1', 'gem2', 'gem3', 'full', 'home', 'splinter'].flatMap((k) => SOUNDS[k].files), HUM.file]);
 export const MUSIC = {file: 'musicBattle.ogg', gain: .12, loop: true};
 export function player(base = 'sound/') {
   let ac = null, bus = null, mg = null, muted = false, streak = 0, gemAt = -9, humSrc = null; const clips = {}, last = {}, pick = {};
@@ -84,8 +91,8 @@ export function player(base = 'sound/') {
     hum(on) {
       try {
         if (!ac || !clips[HUM.file]) return;
-        if (on && !humSrc && !muted) { const g = ac.createGain(); g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.linearRampToValueAtTime(HUM.gain, ac.currentTime + .08); g.connect(bus); const s = ac.createBufferSource(); s.buffer = clips[HUM.file]; s.loop = true; s.connect(g); s.start(); humSrc = {s, g}; }
-        else if ((!on || muted) && humSrc) { const {s, g} = humSrc; humSrc = null; g.gain.cancelScheduledValues(ac.currentTime); g.gain.setValueAtTime(g.gain.value, ac.currentTime); g.gain.linearRampToValueAtTime(.0001, ac.currentTime + .1); s.stop(ac.currentTime + .15); }
+        if (on && !humSrc && !muted) { out.go('beamon', 1);  const g = ac.createGain(); g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.linearRampToValueAtTime(HUM.gain, ac.currentTime + .08); g.connect(bus); const s = ac.createBufferSource(); s.buffer = clips[HUM.file]; s.loop = true; s.connect(g); s.start(); humSrc = {s, g}; }
+        else if ((!on || muted) && humSrc) { out.go('beamoff', 1);  const {s, g} = humSrc; humSrc = null; g.gain.cancelScheduledValues(ac.currentTime); g.gain.setValueAtTime(g.gain.value, ac.currentTime); g.gain.linearRampToValueAtTime(.0001, ac.currentTime + .1); s.stop(ac.currentTime + .15); }
       } catch (e) {}
     }};
   return out;

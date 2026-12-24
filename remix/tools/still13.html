@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0e1240;overflow:hidden"><canvas id="c" style="display:block;width:100vw;height:100vh"></canvas><div id="tags" style="position:fixed;inset:0;pointer-events:none;font:800 14px 'Chakra Petch',system-ui,sans-serif;color:#fff"></div>
+<script type="module">
+// the picture sheet for the block style: five ships (each with its turret swung to a different angle), one planet twice (smooth and coarse) with the three block buildings
+import * as T from '../3d/lib/three.module.min.js';
+import {shipModel} from '../ship3d.js';
+import {buildingModel} from '../bldg3d.js';
+import {make as makePlanets} from '../planet3d.js';
+const tall = innerHeight > innerWidth;
+const R = new T.WebGLRenderer({canvas: document.getElementById('c'), antialias: true}); R.setPixelRatio(2); R.setSize(innerWidth, innerHeight, false); R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.4;
+const sc = new T.Scene(); sc.background = new T.Color(0x0e1240);
+sc.add(new T.HemisphereLight(0xa8c0ff, 0x6a4a8a, 2.1)); const key = new T.DirectionalLight(0xffd2a0, 4.6); key.position.set(-5, 6, 6); sc.add(key); const rim = new T.DirectionalLight(0x8f78ff, 2.8); rim.position.set(6, 2, -5); sc.add(rim);
+const nb = new Image(); nb.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.filter = 'hue-rotate(215deg) saturate(1.6) brightness(1.7)'; g.drawImage(nb, 0, 0, 1024, 1024); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({map: t, blending: T.AdditiveBlending, depthWrite: false, opacity: .9, toneMapped: false})); s.position.set(-2, 3, -40); s.scale.set(90, 90, 1); sc.add(s); }; nb.src = '../3d/sky-nebula_a.webp';
+const stars = new Float32Array(900); for (let i = 0; i < 300; i++) { const a = Math.random() * 6.28, y = Math.random() * 2 - 1, q = Math.sqrt(1 - y * y); stars.set([Math.cos(a) * q * 60, y * 40, -Math.abs(Math.sin(a) * q) * 60 - 8], i * 3); }
+{ const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(stars, 3)); sc.add(new T.Points(g, new T.PointsMaterial({color: 0xffffff, size: 2.2, sizeAttenuation: false}))); }
+const cam = new T.PerspectiveCamera(tall ? 52 : 40, innerWidth / innerHeight, .1, 200); cam.position.set(0, 1.0, tall ? 14 : 11.8); cam.lookAt(0, tall ? 1 : .2, 0); cam.updateMatrixWorld();
+const tags = document.getElementById('tags'), pj = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; };
+const tag = (txt, at, dy, col = '#ffd166') => { const [x, y] = pj(at); const e = document.createElement('div'); e.style.cssText = `position:absolute;left:${x}px;top:${y + dy}px;transform:translate(-50%,-50%);padding:2px 8px;background:#0a1030cc;border:2px solid ${col};color:${col};white-space:nowrap;font-size:${tall ? 11 : 13}px`; e.textContent = txt; tags.appendChild(e); };
+// planets
+const HR = tall ? .95 : 1.3;
+function world(block, x, y, label) {
+  const PL = makePlanets(T, {block}), g = PL.get({id: 'w' + (block ? 3 : 2)}, 0), p = new T.Group(); g.scale.setScalar(HR); p.add(g); p.position.set(x, y, 0); sc.add(p); g.rotation.set(.25, .6, 0);
+  const F = new T.Vector3().subVectors(cam.position, p.position).normalize(), Rv = new T.Vector3(1, 0, 0), U = new T.Vector3(0, 1, 0);
+  const kinds = [['bay', -.78, .4, 'ENGINEERING BAY'], ['tower', 0, .8, 'GUN TOWER'], ['yard', .78, .4, 'SHIPYARD']];
+  for (const [k, a, b, name] of kinds) {
+    const d = F.clone().multiplyScalar(.55).addScaledVector(Rv, a).addScaledVector(U, b).normalize(), m = buildingModel(T, k), w = new T.Group(); m.scale.setScalar(HR * (k === 'yard' ? .62 : .58)); w.add(m);
+    const pad = new T.Mesh(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({color: 0x0a0e24, transparent: true, opacity: .8, depthWrite: false})); pad.scale.setScalar(HR * .3); pad.position.y = .004; w.add(pad);
+    const lamp = new T.Mesh(new T.SphereGeometry(.06, 10, 8), new T.MeshBasicMaterial({color: 0x37e8ff, toneMapped: false})); lamp.position.y = HR * (k === 'yard' ? .66 : .64); w.add(lamp);
+    w.position.copy(d).multiplyScalar(HR * .99).add(p.position); w.quaternion.setFromUnitVectors(U, d); sc.add(w);
+    const t = m.getObjectByName('turret'); if (t) t.rotation.y = -.5;
+    tag(name, w.position, tall ? 42 : 48, '#7fe6e4');
+  }
+  tag(label, p.position, HR * (tall ? 62 : 68) + 20, '#ffc27a');
+}
+world(false, tall ? -1.3 : -5.4, tall ? 4.2 : 1.6, 'ROUND PLANET');
+world(true, tall ? 1.3 : -2.2, tall ? 4.2 : 1.6, 'BLOCK PLANET');
+// the five ships, turrets swung to different angles
+const names = {cinder: 'RUSTBUCKET', kite: 'SKIMMER', maul: 'BRUISER', heron: 'GUNFAN', bastion: 'TIN FORTRESS'}, sizes = {cinder: 1.0, kite: 1.15, maul: 1.25, heron: 1.35, bastion: 1.55};
+const order = ['cinder', 'kite', 'maul', 'heron', 'bastion'], at = tall ? [[-1.6, 1.0], [1.4, 1.0], [-1.7, -2.0], [.1, -2.0], [1.6, -4.4]] : [[2.2, 1.8], [5.6, 1.6], [-4.8, -2.7], [-1.9, -2.7], [2.6, -2.5]];
+order.forEach((c, i) => {
+  const s = shipModel(T, c); s.scale.setScalar(sizes[c] * (tall ? .55 : .85)); s.rotation.y = Math.PI * .5 + (tall ? 0.35 : .4) + (i % 2 ? .35 : -.2); s.position.set(at[i][0], at[i][1], 1); sc.add(s);
+  const t = s.getObjectByName('turret'); if (t) t.rotation.y = [.6, -.5, .9, -.9, .4][i]; const fl = s.getObjectByName('flames'); if (fl) fl.scale.z = 1;
+  tag(names[c], s.position, tall ? 40 : 46);
+});
+R.render(sc, cam); window.done = true;
+</script>

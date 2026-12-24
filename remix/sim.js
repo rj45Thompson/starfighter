@@ -151,7 +151,7 @@ export function buy(w, s, id) {
   if (!it || it.why || s.hp <= 0) return false;
   s.bank -= it.cost;
   if (id.startsWith('up:')) s.stat[id.slice(3)]++;
-  else if (id.startsWith('ship:')) { s.cls = id.slice(5); refill(s); }
+  else if (id.startsWith('ship:')) { s.cls = id.slice(5); refill(s); s.safe = Math.max(s.safe || 0, 3.2); }   // nothing can hit you while the new hull turns in front of the camera
   else if (id === 'planet') { p.levels.stage = stage(p) + 1; p.r += 7; }
   else { const k = id === 'bay' ? 'bay' : BASE[id].key; p.levels[k] = (p.levels[k] || 0) + 1; if (id === 'yard') launch(w, p); }
   w.events.push({k: 'built', x: p.x, y: p.y, by: s.id, what: id, text: id.startsWith('up:') ? `${it.name} upgraded` : id.startsWith('ship:') ? `You fly a ${it.name} now` : id === 'planet' ? `${p.name} is a ${STAGES[stage(p) - 1]} now` : `${it.name} ${p.levels[id === 'bay' ? 'bay' : BASE[id].key]} is up on ${p.name}`});
@@ -259,7 +259,7 @@ export function step(w, inputs = {}, dt = DT) {
   }
 }
 // the mining laser: a held beam that bites craters out of the first rock it meets; each bite pops a gem that flies to the ship
-export const LASER = {range: 250, drain: 30, bite: .34, least: 10};
+export const LASER = {range: 250, drain: 24, bite: .12, least: 10, pull: 200};   // MINE: three times the old bite rate, gems within 200 fly to the beam's ship; it never hurts a ship
 export const bitesFor = (o) => Math.max(3, Math.ceil((o.r0 ?? o.r) / 6));
 function beam(w, s, m, dt) {
   const c = Math.cos(s.a), n = Math.sin(s.a); let hit = null, len = LASER.range;
@@ -571,9 +571,9 @@ function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(
 function stepGems(w, dt) {
   for (const q of w.gems) {
     let near = null, d = 1e9;
-    for (const s of w.ships) { if (s.hp <= 0) continue; const k = dist(q, s); if (k < magnet(s) && k < d) { d = k; near = s; } }
+    for (const s of w.ships) { if (s.hp <= 0) continue; const k = dist(q, s); if (k < Math.max(magnet(s), s.beam ? LASER.pull : 0) && k < d) { d = k; near = s; } }
     if (near) { // pulled straight in, harder the closer it is
-      const [dx, dy] = delta(q.x, q.y, near.x, near.y), v = 120 + (magnet(near) - d) * 4;
+      const [dx, dy] = delta(q.x, q.y, near.x, near.y), v = 120 + (Math.max(magnet(near), near.beam ? LASER.pull : 0) - d) * 4;
       q.vx = dx / (d || 1) * v; q.vy = dy / (d || 1) * v;
     } else { q.vx *= 1 - 1.5 * dt; q.vy *= 1 - 1.5 * dt; }
     q.x = wrap(q.x + q.vx * dt, W); q.y = wrap(q.y + q.vy * dt, H); q.life = (q.life ?? GEM_LIFE) - dt;
