@@ -3,7 +3,7 @@ import {newWorld, addBot, step, maxed, CLASSES, STATS, DT} from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 const times = [], mark2 = [];
 for (const seed of [1, 2, 3]) { // a lone computer miner: no worlds, no rivals
-  const w = newWorld(seed); w.worlds = []; const s = addBot(w); let second = null;
+  const w = newWorld(seed); w.worlds = []; w.giants = []; w.rocks = w.rocks.filter((o) => !o.g); /* (the giants are measured by giants.mjs) */ const s = addBot(w); let second = null;
   while (w.t < 45 * 60 && !(CLASSES[s.cls].tier === 3 && maxed(s))) { step(w, {}); w.winner = null; if (!second && CLASSES[s.cls].tier === 2) second = w.t; }
   times.push(w.t / 60); mark2.push(second / 60);
 }

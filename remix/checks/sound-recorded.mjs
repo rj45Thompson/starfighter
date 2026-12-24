@@ -23,7 +23,7 @@ const size = (f) => statSync(here('sound/' + f)).size;
 const sfx = new Set(); for (const s of Object.values(SOUNDS)) for (const f of s.files || []) sfx.add(f);
 const total = [...files].filter((f) => !PACK.has(f)).reduce((n, f) => n + (existsSync(here('sound/' + f)) ? size(f) : 0), 0);
 const packKB = [...PACK].reduce((n, f) => n + (existsSync(here('sound/' + f)) ? size(f) : 0), 0);
-ok(packKB <= 200e3, `the synthesised pack ${(packKB / 1e3).toFixed(0)} KB, budget 200 KB`);
+ok(packKB <= 340e3, `the synthesised pack ${(packKB / 1e3).toFixed(0)} KB, budget 340 KB (the audio session's bank: shots, beam, hits, booms, giants)`);
 ok(total <= 420e3, `all clips ${(total / 1e3).toFixed(0)} KB, budget 420 KB`);
 ok([...sfx].every((f) => !existsSync(here('sound/' + f)) || size(f) <= 45e3), 'no effect over 45 KB');
 const stray = existsSync(here('sound')) ? readdirSync(here('sound')).filter((f) => !files.has(f) && !(f.endsWith('.mp3') && files.has(f.replace(/\.mp3$/, '.ogg')))) : [];

@@ -1,6 +1,6 @@
 // Broke Astro Miner Simulator rules: pure and seeded (no DOM, no drawing), so every requirement is measured headless and the server can run the same file.
-export const W = 2400, H = 2400, DT = 1 / 60;
-export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 45, GEM_LIFE = 90;
+export const W = 2840, H = 2840, DT = 1 / 60;   // 18 % wider than before: the extra room is the middle (two giants) and the rim
+export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 54, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
 // ship classes: a gun is [sideways offset, angle, damage share, bolt speed]; one volley costs `cost` energy
 export const CLASSES = {
@@ -77,6 +77,7 @@ export const wrap = (v, m) => ((v % m) + m) % m;
 export const delta = (ax, ay, bx, by) => [wrap(bx - ax + W / 2, W) - W / 2, wrap(by - ay + H / 2, H) - H / 2];
 export const dist = (a, b) => Math.hypot(...delta(a.x, a.y, b.x, b.y));
 export const toughness = (o) => o.r * .45;
+export const GIANT_AT = [[-380, 0], [380, 0]];   // two giants from the first second, either side of the middle, equally far from the map's centre
 function newRock(w, x, y) { return {x, y, r: 16 + rnd(w) * 34, vx: (rnd(w) - .5) * 30, vy: (rnd(w) - .5) * 30}; }
 export const CLAIM = 20, REACH = 16; // you unload by flying over the world, not by passing near it
 const EXTRA = ['Couch', 'Garage', 'Van', 'Tent', 'Attic', 'Shed', 'Cardboard Box', 'Sofa Bed', 'Car Park', 'Storage Unit', 'Lean-To', 'Bus Stop'];
@@ -86,7 +87,7 @@ function dealWorlds(w) {
   const out = [];
   for (let k = 0; out.length < WORLDS.length && k < 4000; k++) {
     const p = {x: rnd(w) * W, y: rnd(w) * H};
-    if (dist(p, {x: W / 2, y: H / 2}) < 320 || out.some((q) => dist(p, q) < (k < 3000 ? 560 : 420))) continue;
+    if (dist(p, {x: W / 2, y: H / 2}) < 320 || GIANT_AT.some((g) => dist(p, {x: W / 2 + g[0], y: H / 2 + g[1]}) < 560) || out.some((q) => dist(p, q) < (k < 3000 ? 560 : 420))) continue;
     out.push({id: 'w' + out.length, name: WORLDS[out.length], x: p.x, y: p.y, r: 34 + Math.floor(rnd(w) * 22), owner: null, claim: {}, pop: 0, stock: 0, build: 'foundry', levels: {}, cool: 0});
   }
   return out;
@@ -159,8 +160,9 @@ export function buy(w, s, id) {
 }
 export function newWorld(seed = 1) {
   const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: [], drones: [], nd: 0, events: []};
-  for (let i = 0; i < 60; i++) w.rocks.push(newRock(w, rnd(w) * W, rnd(w) * H));
-  w.worlds = dealWorlds(w);
+  for (let i = 0; i < 70; i++) { const o = newRock(w, rnd(w) * W, rnd(w) * H); if (GIANT_AT.every((g) => dist(o, {x: W / 2 + g[0], y: H / 2 + g[1]}) > 400)) w.rocks.push(o); }
+  w.worlds = dealWorlds(w); w.giants = []; w.gn = 0;
+  for (const g of GIANT_AT) makeGiant(w, W / 2 + g[0], H / 2 + g[1]);
   return w;
 }
 export function addShip(w, id) { const s = {id, x: W / 2, y: H / 2, vx: 0, vy: 0, a: 0, bar: 0, points: 0, cls: 'cinder', tech: [], science: 0, studying: null, stat: Object.fromEntries(STATS.map((k) => [k, 0]))}; refill(s); Object.assign(s, {calm: 9, safe: 3, down: 0, kills: 0, deaths: 0}); clearSpawn(w, s); w.ships.push(s); if (w.winner) s.late = true; catchUp(w, s); claimHome(w, s); return s; }
@@ -172,9 +174,53 @@ function claimHome(w, s) {
   if (!w.worlds.length) return;
   // a small home world of its own, away from every other world and ship (the seven big worlds are still all there to be claimed)
   let best = null, far = -1;
-  for (let k = 0; k < 60; k++) { const c = {x: rnd(w) * W, y: rnd(w) * H}, d = Math.min(...w.worlds.map((p) => dist(p, c)), ...w.ships.map((q) => dist(q, c) * .8)); if (d > far) { far = d; best = c; } }
+  for (let k = 0; k < 60; k++) { const c = {x: rnd(w) * W, y: rnd(w) * H}; if ((w.giants || []).some((G) => dist(G, c) < 520)) continue; const d = Math.min(...w.worlds.map((p) => dist(p, c)), ...w.ships.map((q) => dist(q, c) * .8)); if (d > far) { far = d; best = c; } }
   const n = w.nw = (w.nw ?? w.worlds.length - 1) + 1, p = {id: 'w' + n, name: 'Crashpad ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
-  w.worlds.push(p); s.founded = true; s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
+  w.worlds.push(p); s.founded = true; safeBelt(w, p); s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
+}
+// the quiet field: a small belt of small and medium rocks round each home, the sure way to earn (about a third of a giant's gems per minute)
+const beltRock = (w, p) => { const a = rnd(w) * 6.2832, d = p.r + 190 + rnd(w) * 130; return {x: wrap(p.x + Math.cos(a) * d, W), y: wrap(p.y + Math.sin(a) * d, H), r: 13 + rnd(w) * 14, vx: (rnd(w) - .5) * 6, vy: (rnd(w) - .5) * 6, safe: p.id, rich: 2}; };
+function safeBelt(w, p) { for (let i = 0; i < 7; i++) w.rocks.push(beltRock(w, p)); }
+// a rock cut from the quiet field grows back after a few seconds, so the sure income never runs dry
+function stepBelts(w) {
+  for (const p of w.worlds) if (p.home && (!p.beltAt || w.t >= p.beltAt) && w.rocks.filter((o) => o.safe === p.id).length < 7) { const o = beltRock(w, p); if (w.ships.every((q) => dist(q, o) > 120)) { w.rocks.push(o); p.beltAt = w.t + 6; } }
+}
+// GIANTS: a core and rings of big sections, each a rock in itself, held together by necks; cut a section away and what no longer hangs on the core breaks off
+function makeGiant(w, x, y) {
+  const id = 'g' + w.gn++, G = {id, x, y, vx: (rnd(w) - .5) * 5, vy: (rnd(w) - .5) * 5, a: rnd(w) * 6.28, spin: (rnd(w) < .5 ? -1 : 1) * .035, parts: []};
+  const add = (n, gx, gy, r, o = {}) => { const q = {id: id + 'p' + n, x, y, r, r0: r, vx: 0, vy: 0, g: id, gx, gy, link: [], ...o}; G.parts.push(q); w.rocks.push(q); return q; };
+  const core = add(0, 0, 0, 62, {core: true, rich: 220});
+  const ring = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + .3, q = add(1 + i, Math.cos(a) * 112, Math.sin(a) * 112, 50 + rnd(w) * 10, {rich: 15}); ring.push(q); q.link.push(core.id); core.link.push(q.id); }
+  ring.forEach((q, i) => { const n = ring[(i + 1) % 6]; if (i % 2 === 0) { q.link.push(n.id); n.link.push(q.id); } });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + .3 + .52, p1 = ring[i], p2 = ring[(i + 1) % 6], q = add(7 + i, Math.cos(a) * 205, Math.sin(a) * 205, 44 + rnd(w) * 10, {rich: 15}); for (const p of [p1, p2]) { q.link.push(p.id); p.link.push(q.id); } }
+  const c = Math.cos(G.a), sn = Math.sin(G.a); for (const o of G.parts) { o.x = wrap(G.x + o.gx * c - o.gy * sn, W); o.y = wrap(G.y + o.gx * sn + o.gy * c, H); }
+  w.giants.push(G); return G;
+}
+function stepGiants(w, dt) {
+  for (const G of w.giants) {
+    G.a += G.spin * dt; G.x = wrap(G.x + G.vx * dt, W); G.y = wrap(G.y + G.vy * dt, H);
+    const live = new Set(w.rocks), alive = G.parts.filter((o) => live.has(o) && !o.free), byId = new Map(alive.map((o) => [o.id, o]));
+    const core = alive.find((o) => o.core), reach = new Set();
+    if (core) { const st = [core]; while (st.length) { const o = st.pop(); if (reach.has(o)) continue; reach.add(o); for (const k of o.link) { const q = byId.get(k); if (q && !reach.has(q)) st.push(q); } } }
+    let cracked = 0;
+    for (const o of alive) if (!reach.has(o)) {   // no neck to the core any more: it breaks off with a crack, drifts away, and can be mined on
+      o.free = true; delete o.g; const [dx, dy] = delta(G.x, G.y, o.x, o.y), d = Math.hypot(dx, dy) || 1;
+      o.vx = G.vx + dx / d * 26 - dy / d * G.spin * d; o.vy = G.vy + dy / d * 26 + dx / d * G.spin * d; o.fromG = G.id; cracked++;
+      say(w, 'crack', {x: o.x, y: o.y});
+    }
+    if (cracked && !core) say(w, 'gbreak', {x: G.x, y: G.y});
+    G.parts = G.parts.filter((o) => live.has(o));
+    const c = Math.cos(G.a), sn = Math.sin(G.a);
+    for (const o of G.parts) if (!o.free) { o.x = wrap(G.x + o.gx * c - o.gy * sn, W); o.y = wrap(G.y + o.gx * sn + o.gy * c, H); o.vx = G.vx - G.spin * (o.gx * sn + o.gy * c); o.vy = G.vy + G.spin * (o.gx * c - o.gy * sn); }
+  }
+  w.giants = w.giants.filter((G) => G.parts.some((o) => !o.free));
+}
+// where the ore is: a giant counts as the sum of its sections, a loose rock as itself; the arrow points at the biggest
+export const gemsIn = (o) => (o.rich || 0) + 1 + Math.floor((o.r0 ?? o.r) / 30);
+export function deposits(w) {
+  const out = w.giants.map((G) => ({id: G.id, x: G.x, y: G.y, gems: G.parts.reduce((n, o) => n + gemsIn(o), 0), giant: true, name: 'GIANT ROCK'}));
+  for (const o of w.rocks) if (!o.g && (o.r0 ?? o.r) >= 40) out.push({id: 'r' + Math.round(o.x) + ',' + Math.round(o.y), x: o.x, y: o.y, gems: gemsIn(o), name: 'BIG ROCK'});
+  return out.sort((a, b) => b.gems - a.gems);
 }
 const wrapd = (d, n) => ((d + n * 1.5) % n) - n / 2;
 function beside(w, s, p) { // a spot just off the world, clear of rocks
@@ -202,6 +248,8 @@ export function step(w, inputs = {}, dt = DT) {
   if (w.winner) return;
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
+  if (w.giants.length) stepGiants(w, dt);
+  stepDeposits(w); if (w.refill < 1e8 && !(Math.round(w.t / DT) % 30)) stepBelts(w);   // (a check that switches the refill off wants a world with no new ore at all)
   for (const s of w.ships) {
     if (s.hp <= 0) { wreck(w, s, dt); continue; }
     const i = inputs[s.id] || (s.bot ? botInput(w, s) : {});
@@ -241,8 +289,9 @@ export function step(w, inputs = {}, dt = DT) {
     o.hp = (o.hp ?? toughness(o)) - (b.ore ?? b.dmg);
     if (o.hp > 0) continue;
     w.rocks.splice(i, 1); say(w, 'break', o, b.by);
-    if (o.r > 22) for (const side of [-1, 1]) w.rocks.push({x: o.x, y: wrap(o.y + side * o.r * .6, H), r: o.r * .6, vx: o.vx - b.vy * side * .05, vy: o.vy + b.vx * side * .05});
-    for (let k = 0; k < Math.ceil(o.r / 14); k++) dropGem(w, o.x + (k - 1) * 9, o.y, (k - 1) * 14, (rnd(w) - .5) * 30);
+    if (o.r > 22 && !o.g && !o.fromG) for (const side of [-1, 1]) w.rocks.push({x: o.x, y: wrap(o.y + side * o.r * .6, H), r: o.r * .6, vx: o.vx - b.vy * side * .05, vy: o.vy + b.vx * side * .05});
+    for (let k = 0; k < Math.ceil(o.r / 14); k++) dropGem(w, o.x + (k - 1) * 9, o.y, (k - 1) * 14, (rnd(w) - .5) * 30, o.g || o.fromG ? 'g' : 0);
+    spill(w, o);
   }
   w.shots = w.shots.filter((b) => b.life > 0);
   stepGems(w, dt);
@@ -260,7 +309,7 @@ export function step(w, inputs = {}, dt = DT) {
 }
 // the mining laser: a held beam that bites craters out of the first rock it meets; each bite pops a gem that flies to the ship
 export const LASER = {range: 250, drain: 24, bite: .12, least: 10, pull: 200};   // MINE: three times the old bite rate, gems within 200 fly to the beam's ship; it never hurts a ship
-export const bitesFor = (o) => Math.max(3, Math.ceil((o.r0 ?? o.r) / 6));
+export const bitesFor = (o) => Math.max(3, Math.ceil((o.r0 ?? o.r) / 6)) * (o.core ? 4 : o.g || o.fromG ? 2.5 : 1);
 function beam(w, s, m, dt) {
   const c = Math.cos(s.a), n = Math.sin(s.a); let hit = null, len = LASER.range;
   for (const o of w.rocks) {
@@ -277,11 +326,25 @@ function beam(w, s, m, dt) {
   hit.r = Math.max(LASER.least, hit.r0 * (1 - .55 * hit.bites / bitesFor(hit)));
   say(w, 'carve', {x: px, y: py}, s.id);
   const [gx, gy] = delta(px, py, s.x, s.y), gd = Math.hypot(gx, gy) || 1;
-  if (hit.bites % 2 === 0) dropGem(w, px, py, gx / gd * 150, gy / gd * 150); // pops out and flies to the ship
+  if (hit.bites % 2 === 0) dropGem(w, px, py, gx / gd * 150, gy / gd * 150, hit.g || hit.fromG ? 'g' : 0); // pops out and flies to the ship
   if (hit.bites >= bitesFor(hit)) { // carved through: it crumbles, no halves
     w.rocks.splice(w.rocks.indexOf(hit), 1); say(w, 'break', hit, s.id);
-    for (let k = 0; k < 1 + Math.floor(hit.r0 / 30); k++) dropGem(w, hit.x + (k - 1) * 8, hit.y, gx / gd * 90, gy / gd * 90);
+    for (let k = 0; k < 1 + Math.floor(hit.r0 / 30); k++) dropGem(w, hit.x + (k - 1) * 8, hit.y, gx / gd * 90, gy / gd * 90, hit.g || hit.fromG ? 'g' : 0);
+    spill(w, hit);
   }
+}
+function spill(w, o) { if (o.rich) for (let k = 0; k < Math.ceil(o.rich / 5); k++) {   // rich gems are big ones worth 5 each: the pile stays a few dozen things on a phone
+    const a = rnd(w) * 6.2832, d = rnd(w) * o.r * .8; dropGem(w, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, Math.cos(a) * 70, Math.sin(a) * 70, 'g', 5); } }
+// later in the match the ore spreads: big rocks across the map instead of another giant in the middle; a last giant announced for the finish
+function stepDeposits(w) {
+  if (w.refill >= 1e8) return;
+  if (w.t > 240 && !w.giants.length && w.t >= (w.nextBig ?? 0)) {
+    const big = w.rocks.filter((o) => !o.g && (o.r0 ?? o.r) >= 50).length;
+    if (big < 4) for (let k = 0; k < 3; k++) { const o = newRock(w, rnd(w) * W, rnd(w) * H); o.r = o.r0 = 52 + rnd(w) * 18; if (w.worlds.every((p) => dist(p, o) > p.r + o.r + 80) && w.ships.every((q) => dist(q, o) > 260)) w.rocks.push(o); }
+    w.nextBig = w.t + 75;
+  }
+  if (!w.raids && w.ships.length > 1 && !w.lastGiant && w.t >= LIMIT - 130) { w.lastGiant = 1; say(w, 'horn', {x: W / 2, y: H / 2}); w.giantAt = w.t + 10; }
+  if (w.giantAt && w.t >= w.giantAt) { w.giantAt = 0; makeGiant(w, W / 2, H / 2); }
 }
 // flying into a rock: it hurts (more when faster) and throws you off
 function ram(w, s, m) {
@@ -567,7 +630,7 @@ function stepMatch(w, dt) {
   }
   if (w.winner) { w.winnerName = w.ships.find((s) => s.id === w.winner)?.name || null; say(w, 'win', {x: 0, y: 0}, w.winner); }
 }
-function dropGem(w, x, y, vx = 0, vy = 0) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE}); }
+function dropGem(w, x, y, vx = 0, vy = 0, src, n = 1) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE, ...(src ? {src} : {}), ...(n > 1 ? {n} : {})}); }   // src 'g': it came out of a giant (kept only to measure the balance)
 function stepGems(w, dt) {
   for (const q of w.gems) {
     let near = null, d = 1e9;
@@ -577,7 +640,7 @@ function stepGems(w, dt) {
       q.vx = dx / (d || 1) * v; q.vy = dy / (d || 1) * v;
     } else { q.vx *= 1 - 1.5 * dt; q.vy *= 1 - 1.5 * dt; }
     q.x = wrap(q.x + q.vx * dt, W); q.y = wrap(q.y + q.vy * dt, H); q.life = (q.life ?? GEM_LIFE) - dt;
-    if (near && dist(q, near) < PICK) { q.life = 0; collect(w, near); }
+    if (near && dist(q, near) < PICK) { q.life = 0; for (let k = 0; k < (q.n || 1); k++) collect(w, near); const gt = (near.got ||= {g: 0, all: 0}); gt.all += q.n || 1; if (q.src) gt.g += q.n || 1; }
   }
   w.gems = w.gems.filter((q) => q.life > 0);
 }

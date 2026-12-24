@@ -2,12 +2,13 @@
 // picked at random (never the same twice in a row) and played at a slightly random pitch so nothing repeats identically.
 // gain: loudness before the master level; jitter: how far the pitch may move, as a fraction (0.1 = 10 %).
 export const SOUNDS = {
-  shot: {files: ['cannon-1.mp3', 'cannon-2.mp3', 'cannon-3.mp3', 'cannon-4.mp3', 'cannon-5.mp3'], gain: .42, jitter: .04},   // the audio session's bank cuts (audio/astroshots)
+  shot: {files: ['cannon-1.mp3', 'cannon-2.mp3', 'cannon-3.mp3', 'cannon-4.mp3', 'cannon-5.mp3'], gain: .25, jitter: .04},   // the audio session's bank cuts (audio/astroshots)
   foeshot: {files: ['enemy_shot-1.mp3', 'enemy_shot-2.mp3', 'enemy_shot-3.mp3'], gain: .3, jitter: .04},
-  hitrock: {files: ['hit_rock-1.mp3', 'hit_rock-2.mp3', 'hit_rock-3.mp3'], gain: .4, jitter: .05},
-  hitshield: {files: ['hit_shield-1.mp3', 'hit_shield-2.mp3', 'hit_shield-3.mp3'], gain: .4, jitter: .05},
-  boom: {files: ['boom_small-1.mp3', 'boom_small-2.mp3', 'boom_small-3.mp3'], gain: .45, jitter: .05},
-  boomL: {files: ['boom_large-1.mp3', 'boom_large-2.mp3'], gain: .5, jitter: .04},
+  crack: {files: ['giant_crack-1.mp3', 'giant_crack-2.mp3', 'giant_crack-3.mp3'], gain: .5, jitter: .04},
+  gbreak: {files: ['giant_break-1.mp3', 'giant_break-2.mp3', 'giant_break-3.mp3'], gain: .8, jitter: .03},
+  horn: {files: ['alert_horn-1.mp3'], gain: .7, jitter: .01},
+  arrowswitch: {files: ['arrow_switch-1.mp3', 'arrow_switch-2.mp3'], gain: .4, jitter: .02},
+  pop1: {files: ['block_pop-1.mp3'], gain: .45, jitter: .03}, pop2: {files: ['block_pop-2.mp3'], gain: .45, jitter: .03}, pop3: {files: ['block_pop-3.mp3'], gain: .45, jitter: .03}, pop4: {files: ['block_pop-4.mp3'], gain: .45, jitter: .03}, pop5: {files: ['block_pop-5.mp3'], gain: .45, jitter: .03},
   beamon: {files: ['beam_start-1.mp3'], gain: .35, jitter: .02},
   beamoff: {files: ['beam_end-1.mp3'], gain: .35, jitter: .02},
   break: {files: ['wallBroken-1.ogg', 'wallBroken-2.ogg'], gain: .2, jitter: .1},
@@ -20,9 +21,9 @@ export const SOUNDS = {
   home: {files: ['home-1.mp3', 'home-2.mp3'], gain: .4, jitter: .02},
   splinter: {files: ['splinter-1.mp3', 'splinter-2.mp3', 'splinter-3.mp3'], gain: .38, jitter: .05},
   point: {files: ['menuPick.ogg'], gain: .2, jitter: .06},
-  hurt: {files: ['hit_shield-1.mp3', 'hit_shield-2.mp3', 'hit_shield-3.mp3'], gain: .4, jitter: .06},
-  wreck: {files: ['boom_large-1.mp3', 'boom_large-2.mp3'], gain: .5, jitter: .05},
-  pop: {files: ['boom_small-1.mp3', 'boom_small-2.mp3', 'boom_small-3.mp3'], gain: .35, jitter: .06},
+  hurt: {files: ['hit_shield-1.mp3', 'hit_shield-2.mp3', 'hit_shield-3.mp3'], gain: .2, jitter: .06},
+  wreck: {files: ['boom_large-1.mp3', 'boom_large-2.mp3'], gain: .25, jitter: .05},
+  pop: {files: ['boom_small-1.mp3', 'boom_small-2.mp3', 'boom_small-3.mp3'], gain: .18, jitter: .06},
   claim: {files: ['ceaseFire.ogg'], gain: .25, jitter: .04},
   built: {files: ['wallsPlaced-1.ogg', 'wallsPlaced-2.ogg'], gain: .2, jitter: .06},
   learned: {files: ['ringClosed.ogg'], gain: .2, jitter: .03},
@@ -38,10 +39,10 @@ export const SOUNDS = {
 const FALL = {splinter: 'break', home: 'pay', full: 'point'};
 export const HUM = {file: 'beam_loop-1.mp3', gain: .35};   // the laser's drone, looped while the beam is on
 // the audio session's synthesised pack (mp3 only, no ogg twin): checks treat it apart from the recorded clips
-export const PACK = new Set([...['shot', 'foeshot', 'hitrock', 'hitshield', 'boom', 'boomL', 'beamon', 'beamoff'].flatMap((k) => SOUNDS[k].files), ...['gem1', 'gem2', 'gem3', 'full', 'home', 'splinter'].flatMap((k) => SOUNDS[k].files), HUM.file]);
+export const PACK = new Set([...['crack', 'gbreak', 'horn', 'arrowswitch', 'pop1', 'pop2', 'pop3', 'pop4', 'pop5'].flatMap((k) => SOUNDS[k].files), ...['shot', 'foeshot', 'beamon', 'beamoff', 'carve', 'hurt', 'wreck', 'pop'].flatMap((k) => SOUNDS[k].files), ...['gem1', 'gem2', 'gem3', 'full', 'home', 'splinter'].flatMap((k) => SOUNDS[k].files), HUM.file]);
 export const MUSIC = {file: 'musicBattle.ogg', gain: .12, loop: true};
 export function player(base = 'sound/') {
-  let ac = null, bus = null, mg = null, muted = false, streak = 0, gemAt = -9, humSrc = null; const clips = {}, last = {}, pick = {};
+  let ac = null, bus = null, mg = null, muted = false, streak = 0, gemAt = -9, humSrc = null, popN = 0, popAt = -9; const clips = {}, last = {}, pick = {};
   const level = () => { if (mg) mg.gain.setValueAtTime(muted ? 0 : MUSIC.gain, ac.currentTime); };
   const startMusic = () => {
     if (!clips[MUSIC.file] || out.music) return;
@@ -77,6 +78,7 @@ export function player(base = 'sound/') {
         streak = ac.currentTime - gemAt < 1.2 ? Math.min(12, streak + 1) : 0; gemAt = ac.currentTime; climb = 1 + .06 * Math.min(streak, 8);
         if (clips['gem1-1.mp3']) key = streak < 3 ? 'gem1' : streak < 6 ? 'gem2' : 'gem3'; else climb = Math.pow(2, streak / 24);
       }
+      if (k === 'carve') { popN = ac.currentTime - popAt < .5 ? Math.min(4, popN + 1) : 0; popAt = ac.currentTime; key = 'pop' + (popN + 1); }   // the first block under the beam is the low pop, the cut climbs to the high one
       let r = SOUNDS[key];
       if (r && !r.files.some((f) => clips[f]) && FALL[key]) r = SOUNDS[FALL[key]];   // pack not there (yet): the older clip
       if (!r || ac.currentTime - (last[k] || 0) < .05) return;

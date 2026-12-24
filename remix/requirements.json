@@ -1127,18 +1127,91 @@
    "check": "py -3 checks/hunt-1217.py",
    "state": "done"
   },
-  {"id": "turret-clip", "title": "Gunner: the turret stands clear of every hull, on a pedestal, and the hull does not bank into it", "check": "py -3 checks/turret-clip.py", "state": "done"},
-  {"id": "turret-ftue", "title": "Gunner FTUE: the button flashes until tried; aim and fire in two words, each gone once done", "check": "py -3 checks/turret-ftue.py", "state": "done"},
-  {"id": "rent-day", "title": "Rent day: on a clock, repo ships come for your home world; shot down they spill gems, left alone they repossess it", "check": "node checks/rent-day.mjs", "state": "done"},
-  {"id": "rent-day-page", "title": "Rent day on screen: countdown on the clock and the arrow home, repo ships shootable", "check": "py -3 checks/rent-day-page.py", "state": "done"},
-  {"id": "retreat", "title": "RETREAT: the ship flies home round the planets with you in the turret; stick, key or the button takes it back", "check": "py -3 checks/retreat.py", "state": "done"},
-  {"id": "intro-every-run", "title": "The cinematic opens every run, waits for the ship to download, and a tap skips it", "check": "py -3 checks/intro-every-run.py", "state": "done"},
-  {"id": "rts", "title": "The planet is a base: banked gems buy the Engineering Bay, ship upgrades, Gun Tower, Shipyard and the planet's next stage", "check": "node checks/rts.mjs", "state": "done"},
-  {"id": "rts-page", "title": "BUILD opens a thumb-sized shop and the buildings stand on the planet", "check": "py -3 checks/rts-page.py", "state": "done"},
-  {"id": "tutorial", "title": "First run is taught by doing, one line at a time; SKIP ends it and MENU replays it", "check": "py -3 checks/tutorial.py", "state": "done"},
-  {"id": "match-length", "title": "A new player's match is long enough to learn in: no loss before minute 14, no countdown before minute 10 or before the eight missions, a rival's hold 4 minutes, KEEP PLAYING, no solo time limit", "check": "node checks/match-length.mjs", "state": "done", "timeout": 600, "note": "plays 20 whole matches: about 200 s of CPU"},
-  {"id": "shop-taps", "title": "Every shop tile answers a touch at its centre and its corners, in three states, and the shop never closes under the finger", "check": "py -3 checks/shop-taps.py", "state": "done"},
-  {"id": "world-pay", "title": "A captured world pays by itself and carries one gift (rich mine, gun, dock, school), written on it before you take it", "check": "node checks/world-pay.mjs", "state": "done"},
-  {"id": "upgrade-steps", "title": "Every ship upgrade step changes its value by at least 6% at every mark (tier 1: 11-18%); the tile says was > now", "check": "node checks/upgrade-steps.mjs", "state": "done"}
+  {
+   "id": "turret-clip",
+   "title": "Gunner: the turret stands clear of every hull, on a pedestal, and the hull does not bank into it",
+   "check": "py -3 checks/turret-clip.py",
+   "state": "done"
+  },
+  {
+   "id": "turret-ftue",
+   "title": "Gunner FTUE: the button flashes until tried; aim and fire in two words, each gone once done",
+   "check": "py -3 checks/turret-ftue.py",
+   "state": "done"
+  },
+  {
+   "id": "rent-day",
+   "title": "Rent day: on a clock, repo ships come for your home world; shot down they spill gems, left alone they repossess it",
+   "check": "node checks/rent-day.mjs",
+   "state": "done"
+  },
+  {
+   "id": "rent-day-page",
+   "title": "Rent day on screen: countdown on the clock and the arrow home, repo ships shootable",
+   "check": "py -3 checks/rent-day-page.py",
+   "state": "done"
+  },
+  {
+   "id": "retreat",
+   "title": "RETREAT: the ship flies home round the planets with you in the turret; stick, key or the button takes it back",
+   "check": "py -3 checks/retreat.py",
+   "state": "done"
+  },
+  {
+   "id": "intro-every-run",
+   "title": "The cinematic opens every run, waits for the ship to download, and a tap skips it",
+   "check": "py -3 checks/intro-every-run.py",
+   "state": "done"
+  },
+  {
+   "id": "rts",
+   "title": "The planet is a base: banked gems buy the Engineering Bay, ship upgrades, Gun Tower, Shipyard and the planet's next stage",
+   "check": "node checks/rts.mjs",
+   "state": "done"
+  },
+  {
+   "id": "rts-page",
+   "title": "BUILD opens a thumb-sized shop and the buildings stand on the planet",
+   "check": "py -3 checks/rts-page.py",
+   "state": "done"
+  },
+  {
+   "id": "tutorial",
+   "title": "First run is taught by doing, one line at a time; SKIP ends it and MENU replays it",
+   "check": "py -3 checks/tutorial.py",
+   "state": "done"
+  },
+  {
+   "id": "match-length",
+   "title": "A new player's match is long enough to learn in: no loss before minute 14, no countdown before minute 10 or before the eight missions, a rival's hold 4 minutes, KEEP PLAYING, no solo time limit",
+   "check": "node checks/match-length.mjs",
+   "state": "done",
+   "timeout": 600,
+   "note": "plays 20 whole matches: about 200 s of CPU"
+  },
+  {
+   "id": "shop-taps",
+   "title": "Every shop tile answers a touch at its centre and its corners, in three states, and the shop never closes under the finger",
+   "check": "py -3 checks/shop-taps.py",
+   "state": "done"
+  },
+  {
+   "id": "world-pay",
+   "title": "A captured world pays by itself and carries one gift (rich mine, gun, dock, school), written on it before you take it",
+   "check": "node checks/world-pay.mjs",
+   "state": "done"
+  },
+  {
+   "id": "upgrade-steps",
+   "title": "Every ship upgrade step changes its value by at least 6% at every mark (tier 1: 11-18%); the tile says was > now",
+   "check": "node checks/upgrade-steps.mjs",
+   "state": "done"
+  },
+  {
+   "id": "giants",
+   "title": "Two giants (8-12x a rock) from the first second between the homes, cut a neck and the section breaks off, half the gems in the core, arrow data to the biggest ore, a quiet belt at every home, map 18% wider",
+   "check": "node checks/giants.mjs",
+   "state": "done"
+  }
  ]
 }
