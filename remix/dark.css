@@ -39,3 +39,7 @@ html body .title{color:#ffc27a;text-shadow:0 2px 0 #1b0e05}
 html body #gunhint,html body #coach b{border:3px solid #3cc8cc;border-image:none;background:#0d1636;color:#ffc27a;clip-path:none;border-radius:0}
 html body.touch #tut{top:74px}
 html body.touch #note{top:74px}
+html body.touch #pauseq{border:3px solid #3cc8cc;background:#0d1636;width:40px;height:40px}
+html body.touch #pauseq i{background:#fff;top:11px}
+/* ?clean=1: nothing but the 3D scene (for trailers) */
+html body.clean :is(#hud,#colonies,#tut,#note,#alert,#clock,#fire,#laser,#stick,#knob,#tray,#traypanel,#pause,#pauseq,#mute,#view,#gun,#tag,#barrow,#build,#vitals,#adv,#coach,#gunhint,#retreat,#retreathint,#banner,#fsBack,#fsPrompt,#start,#menu,#end,#vig){display:none !important}

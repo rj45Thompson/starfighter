@@ -923,7 +923,10 @@ function draw3(t00, dpr) {
     const p = P(b.x, b.y), z = P(S.wrap(b.x + b.vx * .01, W), S.wrap(b.y + b.vy * .01, H)); if (!inView(p) || !z.front) continue;
     const k = Math.min(p.k, 2.8);
     const ang = Math.atan2(z.y - p.y, z.x - p.x);   // a bolt is a short square block of light: a pale core in the shooter's colour, pixel-hard edges
-    g.save(); g.translate(p.x, p.y); g.rotate(ang); g.scale(k, k); g.fillStyle = colour(b.by); g.fillRect(-9, -5, 18, 10); g.fillStyle = '#fff6d6'; g.fillRect(-6, -2.5, 12, 5); g.restore();
+    g.save(); g.translate(p.x, p.y); g.rotate(ang); g.scale(k, k);
+    if (b.by !== me.id) { for (let i = 4; i >= 1; i--) { g.fillStyle = `rgba(255,${90 + i * 14},40,${.1 + .07 * (5 - i)})`; g.fillRect(-9 - i * 14, -4.5 + i * .5, 16, 9 - i); } g.fillStyle = 'rgba(255,110,40,.35)'; g.fillRect(-15, -10, 30, 20); g.fillStyle = '#ff5a22'; g.fillRect(-9, -5, 18, 10); g.fillStyle = '#ffe2b0'; g.fillRect(-5, -2.5, 10, 5); }   // a rival's bolt is hot red-orange with a glow and a trail: you can see it coming
+    else { g.fillStyle = colour(b.by); g.fillRect(-9, -5, 18, 10); g.fillStyle = '#fff6d6'; g.fillRect(-6, -2.5, 12, 5); }
+    g.restore();
   }
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   for (const s of w.ships) {
@@ -954,7 +957,7 @@ function draw3(t00, dpr) {
   for (const s of w.ships) {
     if (s.hp <= 0 || s.out) continue;
     const m = S.stats(s), size = v3.SIZE[s.cls] || 20, p = P(s.x, s.y, size * .75); if (!inView(p)) continue;
-    if (s !== me) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, p.y - 12); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
+    if (s !== me) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, Math.max(p.y - 12, 62)); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
     if (s.safe > 0 && s.safe < 1e6 || s.shield < m.shieldMax && s.calm < .4) { const q = P(s.x, s.y); g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.28)' : 'rgba(90,180,255,.75)'; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, size * 1.45 * q.k, size * .95 * q.k, 0, 0, 7); g.stroke(); }
   }
   for (const d of w.drones) if (d.repo) { const p = P(d.x, d.y); if (inView(p)) repoMark(p.x, p.y, d, d.big ? 2.3 : 1.35, Math.min(p.k, 3)); }
@@ -1007,8 +1010,9 @@ function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, s
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
   if (covered(top.x - hw, top.y - size * 2.2, top.x + hw, top.y + size * .3)) return;
   { const r = {x0: top.x - hw, x1: top.x + hw, y0: top.y - size * 2.2, y1: top.y + size * .3}; if (lab3.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) return; lab3.push(r); }
-  g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name; g.strokeText(nm, top.x, top.y - size * 1.2); g.fillText(nm, top.x, top.y - size * 1.2);
-  if (top.depth < 900) { g.strokeText(note, top.x, top.y); g.fillText(note, top.x, top.y); }
+  g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name; const ty = Math.max(top.y, size * 2.6 + 64);   // never above the top edge (the bars own the first 60 px)
+  g.strokeText(nm, top.x, ty - size * 1.2); g.fillText(nm, top.x, ty - size * 1.2);
+  if (top.depth < 900) { g.strokeText(note, top.x, ty); g.fillText(note, top.x, ty); }
 }
 const HUES = ['#d9673f', '#b56cf0', '#e0b339', '#5fc46b', '#e5689c'];
 function repoMark(x, y, d, big, k = 1) {
@@ -1122,7 +1126,7 @@ function arrows() {
       const lab = `HOME ${away}`; g.font = `800 ${15 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, ly = ay - Math.sin(a) * 30 * n + (Math.sin(a) > 0 ? -4 : 12 * n);
       g.fillStyle = 'rgba(13,11,15,.85)'; g.fillRect(ax - lw, ly - 12 * n, lw * 2, 17 * n); g.fillStyle = '#9ff0ff'; g.fillText(lab, ax, ly);
       game.edges.push({kind: 'home', x: ax * zoom, y: ay * zoom});
-    } else { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
+    } else if (!cams.on()) { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
   }
 
   { // the ORE arrow: one gold diamond to the biggest deposit left (a giant while there is one), with the way and the gems; HOME is the teal dart
@@ -1135,6 +1139,7 @@ function arrows() {
         const kk = Math.min(ux ? ((ux > 0 ? Wd - m : m) - Wd / 2) / ux : 9, uy ? ((uy > 0 ? Hd * .56 : 120) - Hd / 2) / uy : 9, 9);
         let px = Wd / 2 + ux * kk, py = Hd / 2 + uy * kk;
         if (Math.abs(px - Wd / 2) < Wd * .28) px = ux < 0 ? m + 26 : Wd - m - 26;
+        if (px > Wd - 190 && py < 230) py = 240;   // the radar and MORE own the top right
         if (game.homeAt && Math.hypot(px - game.homeAt[0], py - game.homeAt[1]) < 130) py += py < Hd / 2 ? 120 : -120;
         const ax = px / zoom, ay = py / zoom;
         poly(ax, ay, [[24, 0], [0, -15], [-24, 0], [0, 15]].map((v) => v.map((z) => z * n * 1.9 * pulse)), '#ffc400', a, '#000');
@@ -1142,7 +1147,7 @@ function arrows() {
         g.font = `800 ${17 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, lx = Math.max(lw + 4, Math.min(innerWidth / zoom - lw - 4, ax)), ly = ay + (py < Hd / 2 ? 40 : -30) * n;
         g.fillStyle = 'rgba(30,22,4,.9)'; g.fillRect(lx - lw, ly - 15 * n, lw * 2, 21 * n); g.fillStyle = '#ffc400'; g.fillText(lab, lx, ly);
         game.edges.push({kind: 'ore', x: px, y: py});
-      } else { g.strokeStyle = '#ffc400'; g.lineWidth = 4 * n; const r0 = dep.giant ? 250 : 40, rr = r0 + 14 * Math.sin(w.t * 4); g.setLineDash([14 * n, 10 * n]); g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffc400'; g.font = `800 ${14 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText(lab, x, y - rr - 8 * n); }
+      } else { g.strokeStyle = '#ffc400'; g.lineWidth = 4 * n; const r0 = dep.giant ? 250 : 40, rr = r0 + 14 * Math.sin(w.t * 4); g.setLineDash([14 * n, 10 * n]); g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); g.setLineDash([]); g.font = `800 ${17 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw2 = g.measureText(lab).width / 2 + 8 * n, lx2 = Math.max(lw2 + 6, Math.min(innerWidth / zoom - lw2 - 6, x)), ly2 = Math.max(150 / zoom, Math.min(innerHeight / zoom * .5, y - rr - 8 * n)); g.fillStyle = 'rgba(30,22,4,.9)'; g.fillRect(lx2 - lw2, ly2 - 16 * n, lw2 * 2, 22 * n); g.fillStyle = '#ffc400'; g.fillText(lab, lx2, ly2); }
     }
   }
   { // a countdown against you: an arrow to the nearest world of the captain who holds them
@@ -1824,10 +1829,14 @@ if (!started) $('play').focus();
   if (demo === 'shop' || demo === 'landed') { const hb = S.baseOf(w, me); if (hb) { me.x = hb.x; me.y = hb.y; me.vx = me.vy = 0; me.bank = 14; me.safe = 1e9; me.delivered = 1; if (demo === 'shop') setTimeout(() => hq.show(), 400); } }
   else if (demo === 'gems') { me.x += 60; me.safe = 1e9; me.delivered = 1; for (let i = 0; i < 8; i++) w.gems.push({x: me.x + 40 + i * 7, y: me.y + (i % 2 ? 14 : -14), vx: 0, vy: 0, life: 30}); setTimeout(() => { const hb = S.baseOf(w, me); if (hb) { me.x = hb.x; me.y = hb.y; me.vx = me.vy = 0; } }, 5000); }
   else if (demo === 'hold') { const rv = w.ships.find((s) => s.id !== me.id); if (rv) { me.done8 = 1; me.safe = 1e9; w.t = Math.max(w.t, 601); rv.founded = true; let n = 0; for (const p of w.worlds) if (!p.home && p.owner !== me.id && n < 4) { p.owner = rv.id; p.pop = 1; n++; } } }
-  else if (demo === 'base') { me.safe = 1e9; me.delivered = 1; me.bank = 999; const hb = S.baseOf(w, me); me.x = hb.x - hb.r * 3.4; me.y = hb.y + hb.r * .9; me.vx = me.vy = 0; me.a = 0;   /* parked beside the planet, a radius and a half away: ship and building can never be mistaken */ for (const id of ['bay', 'tower', 'yard']) S.buy(w, me, id); w.worlds.filter((p) => !p.home && !p.owner).slice(0, 2).forEach((p) => { p.owner = me.id; p.pop = 1; p.gifted = 0; }); }
+  else if (demo === 'base') { me.safe = 1e9; me.delivered = 1; me.bank = 999; const hb = S.baseOf(w, me); me.x = hb.x - hb.r * 2.8; me.y = hb.y + hb.r * .7; me.vx = me.vy = 0; me.a = 0;   /* parked beside the planet, a radius and a half away: ship and building can never be mistaken */ for (const id of ['bay', 'tower', 'yard']) S.buy(w, me, id); w.worlds.filter((p) => !p.home && !p.owner).slice(0, 2).forEach((p) => { p.owner = me.id; p.pop = 1; p.gifted = 0; }); }
   else if (demo === 'giant') { me.safe = 1e9; me.delivered = 1; me.done8 = 1; const G = w.giants[0]; me.x = G.x - 560; me.y = G.y + 40; me.vx = me.vy = 0; me.a = 0; }
   else if (demo === 'end') setTimeout(() => { w.t = Math.max(w.t, 247); me.kills = 3; w.winner = me.id; w.why = 'most'; }, 600); }, 300); }, 300); }
 
+// ?clean=1 (trailers): no menus, bars or buttons; the ship flies out to the nearest giant section and holds the beam on it, forever
+if (q.get('clean')) { document.body.classList.add('clean'); setTimeout(() => { if (!started) begin(); const t0 = setInterval(() => { if (!w || !me || intro.running()) return; clearInterval(t0);
+  me.safe = 1e9; me.delivered = 1; me.done8 = 1; const G = w.giants[0]; if (G) { me.x = G.x - 640; me.y = G.y + 60; me.vx = me.vy = 0; me.a = 0; }
+  setInterval(() => { let best = null, bd = 1e9; for (const o of w.rocks) { const [dx, dy] = delta(me.x, me.y, o.x, o.y), d = Math.hypot(dx, dy) - o.r; if (d < bd) { bd = d; best = [dx, dy]; } } me.energy = 999; me.hp = Math.max(me.hp, 50); if (best) game.inputs = {aim: Math.atan2(best[1], best[0]), turn: 0, thrust: bd > 150 ? 1 : 0, fire: 0, laser: bd < 220 ? 1 : 0}; }, 100); }, 300); }, 300); }
 const again = () => { sessionStorage.emberGo = '1'; location.reload(); };
 // ?online=1: the server steps the world; this page sends its controls and draws what comes back
 // ?online=1: the server steps the world; this page sends its controls and draws what comes back (&room=CODE: a private arena)

@@ -294,6 +294,10 @@ export async function make(S, art, before) {
       m.rotation.set(spin * .7 + L.kind, spin, spin * .4);
       m.scale.set(rk.r * 1.06 * L.sx * L.flip, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06);   // every rock a little squashed or mirrored
       if (Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 1.25 + 8) m.visible = false; // never look out from inside a rock
+      { // what lies between the camera and your ship is cleared away, so the ship and the crosshair are never hidden behind a rock or a giant's section
+        const ex = eye.x, ey = eye.y, ez = eye.z, sx = -ex, sy = 4 - ey, sz = -ez, L2 = sx * sx + sy * sy + sz * sz, t = ((dx - ex) * sx + (0 - ey) * sy + (dy - ez) * sz) / L2;
+        if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) m.visible = false; }
+      }
     }
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
