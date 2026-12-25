@@ -188,15 +188,15 @@ function stepBelts(w) {
 // GIANTS: a core and rings of big sections, each a rock in itself, held together by necks; cut a section away and what no longer hangs on the core breaks off
 function makeGiant(w, x, y) {
   const id = 'g' + w.gn++, G = {id, x, y, vx: (rnd(w) - .5) * 5, vy: (rnd(w) - .5) * 5, a: rnd(w) * 6.28, spin: (rnd(w) < .5 ? -1 : 1) * .035, parts: []};
-  const add = (n, gx, gy, r, o = {}) => { const q = {id: id + 'p' + n, x, y, r, r0: r, vx: 0, vy: 0, g: id, gx, gy, link: [], hp: r * .45 * (o.core ? 14 : 7), ...o}; /* shots chip a section far more slowly than a plain rock */ G.parts.push(q); w.rocks.push(q); return q; };
-  const core = add(0, 0, 0, 62, {core: true, rich: 220});
+  const add = (n, gx, gy, r, o = {}) => { const q = {id: id + 'p' + n, x, y, r, r0: r, vx: 0, vy: 0, g: id, gx, gy, link: [], hp: r * .45 * (o.core ? 40 : 28), ...o}; /* shots chip a section far more slowly than a plain rock */ G.parts.push(q); w.rocks.push(q); return q; };
+  const core = add(0, 0, 0, 62, {core: true, rich: 220, open: w.gn > 1 ? 5 : 3});   // the second giant's core opens only when five of the six inner sections are gone: it lasts longer without any hit taking more effort
   const ring = []; core.shell = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + .3, q = add(1 + i, Math.cos(a) * 112, Math.sin(a) * 112, 50 + rnd(w) * 10, {rich: 15}); ring.push(q); core.shell.push(q.id); q.link.push(core.id); core.link.push(q.id); }
   ring.forEach((q, i) => { const n = ring[(i + 1) % 6]; if (i % 2 === 0) { q.link.push(n.id); n.link.push(q.id); } });
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + .3 + .52, p1 = ring[i], p2 = ring[(i + 1) % 6], q = add(7 + i, Math.cos(a) * 205, Math.sin(a) * 205, 44 + rnd(w) * 10, {rich: 15}); for (const p of [p1, p2]) { q.link.push(p.id); p.link.push(q.id); } }
   const c = Math.cos(G.a), sn = Math.sin(G.a); for (const o of G.parts) { o.x = wrap(G.x + o.gx * c - o.gy * sn, W); o.y = wrap(G.y + o.gx * sn + o.gy * c, H); }
   w.giants.push(G); return G;
 }
-export const shelled = (w, o) => !!o.shell && o.shell.filter((id) => w.rocks.some((q) => q.id === id)).length >= 3;   // the core is armoured until the shell round it is opened (four of the six inner sections gone)
+export const shelled = (w, o) => !!o.shell && o.shell.filter((id) => w.rocks.some((q) => q.id === id)).length >= (o.open ?? 3);   // the core is armoured until the shell round it is opened (four of the six inner sections gone)
 function stepGiants(w, dt) {
   for (const G of w.giants) {
     G.a += G.spin * dt; G.x = wrap(G.x + G.vx * dt, W); G.y = wrap(G.y + G.vy * dt, H);
@@ -288,6 +288,7 @@ export function step(w, inputs = {}, dt = DT) {
     if (i < 0 || b.life <= 0) continue;
     const o = w.rocks[i]; b.life = 0;
     if (shelled(w, o)) continue;
+    if (o.g || o.fromG) say(w, 'carve', {x: b.x, y: b.y}, b.by);   // every shot that lands on a giant's section chips it (block chips + pop)
     o.hp = (o.hp ?? toughness(o)) - (b.ore ?? b.dmg);
     if (o.hp > 0) continue;
     w.rocks.splice(i, 1); say(w, 'break', o, b.by);
@@ -311,7 +312,7 @@ export function step(w, inputs = {}, dt = DT) {
 }
 // the mining laser: a held beam that bites craters out of the first rock it meets; each bite pops a gem that flies to the ship
 export const LASER = {range: 250, drain: 24, bite: .12, least: 10, pull: 200};   // MINE: three times the old bite rate, gems within 200 fly to the beam's ship; it never hurts a ship
-export const GIANT_SECTION = 6, GIANT_CORE = 10, BOT_VS_GIANT = .4;   // a giant lasts: sections take 3.5x the bites of a plain rock, the core 6x, and a computer captain's beam cuts them at half speed (a player takes detours, a bot does not)
+export const GIANT_SECTION = 6, GIANT_CORE = 10, BOT_VS_GIANT = .25;   // a giant lasts: sections take 3.5x the bites of a plain rock, the core 6x, and a computer captain's beam cuts them at half speed (a player takes detours, a bot does not)
 export const bitesFor = (o) => Math.max(3, Math.ceil((o.r0 ?? o.r) / 6)) * (o.core ? GIANT_CORE : o.g || o.fromG ? GIANT_SECTION : 1);
 function beam(w, s, m, dt) {
   const c = Math.cos(s.a), n = Math.sin(s.a); let hit = null, len = LASER.range;
@@ -322,7 +323,12 @@ function beam(w, s, m, dt) {
   }
   s.energy = Math.max(0, s.energy - LASER.drain * dt); s.beam = {len, hit: !!hit};
   if (!hit) return;
-  if (shelled(w, hit)) { s.beam.hit = true; return; }   // sparks only: the core is armoured until the shell is open
+  if (shelled(w, hit)) {   // sparks only, and once a short word why: the core is armoured until the shell is open
+    s.beam.hit = true; const px = wrap(s.x + c * len, W), py = wrap(s.y + n * len, H);
+    if (!s.sparkAt || w.t >= s.sparkAt) { s.sparkAt = w.t + .25; say(w, 'spark', {x: px, y: py}, s.id); }
+    if (!s.armoured) { s.armoured = 1; say(w, 'armor', {x: px, y: py}, s.id); }
+    return;
+  }
   hit.cut = (hit.cut || 0) + dt * CLASSES[s.cls].drill * (m.damage / 10) * (s.bot && (hit.g || hit.fromG) ? BOT_VS_GIANT : 1); if (hit.cut < LASER.bite) return;
   hit.cut -= LASER.bite; hit.r0 ??= hit.r; hit.holes ??= []; hit.bites = (hit.bites || 0) + 1;
   const px = wrap(s.x + c * len, W), py = wrap(s.y + n * len, H), [ox, oy] = delta(hit.x, hit.y, px, py);

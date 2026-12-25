@@ -9,7 +9,7 @@ const src = readFileSync(here('sound.js'), 'utf8');
 ok(!/createOscillator|Math\.random\(\) \* 2 - 1|'sawtooth'|'square'|'triangle'|exponentialRampToValueAtTime\(to/.test(src), 'sound.js builds no oscillator or noise');
 // every event kind the sim can say (plus the two the page derives) has a sound
 const kinds = new Set([...readFileSync(here('sim.js'), 'utf8').matchAll(/say\(w, '(\w+)'/g)].map((m) => m[1]).concat(['theirclaim', 'defeat', 'lost', 'wreck', 'pop', 'break', 'gem', 'point', 'hurt', 'claim', 'win', 'threat', 'countdown', 'pay', 'learned']));
-kinds.delete('yard');
+kinds.delete('yard'); kinds.delete('spark'); kinds.delete('armor');   // (sparks and the armour hint are seen and read, the beam's own sound carries them)
 let mod; try { mod = await import('../sound.js'); } catch (e) { mod = {}; }
 const {SOUNDS = {}, MUSIC = null, player, PACK = new Set(), HUM = null} = mod;
 const missing = [...kinds].filter((k) => !SOUNDS[k] || !(SOUNDS[k].files || []).length);
