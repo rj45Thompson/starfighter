@@ -194,12 +194,13 @@ function makeGiant(w, x, y) {
   ring.forEach((q, i) => { const n = ring[(i + 1) % 6]; if (i % 2 === 0) { q.link.push(n.id); n.link.push(q.id); } });
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + .3 + .52, p1 = ring[i], p2 = ring[(i + 1) % 6], q = add(7 + i, Math.cos(a) * 205, Math.sin(a) * 205, 44 + rnd(w) * 10, {rich: 15}); for (const p of [p1, p2]) { q.link.push(p.id); p.link.push(q.id); } }
   const c = Math.cos(G.a), sn = Math.sin(G.a); for (const o of G.parts) { o.x = wrap(G.x + o.gx * c - o.gy * sn, W); o.y = wrap(G.y + o.gx * sn + o.gy * c, H); }
+  ring[0].carve = {seed: (w.gn - 1) * 977 + 13, seq: 0}; ring[0].hits = [];   // B1b: ONE section per giant is cut for real (core/carve): the beam's hit points ride along as whole numbers, in order
   w.giants.push(G); return G;
 }
 export const shelled = (w, o) => !!o.shell && o.shell.filter((id) => w.rocks.some((q) => q.id === id)).length >= (o.open ?? 3);   // the core is armoured until the shell round it is opened (four of the six inner sections gone)
 function stepGiants(w, dt) {
   for (const G of w.giants) {
-    G.a += G.spin * dt; G.x = wrap(G.x + G.vx * dt, W); G.y = wrap(G.y + G.vy * dt, H);
+    G.a += G.spin * dt; for (const o of G.parts) if (!o.free) o.ang = G.a; G.x = wrap(G.x + G.vx * dt, W); G.y = wrap(G.y + G.vy * dt, H);
     const live = new Set(w.rocks), alive = G.parts.filter((o) => live.has(o) && !o.free), byId = new Map(alive.map((o) => [o.id, o]));
     const core = alive.find((o) => o.core), reach = new Set();
     if (core) { const st = [core]; while (st.length) { const o = st.pop(); if (reach.has(o)) continue; reach.add(o); for (const k of o.link) { const q = byId.get(k); if (q && !reach.has(q)) st.push(q); } } }
@@ -335,6 +336,7 @@ function beam(w, s, m, dt) {
   hit.holes.push({x: ox, y: oy, r: 5 + rnd(w) * 6, t: w.t}); if (hit.holes.length > 14) hit.holes.shift();
   hit.r = Math.max(LASER.least, hit.r0 * (1 - .55 * hit.bites / bitesFor(hit)));
   say(w, 'carve', {x: px, y: py}, s.id);
+  if (hit.carve) carveHit(hit, px, py);
   const [gx, gy] = delta(px, py, s.x, s.y), gd = Math.hypot(gx, gy) || 1;
   if (hit.bites % 2 === 0) dropGem(w, px, py, gx / gd * 150, gy / gd * 150, hit.g || hit.fromG ? 'g' : 0); // pops out and flies to the ship
   if (hit.bites >= bitesFor(hit)) { // carved through: it crumbles, no halves
@@ -343,6 +345,17 @@ function beam(w, s, m, dt) {
     spill(w, hit);
   }
 }
+// the beam's landing point as a hit in the section's own cell grid (15 cells across, radius 6.4): eighths of a cell, a little inside the surface, on the beam's plane
+const CARVE = {size: 15, radius: 6.4, r8: 24, cap: 400};
+function carveHit(o, px, py) {
+  const [dx, dy] = delta(o.x, o.y, px, py), a = o.ang || 0, ca = Math.cos(a), sa = Math.sin(a), cell = (o.r0 ?? o.r) / CARVE.radius;
+  let lx = (dx * ca + dy * sa) / cell, lz = (-dx * sa + dy * ca) / cell; const L = Math.hypot(lx, lz) || 1, seq = o.carve.seq + 1, frac = Math.min(1, (o.bites || 0) / bitesFor(o));
+  const dep = .9 + 4 * frac, ux = lx / L, uz = lz / L, wob = 1.5 * Math.sin(seq * 2.3), up = 1.5 * Math.cos(seq * 1.7);   // deeper as the cut goes on, a little to the side and up and down so the hole widens
+  lx = lx - ux * dep - uz * wob; lz = lz - uz * dep + ux * wob;
+  const c = CARVE.size / 2, c8 = (v) => Math.round((v + c) * 8);
+  o.carve.seq = seq; o.hits.push([seq, c8(lx), c8(up), c8(lz), CARVE.r8]); if (o.hits.length > CARVE.cap) o.hits.shift();
+}
+export {CARVE};
 function spill(w, o) { if (o.rich) for (let k = 0; k < Math.ceil(o.rich / 5); k++) {   // rich gems are big ones worth 5 each: the pile stays a few dozen things on a phone
     const a = rnd(w) * 6.2832, d = rnd(w) * o.r * .8; dropGem(w, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, Math.cos(a) * 70, Math.sin(a) * 70, 'g', 5); } }
 // later in the match the ore spreads: big rocks across the map instead of another giant in the middle; a last giant announced for the finish

@@ -8,6 +8,8 @@ import {make as makePlanets} from './planet3d.js';
 import {shipModel} from './ship3d.js';
 import {buildingModel} from './bldg3d.js';
 import {rockModel} from './rock3d.js';
+import {makeRock} from './carve/carve.js';
+import {RockMesh, Chips, rockMaterial} from './carve/three.js';   // B1b: core/carve (anchor-demo 9958dda4), one cut-for-real section per giant
 const BUILDINGS = {bay: .5, tower: .46, yard: .46};   // the real models that stand on a planet (Tripo: base-station, defence-turret, colony-station-v2), as a fraction of the planet's radius
 const VOX = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion', 'guard']);   // the block-built hulls of ship3d.js, one block size, one palette
 const HULLS = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion']);
@@ -222,8 +224,19 @@ export async function make(S, art, before) {
     }
   }
   const O = {x: 0, y: 0}; // the arena point at the middle of the 3D scene: your ship, so the wrap never shows
+  // a rock that is really cut (core/carve): same seed on every device, the sim's hits applied in order, the blocks that were hit fly off as chips
+  const NOCARVE = new URLSearchParams(location.search).get('carve') !== '1';   // B1b is OFF unless ?carve=1: measured +45% frame time at 4x slow and no clear win in the film (notes: core/carve stays in carve/ for later)
+  const carved = new Map(), carveMat = rockMaterial(T), CPAL = [0, 0x6c7685, 0x5a6372, 0x3fe6ff, 0xff5adc, 0x7dff6a], carveStat = {hits: 0, ms: 0};
+  function carveOf(rk) {
+    let c = carved.get(rk.id);
+    if (!c) {
+      const rock = makeRock({seed: rk.carve.seed, size: 15, radius: 6.4, gems: 4}), rm = new RockMesh(T, rock, carveMat, {cell: 1 / 6.4}); rm.opts.palette = CPAL; rock._markAll(); rm.update();
+      const chips = new Chips(T, {max: 48, cell: 1 / 6.4, life: 1.1}); rm.group.add(chips.mesh); scene.add(rm.group); c = {rock, rm, chips, n: 0, now: 0}; carved.set(rk.id, c);
+    }
+    return c;
+  }
   const roll = new Map();
-  let yaw = null, speedK = 0, W0 = 0, H0 = 0, last = null;
+  let frameNo = 0, yaw = null, speedK = 0, W0 = 0, H0 = 0, last = null;
   const v = new T.Vector3(), eye = new T.Vector3(), look = new T.Vector3();
 
   function chasePose(me, out) {
@@ -250,7 +263,7 @@ export async function make(S, art, before) {
     cam.fov = fov; cam.aspect = W0 / H0; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     sky.position.copy(cam.position);
 
-    for (const k in used) used[k] = 0;
+    frameNo++; for (const k in used) used[k] = 0;
     if (post) post.visible = false;
     const loose = [];
     const inFace = (dx, dy, r) => o.still != null && Math.hypot(dx - eye.x, eye.y, dy - eye.z) < r + 10; // at the gun, nothing is drawn sliced open against the lens
@@ -286,6 +299,16 @@ export async function make(S, art, before) {
     let hiLeft = 8;
     for (const rk of w.rocks) {
       const [dx, dy] = S.delta(O.x, O.y, rk.x, rk.y); if (Math.hypot(dx, dy) > FAR) continue;
+      if (rk.carve && !NOCARVE) {
+        const c = carveOf(rk), t0 = performance.now(); c.now = frameNo;
+        while (c.n < rk.hits.length) { const h = rk.hits[c.n], res = c.rock.apply(h); if (res === false) break; c.n++; carveStat.hits++; if (res && res.removed.length) c.chips.emit(c.rm, res.removed, c.rm.toWorld(h[1] / 8, h[2] / 8, h[3] / 8)); }
+        c.rm.update(); c.chips.update(dt);
+        const g3 = c.rm.group; g3.position.set(dx, 0, dy); g3.rotation.y = -(rk.ang || 0); g3.scale.setScalar(rk.r0 ?? rk.r); g3.visible = true;
+        { const ex = eye.x, ey = eye.y, ez = eye.z, sx = -ex, sy = 4 - ey, sz = -ez, L2 = sx * sx + sy * sy + sz * sz, t = ((dx - ex) * sx + (0 - ey) * sy + (dy - ez) * sz) / L2;
+          if (Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 1.25 + 8) g3.visible = false;
+          else if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) g3.visible = false; } }
+        carveStat.ms += performance.now() - t0; continue;
+      }
       const L = art.rockLook(rk, w.t), near = Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 9 + 120, tintCol = ['#7aa8e0', '#6f95c8', '#c8946a'][L.tint];   // a cold rim on every rock, a little warmer or colder on some   // close rocks use the detailed mesh (rockN_hi), the field the light one
       let m = near && hiLeft > 0 ? take('rock' + L.kind + '_hi', tintCol, .3) : null; if (m) hiLeft--; else m = take('rock' + L.kind, tintCol, .3); if (!m) continue;
       m.position.set(dx, 0, dy);
@@ -299,6 +322,7 @@ export async function make(S, art, before) {
         if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) m.visible = false; }
       }
     }
+    for (const [id, c] of carved) if (c.now !== frameNo) { scene.remove(c.rm.group); c.rm.dispose(); carved.delete(id); }   // a carved rock that is gone or far
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
       const s = planet(n, p), [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = art.worldKind(p);
@@ -328,7 +352,7 @@ export async function make(S, art, before) {
     want, frame, project, canvas, SIZE, stand, cam, burst, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
-    loaded: (name) => !!models[name],
+    loaded: (name) => !!models[name], carveStat, carvedCount: () => carved.size,
     lighter() { if (ratio > 1) { ratio = 1; W0 = 0; } },
   };
 }
