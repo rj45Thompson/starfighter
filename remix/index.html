@@ -1530,7 +1530,7 @@ const tut = {
   on: false, at: 0, t: 0, m: {}, said: '',
   wanted: () => !q.has('online') && w.rts && (sessionStorage.emberTut === '1' || q.get('tut') === '1' || (q.get('tut') !== '0' && !navigator.webdriver && !localStorage.emberTut)),
   steps: [
-    {say: () => touch ? 'Shoot a rock. FIRE is on the right.' : 'Shoot a rock. Click to fire.', done: () => tut.m.broke || (me.broke || 0) > 0},
+    {say: () => touch ? 'Cut a rock: hold MINE.' : 'Shoot a rock. Click to fire.', done: () => tut.m.broke || (me.broke || 0) > 0},
     {say: () => `Fly into the green gems. ${Math.min(12, me.bar + (me.bank || 0))} / 12`, done: () => me.bar + (me.bank || 0) >= 12},
     {say: () => 'Fly them home and sit on your planet.', home: true, done: () => (me.bank || 0) >= 12 || hq.base()?.levels.bay},
     {say: () => hq.open ? 'Tap the Engineering Bay.' : touch ? 'Tap BUILD.' : 'Press B, or click BUILD.', point: 'build', done: () => hq.base()?.levels.bay},
@@ -1589,7 +1589,7 @@ const adv = {
   raw() {
     const upCost = Math.min(...S.shop(w, me).filter((it) => it.group === 'ship' && it.id.startsWith('up:') && !it.done).map((it) => it.cost), 1e9), p = hq.base(), away = p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) >= p.r + 70 ? Math.round(Math.hypot(...delta(me.x, me.y, p.x, p.y)) / 10) : 0, bay = !!p?.levels.bay, held = me.bar + (me.bank || 0), bayCost = p ? S.shop(w, me).find((it) => it.id === 'bay')?.cost : undefined;
     return [
-      {k: 'rock', done: tut.m.broke || (me.broke || 0) > 0 || held > 0, text: touch ? 'Shoot a rock: hold FIRE' : 'Shoot a rock: click to fire'},
+      {k: 'rock', done: tut.m.broke || (me.broke || 0) > 0 || held > 0, text: touch ? 'Cut a rock: hold MINE' : 'Shoot a rock: click to fire'},
       {k: 'gems', done: held >= 12 || bay, text: `Scoop green gems ${Math.min(12, held)}/12`},
       {k: 'home', done: (me.bank || 0) >= 12 || bay, text: me.bar ? `Fly ${me.bar} gems home` : `Fly home to ${p?.name || 'your planet'} and sit on it`},
       {k: 'bay', done: bay, text: (me.bank || 0) < (bayCost ?? 0) ? `Bank ${bayCost - (me.bank || 0)} more gems for an Engineering Bay` : touch ? (away ? `Fly HOME (${away})` : 'Tap BUILD') : 'Press B: build an Engineering Bay'},
@@ -1638,7 +1638,7 @@ function hud() {
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
   html($('alert'), [...S.alerts(w, me.id), ...(w.t < news.until && !(news.info && document.body.classList.contains('adv')) ? [news.text] : [])].slice(0, 1).map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !firedOnce && !me.bot && !gun.on && !tut.on && !(touch && innerWidth > innerHeight) ? `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${touch ? 'Left thumb flies, FIRE shoots, hold MINE on a rock to cut it. Scoop gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !firedOnce && !me.bot && !gun.on && !tut.on && !(touch && innerWidth > innerHeight) ? `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${touch ? 'Left thumb flies. Hold MINE on a rock, scoop the gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
@@ -1707,7 +1707,7 @@ const HOW = (on, menu) => `<section><header><em class="art gem"></em>Mine</heade
 <section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
 <p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with a home world; rivals want it.</p>
 <p class="foot">A wreck spills cargo; Rustbucket 1 keeps upgrades and mark. Lose every world and the next wreck puts you out.</p>
-<p class="keys">${on ? 'Left thumb flies, FIRE shoots, LASER digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'}${menu ? '' : ' MENU shows this again.'}</p>`;
+<p class="keys">${on ? 'Left thumb flies, FIRE shoots, MINE digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'}${menu ? '' : ' MENU shows this again.'}</p>`;
 function useTouch(on) {
   if (on === touch) return;
   touch = on; document.body.classList.toggle('touch', on); if (on && window.__trayHold) document.body.classList.add('tray');
@@ -1922,7 +1922,7 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
-  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : touch ? 'Left thumb flies, FIRE shoots, LASER digs. Gems pay for worlds.' : 'Mouse aims, click shoots, W thrusts, E digs. Gems pay for worlds.'}</span>`); return; }
+  if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? '<span class="pill">Connection lost<small>The arena did not answer. Typical.</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>' : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : touch ? 'Left thumb flies, FIRE shoots, MINE digs. Gems pay for worlds.' : 'Mouse aims, click shoots, W thrusts, E digs. Gems pay for worlds.'}</span>`); return; }
   requestAnimationFrame(frame); acc = paused || !started || intro.running() || hq.open ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
   while (acc >= DT) { step(w, {me: moment.on ? {} : window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
