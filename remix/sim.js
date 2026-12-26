@@ -124,7 +124,7 @@ export const giftOf = (p) => p.home ? null : GIFT_KEYS[(parseInt(String(p.id).sl
 export const incomeOf = (w, id) => w.worlds.filter((p) => p.owner === id && !p.home).reduce((n, p) => n + INCOME * (giftOf(p) === 'mine' ? 2 : 1), 0);
 const school = (w, s) => w.worlds.some((p) => p.owner === s.id && !p.home && giftOf(p) === 'school') ? .75 : 1;
 // MINER BOTS (tiny block helpers) and the HARVESTER (a scoop platform): see stepMiners
-export const SCRAP = {at: [60, 75], dist: 520, hold: 230, hp: 25, fireEvery: 2.2, wind: .5, dmg: 5, speed: 150, bolt: 300, leave: 45, prize: 10};   // the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
+export const SCRAP = {at: [60, 75], dist: 520, hold: 230, hp: 25, fireEvery: 2.2, wind: .5, dmg: 5, speed: 150, bolt: 300, leave: 45, prize: 10, again: {wait: 25, hp: 17, dmg: 4, fireEvery: 2.8}};   // the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
 export const MINER = {free: 2, max: 8, cost: 4, speed: 230, rest: 20, hop: .35, hp: 2, reach: 230, harvCost: 30, bankEvery: 1, drill: 1.5, harvHp: 350, harvRebuild: 20, hack: .6, pull: 60};
 export const nBots = (s) => s.nbots ?? MINER.free;
 export const UP = [6, 10, 16, 24], HULL = {2: 40, 3: 90}, GUARD_BACK = 25;
@@ -375,24 +375,26 @@ function carveHit(o, px, py) {
 }
 export {CARVE};
 // THE FIRST FIGHT: 60-75 s in, one weak scrap drone comes from the side the newcomer is LOOKING at (announced 2 s ahead), shoots one slow red bolt every 2.2 s,
-// dies to two or three bolts and pays 10 gems; fleeing or dying costs nothing (its bolts never take the last 2 points of hull, a wreck by it spills no cargo)
+// dies to two or three bolts and pays 10 gems; fleeing or dying costs nothing (its bolts never take the last 2 points of hull, a wreck by it spills no cargo).
+// Not shot down? It comes back ONCE, 25 s later at the soonest, announced again, weaker (SCRAP.again), and only while the hull is at least half full
 function stepScraps(w, dt) {
   for (const s of w.ships) {
     if (s.bot || !s.founded || s.scrapDone || s.hp <= 0 || s.out) continue;
     s.scrapAt ??= SCRAP.at[0] + rnd(w) * (SCRAP.at[1] - SCRAP.at[0]) + (s.joinT || 0);
     if (w.t < s.scrapAt - 2 || s.scrapSeen) continue;
-    s.scrapSeen = 1; const a = s.a + (rnd(w) - .5) * .5, id = 'sc' + ++w.nm;
-    w.scraps.push({id, for: s.id, x: wrap(s.x + Math.cos(a) * SCRAP.dist, W), y: wrap(s.y + Math.sin(a) * SCRAP.dist, H), vx: 0, vy: 0, a: a + Math.PI, hp: SCRAP.hp, hp0: SCRAP.hp, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
-    say(w, 'scrapwarn', {x: w.scraps[w.scraps.length - 1].x, y: w.scraps[w.scraps.length - 1].y}, s.id);
+    if (s.scrapLost && s.hp < .5 * stats(s).hullMax) continue;   // hurt: it waits until you are mended
+    const K = s.scrapLost ? SCRAP.again : SCRAP; s.scrapSeen = 1; const a = s.a + (rnd(w) - .5) * .5, id = 'sc' + ++w.nm;
+    w.scraps.push({id, for: s.id, x: wrap(s.x + Math.cos(a) * SCRAP.dist, W), y: wrap(s.y + Math.sin(a) * SCRAP.dist, H), vx: 0, vy: 0, a: a + Math.PI, hp: K.hp, hp0: K.hp, dmg: K.dmg, every: K.fireEvery, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
+    say(w, 'scrapwarn', {x: w.scraps[w.scraps.length - 1].x, y: w.scraps[w.scraps.length - 1].y}, s.id); if (s.scrapLost) w.events[w.events.length - 1].again = 1;
   }
   w.scraps = w.scraps.filter((d) => {
     const s = w.ships.find((q) => q.id === d.for);
     if (d.hp <= 0) { if (s) { s.scrapDone = 1; for (let k = 0; k < 2; k++) dropGem(w, d.x + (k - .5) * 14, d.y, (k - .5) * 90, 0, 0, 5); say(w, 'scrappop', d, s.id, 14); } return false; }
-    if (!s || s.hp <= 0 || w.t - d.t0 > SCRAP.leave || dist(d, s) > 1100) { if (s) s.scrapDone = 1; return false; }
+    if (!s || s.hp <= 0 || w.t - d.t0 > SCRAP.leave || dist(d, s) > 1100) { if (s) { if (s.scrapLost) s.scrapDone = 1; else { s.scrapLost = 1; s.scrapSeen = 0; s.scrapAt = w.t + SCRAP.again.wait + 2; } } return false; }
     const [dx, dy] = delta(d.x, d.y, s.x, s.y), r = Math.hypot(dx, dy) || 1, want = r > SCRAP.hold ? 1 : r < SCRAP.hold * .6 ? -.6 : 0, side = Math.sin(w.t * .9 + d.t0) * .5;
     d.vx = (dx / r * want - dy / r * side) * SCRAP.speed; d.vy = (dy / r * want + dx / r * side) * SCRAP.speed; d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(dy, dx);
     d.cool -= dt; d.wind = d.cool > 0 && d.cool < SCRAP.wind;
-    if (d.cool <= 0 && (s.hp + (s.shield || 0)) > .5 * (stats(s).hullMax + stats(s).shieldMax) && r < SCRAP.hold * 1.6) { d.cool = SCRAP.fireEvery; d.shots++; w.shots.push({x: d.x, y: d.y, vx: dx / r * SCRAP.bolt, vy: dy / r * SCRAP.bolt, life: 1.8, by: 'scrap', dmg: SCRAP.dmg}); say(w, 'scrapshot', d, s.id); }
+    if (d.cool <= 0 && (s.hp + (s.shield || 0)) > .5 * (stats(s).hullMax + stats(s).shieldMax) && r < SCRAP.hold * 1.6) { d.cool = d.every; d.shots++; w.shots.push({x: d.x, y: d.y, vx: dx / r * SCRAP.bolt, vy: dy / r * SCRAP.bolt, life: 1.8, by: 'scrap', dmg: d.dmg}); say(w, 'scrapshot', d, s.id); }
     else if (d.cool <= 0) d.cool = .5;
     return true;
   });

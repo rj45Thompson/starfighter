@@ -1800,7 +1800,7 @@ function sounds() {
       const gemc = [0x3fe6ff, 0xff5adc, 0x7dff6a], rock = [0xd8b07a, 0x9a7a5a, 0xf0e0c0];
       if (e.k === 'carve') v3.burst(e.x, e.y, 0, [...rock, 0xffe08a], 6, 90, .5, .8);   // small hard chips that are seen flying, not a ball of light
       else if (e.k === 'break') v3.burst(e.x, e.y, 0, [...rock, ...gemc], 26, 150, Math.max(2, (e.r || 14) * .22), 1);
-      else if (e.k === 'scrapwarn') { if (own) news = {text: 'DRONE COMING', until: w.t + 3}; }
+      else if (e.k === 'scrapwarn') { if (own) news = {text: e.again ? 'THE DRONE IS BACK' : 'DRONE COMING', until: w.t + 3}; }
       else if (e.k === 'scrapshot') { if (own && !sounds.holdHint && touch) { sounds.holdHint = 1; news = {text: 'HOLD FIRE', until: w.t + 4}; } }
       else if (e.k === 'scrappop') { v3.burst(e.x, e.y, 0, [0xff9a3a, 0xffffff, 0xffc060, 0xff5a2a], 30, 160, 1.7, .9); if (own) { floats.push({x: e.x, y: e.y, r: 30, n: 10, t: w.t}); news = {text: 'FIRST KILL: +10 GEMS', until: w.t + 3.5}; } }
       else if (e.k === 'scraphit') v3.burst(e.x, e.y, 0, [0xb8c0cc, 0xffd060], 4, 80, .6, .3);
