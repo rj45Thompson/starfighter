@@ -986,6 +986,8 @@ function drawFloats(where) {
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i], age = w.t - f.t; if (age > 1.9 || age < 0) { floats.splice(i, 1); continue; }
     const q = where(f); if (!q) continue;
+    for (const l of Object.values(game.labels || {})) if (Math.abs(w.t - l.t) < .3 && Math.abs(q[0] - l.x) < l.w / 2 + 26 && q[1] > l.y - l.line - 4 && q[1] - 57 < l.y + l.line * 1.4 + 22) q[1] = l.y - l.line - 10;   // over a planet's words, never through them
+    (game.floated ||= []).push({x: q[0], y: q[1] - 30 * age}); if (game.floated.length > 4) game.floated.shift();
     g.save(); g.globalAlpha = Math.min(1, (1.9 - age) * 1.4); g.font = '800 22px "Chakra Petch",system-ui'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(4,10,30,.95)'; g.fillStyle = '#7dff9a';
     const txt = `+${f.n}`; g.strokeText(txt, q[0], q[1] - 30 * age); g.fillText(txt, q[0], q[1] - 30 * age); g.restore();
   }
@@ -1013,11 +1015,11 @@ function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, s
   if (w.scraps && w.scraps.length && hq.base() === p) return;   // nothing written over the first fight
   const size = Math.max(14, Math.min(21, 16 * Math.sqrt(top.k / 3)));
   g.font = `800 ${size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
-  const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
+  const note = S.worldNote(p, me.id, w.rts), nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name, hw = Math.max(g.measureText(nm).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
   if (top.x < -hw || top.x > innerWidth + hw) return; const lx = Math.max(hw + 10, Math.min(innerWidth - hw - 10, top.x));   // the words stay whole, 8 px inside the picture (2 more for their dark edge)
   if (covered(lx - hw, top.y - size * 2.2, lx + hw, top.y + size * .3)) return;
   { const r = {x0: lx - hw, x1: lx + hw, y0: top.y - size * 2.2, y1: top.y + size * .3}; if (lab3.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) return; lab3.push(r); }
-  g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name; const ty = Math.max(top.y, size * 2.6 + 64); (game.labels ||= {})[p.id] = {x: lx, y: ty - size * 1.2, line: size * 1.2, w: hw * 2};   // never above the top edge (the bars own the first 60 px)
+  g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const ty = Math.max(top.y, size * 2.6 + 64); (game.labels ||= {})[p.id] = {x: lx, y: ty - size * 1.2, line: size * 1.2, w: hw * 2, t: w.t};   // never above the top edge (the bars own the first 60 px)
   g.strokeText(nm, lx, ty - size * 1.2); g.fillText(nm, lx, ty - size * 1.2);
   if (top.depth < 900) { g.strokeText(note, lx, ty); g.fillText(note, lx, ty); }
 }
@@ -1107,7 +1109,7 @@ function arrows() {
   for (const d of w.scraps || []) {   // off screen: a red arrow at the edge; in view: a red bracket round it
     const [x, y] = at(d);
     if (!seen(x, y, -6)) { out({...d, by: 'repo'}, 'scrap', 14); continue; }
-    const n = 30 + 4 * Math.sin(w.t * 9), c = 11; g.save(); g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath();
+    const n = 30 + 4 * Math.sin(w.t * 9), c = 11; game.lock = {x: x * zoom, y: y * zoom, n: n * zoom, t: w.t}; g.save(); g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath();
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(x + sx * n, y + sy * (n - c)); g.lineTo(x + sx * n, y + sy * n); g.lineTo(x + sx * (n - c), y + sy * n); }
     g.stroke(); g.restore();
   }
@@ -1191,6 +1193,8 @@ function arrows() {
     let ax = cx + dx * k, ay = cy + dy * k;
     g.font = `800 ${14 / zoom}px "Chakra Petch",system-ui`; g.textAlign = 'center';
     [ax, ay] = aside(ax * zoom, ay * zoom, Math.max(14, g.measureText(p.name).width * zoom / 2)).map((v) => v / zoom);
+    { const nh = g.measureText(p.name).width * zoom / 2, X = ax * zoom, Y = ay * zoom, on = (id) => { const r = rc($(id)); return r.width && X + nh > r.left && X - nh < r.right && Y + 40 > r.top && Y - 14 < r.bottom; };
+      if (touch && (X < nh || X > innerWidth - nh || ['adv', 'fire', 'laser', 'build'].some(on))) { ax = innerWidth * (narrow() ? .82 : .33) / zoom; ay = ((rc($('adv')).top || innerHeight - 40) - 44) / zoom; } game.edges.push({kind: 'wanted', x: ax * zoom, y: ay * zoom, name: p.name}); }   // not behind the step strip, nor on your own ship
     poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]].map((v) => v.map((n) => n * base / zoom)), colour(by), Math.atan2(dy, dx), '#fff');
     const nw = g.measureText(p.name).width * zoom / 2, ny = (ay + (14 * base + 9) / zoom) * zoom;
     g.fillStyle = colour(by); if (!covered(ax * zoom - nw, ny - 14, ax * zoom + nw, ny + 4)) g.fillText(p.name, ax, ay + (14 * base + 9) / zoom);
@@ -1246,13 +1250,13 @@ function drawWorld(p) {
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   // under the world, unless that is under a thumb control: then above it
   const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150); let ly = hidden ? y - p.r - 12 - line : under;
-  const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
+  const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lm = hw + 8 / zoom, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(lm, Math.min(vw - lm, x)) : x; // a label on the screen is not cut by its edge
   for (const id of ['build', 'vitals', 'barrow', 'adv']) { const r = rc($(id)); // under BUILD, the bars or the bottom line: above the planet instead, so "bring gems here" can be read
     if (r.width && (lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) { ly = y - p.r - 12 - line * 1.4; const [sx, sy] = at(me); if (Math.abs(lx - sx) < hw + 24 && ly + line * 1.3 > sy - 34 && ly - line < sy + 34) ly = sy - 40 - line * 1.3; break; } }   // and never on top of your own ship
   if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = rc($(id)); // still under a button: up over it
     if ((lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) ly = (r.top - 4) / zoom - line * 1.3; }
   if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.save(); g.fillStyle = 'rgba(13,11,15,.72)'; g.fillRect(lx - hw - 2, ly - line + 3 / zoom, hw * 2 + 4, line * 2.35); g.restore(); g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); }   // a small dark plate behind the words, so they read over rocks
-  (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom};
+  (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom, t: w.t};
 }
 // the mining laser: a hot beam with a bright core, a glow and sparks where it cuts; craters on the rock are drawn with the rock
 function drawBeams() {
@@ -1389,10 +1393,10 @@ function spent() {
 // rent day on the clock: how long until they come, then how many are left
 function rentChip() {
   const r = w.rent; if (!r || !r.at || me.out || w.winner) return '';
-  if (r.live) return `<span class="pill rent hot">REPO MEN ${r.live} &middot; SHOOT THEM</span>`;
+  if (r.live) return `<span class="pill rent hot live">REPO MEN ${r.live} &middot; SHOOT THEM</span>`;
   if (r.in > S.RENT.show) return '';
   const s = Math.max(0, Math.ceil(r.in)), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  return r.in > S.RENT.warn ? `<span class="pill rent">RENT DAY ${t}</span>` : `<span class="pill rent hot">RENT DAY ${t} &middot; GO HOME</span>`;
+  return r.in > S.RENT.warn || S.rentDue(r.n + 1) <= (me.bank || 0) ? `<span class="pill rent">RENT DAY ${t}</span>` : `<span class="pill rent hot">RENT DAY ${t} &middot; GO HOME</span>`;
 }
 // the base: what is for sale on your planet, and what already stands on it
 const icon = (d) => `<svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
@@ -1438,7 +1442,7 @@ const hq = {
   render() {
     const p = S.baseOf(w, me), items = S.shop(w, me), box = $('base'), firstId = (items.find((it) => it.id === 'bay' && !it.done && !it.why) || items.find((it) => it.group !== 'ship' && !it.done && !it.why) || items.find((it) => !it.done && !it.why))?.id, tile = (it) => {
       const price = it.done ? (it.top > 1 ? 'MAX' : 'BUILT') : `<i class="gemi"></i> ${it.cost}`, pic = it.group === 'hull' ? `<img alt="" src="${art.url(it.id.slice(5))}">` : ICONS[it.id];
-      const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why : it.group === 'ship' && !it.done ? upLine(it.id.slice(3)) : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
+      const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why.replace(/(build|needs) the Engineering Bay( first)?/, 'needs the Bay') : it.id === 'bot' ? `${it.level} of ${it.top}` : it.group === 'ship' && !it.done ? upLine(it.id.slice(3)) : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
       return `<button class="tile${it.done ? ' done' : it.why ? ' no' : it.id === firstId ? ' first' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
     };
     const flying = `<div class="fly"><img alt="" src="${art.url(me.cls)}"><b>YOU FLY THIS</b> ${S.CLASSES[me.cls].name}</div>`;
@@ -1538,7 +1542,7 @@ const tut = {
     {say: () => hq.open ? 'Tap the Engineering Bay.' : touch ? 'Tap BUILD.' : 'Press B, or click BUILD.', point: 'build', done: () => hq.base()?.levels.bay},
     {say: () => hq.open ? 'Now buy any ship upgrade.' : 'Open BUILD and buy a ship upgrade. This one is on us.', point: 'build', enter: () => { me.bank = Math.max(me.bank || 0, 6 * S.CLASSES[me.cls].tier); }, done: () => S.STATS.some((k) => me.stat[k] > 0)},
     {say: () => w.rent?.live ? 'Repo men! Shoot them before they land on your planet.' : 'Rent day. Repo men are coming for your planet.', home: true,
-      enter: () => { if (w.rent && !w.rent.live) w.rent.in = Math.min(w.rent.in, 8); tut.m.wave = w.rent?.n || 0; }, done: () => !w.raids || !hq.base() || (w.rent && w.rent.n > tut.m.wave && !w.rent.live)},
+      enter: () => { if (w.rent && !w.rent.live) w.rent.in = Math.min(w.rent.in, S.RENT.tell[0] + 1); tut.m.wave = w.rent?.n || 0; }, done: () => !w.raids || !hq.base() || (w.rent && w.rent.n > tut.m.wave && !w.rent.live)},
     {say: () => { const p = hq.base(); return p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 260 && !retreat.on ? 'Good. Now fly well away from your planet.' : touch ? 'In trouble out here? Tap RETREAT.' : 'In trouble out here? Press R to retreat.'; }, point: 'retreat', done: () => tut.m.retreated || retreat.on || !hq.base()},
     {say: () => touch ? 'It flies you home. You have the gun: drag to aim, hold FIRE.' : 'It flies you home. You have the gun: mouse aims, click fires.', done: () => tut.m.gunfire > .35 || tut.t > 12},
     {say: () => 'That is the game. Hold 4 planets to win. Good luck.', done: () => tut.t > 6},
@@ -1603,6 +1607,7 @@ const adv = {
   },
   next(tasks) {   // out of the lesson: the best move for the game as it stands
     if (hq.open) { const sh = S.shop(w, me), bay = sh.find((it) => it.id === 'bay'); if (bay && !bay.done) return bay.why ? `Engineering Bay: ${bay.why}. Fly out to mine` : `Tap the Engineering Bay, ${bay.cost} gems`; if (!tasks.find((t) => t.k === 'up').done) return 'Buy any ship upgrade'; }
+    const urgent = adv.urgent(); if (urgent) return urgent;
     const open = tasks.find((t) => !t.done); if (open) return open.text;
     const shop = S.shop(w, me), bank = me.bank || 0;
     const aff = shop.find((it) => it.group === 'build' && !it.done && !it.why && it.id !== 'planet');
@@ -1613,6 +1618,12 @@ const adv = {
     if (free) return `Bank ${Math.max(0, free.c - bank)} more gems to claim ${free.q.name}`;
     return 'Hold 4 planets to win';
   },
+  urgent() {   // what cannot wait: a lost home and the way back, then the rent
+    const b = S.wayBack(w, me), r = w.rent;
+    if (b) return b.short ? `Lost home: mine ${b.short} gems, then dock there` : `Lost home: fly there (${Math.round(b.far / 10)}), dock, ${b.cost} gems`;   // the arrow names the world
+    if (r?.live) return (me.bank || 0) >= S.RENT.fee * r.live ? 'Repo men! Shoot them, or your bank pays' : 'Repo men! Shoot them before they land';
+    return r?.at && r.in <= S.RENT.tell[0] ? S.rentLine(w, me) : '';
+  },
   tick() {
     const on = !!w.rts && started && !intro.running() && !me.out && !w.winner && !paused;
     document.body.classList.toggle('adv', on);
@@ -1622,7 +1633,7 @@ const adv = {
     for (const x of adv.raw()) if (x.done) adv.got[x.k] = 1;
     { const bayNow = !!hq.base()?.levels.bay; if (adv.got.bay && !bayNow && !adv.bayLost) { adv.bayLost = true; news = {text: 'Your bay was destroyed. Rebuild it: BUILD', until: w.t + 8}; } if (bayNow) adv.bayLost = false; }
     $('advn').textContent = `${t.filter((x) => x.done).length}/${t.length}`;
-    const txt = adv.next(t); if ($('advt').textContent !== txt) $('advt').textContent = txt;
+    const txt = adv.next(t); if ($('advt').textContent !== txt) $('advt').textContent = txt; $('adv').classList.toggle('hot', !hq.open && !!adv.urgent());
   },
 };
 game.adv = adv;
@@ -1639,6 +1650,7 @@ function hud() {
   spent();
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
+  $('alert').classList.toggle('drone', !!news.drone && w.t < news.until);
   html($('alert'), [...S.alerts(w, me.id), ...(w.t < news.until && !(news.info && document.body.classList.contains('adv')) ? [news.text] : [])].slice(0, 1).map((t) => `<span class="pill">${t}</span>`).join('<br>'));
   html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !firedOnce && !me.bot && !gun.on && !tut.on && !(touch && innerWidth > innerHeight) ? `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${touch ? 'Left thumb flies. Hold MINE on a rock, scoop the gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
@@ -1670,7 +1682,7 @@ function hud() {
 // a phone shows ONE card: what cannot wait first (wrecked, a rival about to win, an alarm, repo men), then the mission; the others are held back until it is gone
 function oneCard() {
   const card = (id) => { const e = $(id); return id === 'adv' ? document.body.classList.contains('adv') : id === 'banner' ? e.style.display === 'block' : id === 'coach' ? e.style.display === 'flex' : !!e.firstElementChild; };
-  const hot = !!$('clock').querySelector('.hot'), list = ['note', 'banner', 'alert', 'coach', ...(hot ? ['clock', 'adv'] : ['adv', 'clock'])]; let shown = !touch || hq.open;
+  const hot = !!$('clock').querySelector('.live'), list = ['note', 'banner', 'alert', 'coach', ...(hot ? ['clock', 'adv'] : ['adv', 'clock'])]; let shown = !touch || hq.open;
   const free = shown; for (const id of list) { const on = card(id); $(id).classList.toggle('held', !free && on && shown); if (on && !free) shown = true; }
 }
 // on a phone the upgrade buttons cover the middle of the fight: LATER puts them away, so does leaving them alone for a while, and a new point brings them back
@@ -1809,7 +1821,7 @@ function sounds() {
       const gemc = [0x3fe6ff, 0xff5adc, 0x7dff6a], rock = [0xd8b07a, 0x9a7a5a, 0xf0e0c0];
       if (e.k === 'carve') v3.burst(e.x, e.y, 0, [...rock, 0xffe08a], 6, 90, .5, .8);   // small hard chips that are seen flying, not a ball of light
       else if (e.k === 'break') v3.burst(e.x, e.y, 0, [...rock, ...gemc], 26, 150, Math.max(2, (e.r || 14) * .22), 1);
-      else if (e.k === 'scrapwarn') { if (own) news = {text: e.again ? 'THE DRONE IS BACK' : 'DRONE COMING', until: w.t + 3}; }
+      else if (e.k === 'scrapwarn') { if (own) news = {text: e.again ? 'THE DRONE IS BACK' : 'DRONE COMING', until: w.t + 3, drone: 1}; }
       else if (e.k === 'scrapshot') { if (own && !sounds.holdHint && touch) { sounds.holdHint = 1; news = {text: 'HOLD FIRE', until: w.t + 4}; } }
       else if (e.k === 'scrappop') { v3.burst(e.x, e.y, 0, [0xff9a3a, 0xffffff, 0xffc060, 0xff5a2a], 30, 160, 1.7, .9); if (own) { floats.push({x: e.x, y: e.y, r: 30, n: 10, t: w.t}); news = {text: 'FIRST KILL: +10 GEMS', until: w.t + 3.5}; } }
       else if (e.k === 'scraphit') v3.burst(e.x, e.y, 0, [0xb8c0cc, 0xffd060], 4, 80, .6, .3);
@@ -1825,9 +1837,9 @@ function sounds() {
     if (own && e.k === 'pay' && w.worlds.some((p) => p.owner === me.id && Math.hypot(...delta(p.x, p.y, me.x, me.y)) < p.r + REACH_DRAW + 2)) fx.punch = Math.min(.06, fx.punch + .02); // cargo comes home
     if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
     if (MINE_ONLY.includes(e.k) && !own) continue;
-    if (e.k === 'lost' || e.k === 'built' || e.k === 'raid' || e.k === 'rent') news = {text: e.text, until: w.t + (e.k === 'built' ? 3.5 : 5)};
+    if (e.k === 'lost' || e.k === 'built' || e.k === 'raid' || e.k === 'rent' || e.k === 'paid' || (e.k === 'due' && !/^Rent in/.test(e.text))) news = {text: e.text, until: w.t + (e.k === 'built' ? 3.5 : 5)};
     if (e.k === 'countdown' && own) continue; // your own countdown is on the clock
-    const k = e.k === 'raid' ? 'threat' : e.k === 'rent' ? 'claim' : own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
+    const k = e.k === 'raid' || e.k === 'due' ? 'threat' : e.k === 'paid' ? 'pay' : e.k === 'rent' ? 'claim' : own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
     const loud = own || EVERYWHERE.includes(e.k) ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600);
     if (own && e.k === 'pay' && w.t - (sounds.payAt ?? -9) > 1.5) audio.play('home', 1);   // the bell as you dock
     if (own && e.k === 'pay') sounds.payAt = w.t;

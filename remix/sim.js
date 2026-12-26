@@ -124,7 +124,7 @@ export const giftOf = (p) => p.home ? null : GIFT_KEYS[(parseInt(String(p.id).sl
 export const incomeOf = (w, id) => w.worlds.filter((p) => p.owner === id && !p.home).reduce((n, p) => n + INCOME * (giftOf(p) === 'mine' ? 2 : 1), 0);
 const school = (w, s) => w.worlds.some((p) => p.owner === s.id && !p.home && giftOf(p) === 'school') ? .75 : 1;
 // MINER BOTS (tiny block helpers) and the HARVESTER (a scoop platform): see stepMiners
-export const SCRAP = {at: [60, 75], dist: 520, hold: 230, hp: 25, fireEvery: 2.2, wind: .5, dmg: 5, speed: 150, bolt: 300, leave: 45, prize: 10, again: {wait: 25, hp: 17, dmg: 4, fireEvery: 2.8}};   // the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
+export const SCRAP = {at: [60, 75], dist: 520, hold: 230, hp: 50, fireEvery: 4, wind: .5, dmg: 2.5, speed: 150, bolt: 300, side: 2, sway: 1.6, lead: .8, leave: 45, prize: 10, again: {wait: 25, side: .9, hp: 40, dmg: 2, fireEvery: 4}};   // it swings from side to side (side, sway), so it takes some aiming: the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
 export const MINER = {free: 2, max: 8, cost: 4, speed: 230, rest: 20, hop: .35, hp: 2, reach: 230, harvCost: 30, bankEvery: 1, drill: 1.5, harvHp: 350, harvRebuild: 20, hack: .6, pull: 60};
 export const nBots = (s) => s.nbots ?? MINER.free;
 export const UP = [6, 10, 16, 24], HULL = {2: 40, 3: 90}, GUARD_BACK = 25;
@@ -384,17 +384,19 @@ function stepScraps(w, dt) {
     if (w.t < s.scrapAt - 2 || s.scrapSeen) continue;
     if (s.scrapLost && s.hp < .5 * stats(s).hullMax) continue;   // hurt: it waits until you are mended
     const K = s.scrapLost ? SCRAP.again : SCRAP; s.scrapSeen = 1; const a = s.a + (rnd(w) - .5) * .5, id = 'sc' + ++w.nm;
-    w.scraps.push({id, for: s.id, x: wrap(s.x + Math.cos(a) * SCRAP.dist, W), y: wrap(s.y + Math.sin(a) * SCRAP.dist, H), vx: 0, vy: 0, a: a + Math.PI, hp: K.hp, hp0: K.hp, dmg: K.dmg, every: K.fireEvery, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
+    w.scraps.push({id, for: s.id, x: wrap(s.x + Math.cos(a) * SCRAP.dist, W), y: wrap(s.y + Math.sin(a) * SCRAP.dist, H), vx: 0, vy: 0, a: a + Math.PI, hp: K.hp, hp0: K.hp, dmg: K.dmg, side: K.side, every: K.fireEvery, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
     say(w, 'scrapwarn', {x: w.scraps[w.scraps.length - 1].x, y: w.scraps[w.scraps.length - 1].y}, s.id); if (s.scrapLost) w.events[w.events.length - 1].again = 1;
   }
   w.scraps = w.scraps.filter((d) => {
     const s = w.ships.find((q) => q.id === d.for);
     if (d.hp <= 0) { if (s) { s.scrapDone = 1; for (let k = 0; k < 2; k++) dropGem(w, d.x + (k - .5) * 14, d.y, (k - .5) * 90, 0, 0, 5); say(w, 'scrappop', d, s.id, 14); } return false; }
     if (!s || s.hp <= 0 || w.t - d.t0 > SCRAP.leave || dist(d, s) > 1100) { if (s) { if (s.scrapLost) s.scrapDone = 1; else { s.scrapLost = 1; s.scrapSeen = 0; s.scrapAt = w.t + SCRAP.again.wait + 2; } } return false; }
-    const [dx, dy] = delta(d.x, d.y, s.x, s.y), r = Math.hypot(dx, dy) || 1, want = r > SCRAP.hold ? 1 : r < SCRAP.hold * .6 ? -.6 : 0, side = Math.sin(w.t * .9 + d.t0) * .5;
+    const [dx, dy] = delta(d.x, d.y, s.x, s.y), r = Math.hypot(dx, dy) || 1, want = r > SCRAP.hold ? 1 : r < SCRAP.hold * .6 ? -.6 : 0, side = Math.sin(w.t * SCRAP.sway + d.t0) * d.side;
     d.vx = (dx / r * want - dy / r * side) * SCRAP.speed; d.vy = (dy / r * want + dx / r * side) * SCRAP.speed; d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(dy, dx);
+    if (r < SCRAP.hold * 1.6) s.calm = Math.min(s.calm, SHIELD_WAIT - .05);   // the shield fills again when the fight is over, so what the drone took can be seen
     d.cool -= dt; d.wind = d.cool > 0 && d.cool < SCRAP.wind;
-    if (d.cool <= 0 && (s.hp + (s.shield || 0)) > .5 * (stats(s).hullMax + stats(s).shieldMax) && r < SCRAP.hold * 1.6) { d.cool = d.every; d.shots++; w.shots.push({x: d.x, y: d.y, vx: dx / r * SCRAP.bolt, vy: dy / r * SCRAP.bolt, life: 1.8, by: 'scrap', dmg: d.dmg}); say(w, 'scrapshot', d, s.id); }
+    if (d.cool <= 0 && (s.hp + (s.shield || 0)) > .5 * (stats(s).hullMax + stats(s).shieldMax) && r < SCRAP.hold * 1.6) { d.cool = d.every; d.shots++; const ax = dx + s.vx * r / SCRAP.bolt * SCRAP.lead, ay = dy + s.vy * r / SCRAP.bolt * SCRAP.lead, al = Math.hypot(ax, ay) || 1;   // it aims ahead of a ship that drifts; turn away and the bolt goes past
+      w.shots.push({x: d.x, y: d.y, vx: ax / al * SCRAP.bolt, vy: ay / al * SCRAP.bolt, life: 1.8, by: 'scrap', dmg: d.dmg}); say(w, 'scrapshot', d, s.id); }
     else if (d.cool <= 0) d.cool = .5;
     return true;
   });
@@ -552,6 +554,7 @@ function stepWorlds(w, dt) {
     s.over = p && p.id === s.at ? s.over + dt : 0; s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
     if (!p || s.unload || s.over < DWELL) continue; // crossing a world costs nothing
     if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = w.rts ? .06 : .1; if (w.rts && !s.bot) { s.bank = (s.bank || 0) + 1; s.delivered = 1; } else p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
+    if (!s.bar && homeless(w, s) && s.bank > 0) { s.bank--; s.bar = 1; }   // nowhere to spend the bank: it pays for a world to live on
     if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
     if (!s.bar) continue;
     s.bar--; s.unload = s.bot && w.gentle ? .2 : .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
@@ -561,7 +564,7 @@ function stepWorlds(w, dt) {
       say(w, 'claim', p, s.id);
       for (const [id, n] of Object.entries(p.claim)) if (id !== s.id && n) w.events.push({k: 'lost', x: p.x, y: p.y, by: id, text: `${s.name || 'A captain'} claimed ${p.name}: the ${n} gems you paid are lost`});
       if (p.owner) w.events.push({k: 'lost', x: p.x, y: p.y, by: p.owner, text: `${s.name || 'A captain'} took ${p.name}`});
-      take(p, s);
+      take(p, s); if (s.lostHome) { if (s.lostHome === p.id) { p.home = s.id; p.gifted = 1; } s.lostHome = null; }   // your old home is your home again
     }
   }
   for (const p of w.worlds) { fade(w, p); if (p.owner) colony(w, p, dt); }
@@ -621,9 +624,16 @@ export function nextBuild(p) {
   return p.id + ':' + next;
 }
 // what a captain should be warned about now: others paying toward one of its worlds
+// a solo player whose last world is gone: where to go to get one back (the old home while it is free, else the nearest free world), and what is still missing
+export const homeless = (w, s) => !!(w.rts && !s.bot && s.founded && !s.out && !w.worlds.some((p) => p.owner === s.id));
+export function wayBack(w, s) {
+  if (!homeless(w, s)) return null;
+  const p = w.worlds.find((q) => q.id === s.lostHome && !q.owner) || w.worlds.filter((q) => !q.owner).sort((a, b) => dist(s, a) - dist(s, b))[0] || w.worlds.slice().sort((a, b) => dist(s, a) - dist(s, b))[0];
+  const cost = need(w, s, p) - (p.claim[s.id] || 0); return {p, cost, short: Math.max(0, cost - s.bar - (s.bank || 0)), far: Math.max(0, dist(s, p) - p.r)};
+}
 export function alerts(w, me) {
   const out = [], s = w.ships.find((q) => q.id === me);
-  if (s?.founded && !s.out && !w.winner && !w.worlds.some((p) => p.owner === me)) out.push('No world left. One more wreck and you are out.');
+  if (s?.founded && !s.out && !w.winner && !homeless(w, s) && !w.worlds.some((p) => p.owner === me)) out.push('No world left. One more wreck and you are out.');
   for (const p of w.worlds) if (p.owner === me) for (const [id, n] of Object.entries(p.claim)) if (id !== me && n && idle(w, p, id) < QUIET) out.push(`${w.ships.find((s) => s.id === id)?.name || 'A captain'} claims ${p.name} ${n}/${need(w, w.ships.find((q) => q.id === id) || {}, p)}`);
   return out;
 }
@@ -638,7 +648,8 @@ export function wanted(w, me) {
     const p = w.worlds.filter((q) => q.owner === c.id).sort((a, b) => dist(s, a) - dist(s, b))[0];
     if (p && !out.some((q) => q.p === p)) out.push({p, by: c.id});
   }
-  if (s && (s.bar || s.points) && !w.worlds.some((p) => p.owner === me)) {
+  const wb = s && wayBack(w, s); if (wb) out.push({p: wb.p, by: me});
+  else if (s && (s.bar || s.points) && !w.worlds.some((p) => p.owner === me)) {
     const p = w.worlds.filter((q) => !q.owner).sort((a, b) => (b.claim[me] || 0) - (a.claim[me] || 0) || dist(s, a) - dist(s, b))[0];
     if (p && !out.some((q) => q.p === p)) out.push({p, by: me});
   }
@@ -697,7 +708,16 @@ function stepDrones(w, dt) {
 }
 // rent day, solo only (the page sets w.raids): on a clock, repo ships come for your home world. Shot down they spill gems;
 // each one that lands takes a person off the world, and a world with nobody left is repossessed. Every wave is bigger.
-export const RENT = {first: 80, every: 65, show: 45, warn: 20, from: 800, loot: 3, bigLoot: 14, most: 9, bonus: 4};
+// Every repo ship that lands collects FEE gems from the bank (the bailiff double); only what the bank cannot pay is taken in people. The last person goes no
+// sooner than after NOTICES unpaid rent days in a row and never in the first SAFE seconds, and every rent day is announced TELL seconds ahead with what to do about it.
+export const RENT = {first: 80, every: 65, show: 45, warn: 20, from: 800, loot: 3, bigLoot: 14, most: 9, bonus: 4, fee: 10, tell: [30, 12], notices: 2, safe: 360};
+export const rentDue = (n) => { const v = wave(n); return RENT.fee * (v.ships + (v.big ? 1 : 0)); };
+// the line that says what the coming rent day costs and what to do about it
+export function rentLine(w, s) {
+  const r = w.rent; if (!r?.at || r.live) return '';
+  const due = rentDue(r.n + 1), short = due - (s.bank || 0), t = Math.max(1, Math.ceil(r.in));
+  return short > 0 ? `Rent in ${t} s: bank ${short} more gems or fight` : `Rent in ${t} s: ${due} gems, your bank pays`;
+}
 export const wave = (n) => ({ships: Math.min(RENT.most, 1 + n), hp: 12 + 4 * n, speed: Math.min(105, 58 + 5 * n), big: n % 3 === 0});
 function stepRent(w, dt) {
   if (!w.raids) return;
@@ -714,10 +734,15 @@ function stepRent(w, dt) {
       d.vx = (dx / far - dy / far * sway) * v; d.vy = (dy / far + dx / far * sway) * v;
       d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(d.vy, d.vx);
       if (far > p.r + 8) continue;
-      d.landed = true; r.landed++; p.pop -= d.big ? 2 : 1; say(w, 'pop', d, you.id, 16);
+      d.landed = true; r.landed++; const fee = RENT.fee * (d.big ? 2 : 1);
+      if ((you.bank || 0) >= fee) { you.bank -= fee; r.paid = (r.paid || 0) + fee; tell('paid', p, `Rent paid from your bank: ${r.paid} gems`); continue; }
+      const left = p.pop - (d.big ? 2 : 1); r.owed = 1; say(w, 'pop', d, you.id, 16);
+      if (left < .5 && ((r.notices || 0) < RENT.notices || w.t - (you.joinT || 0) < RENT.safe)) { p.pop = Math.max(.5, Math.min(p.pop, 1)); continue; }   // not without fair warning
+      p.pop = left;
       if (p.pop >= .5) { tell('lost', p, `Repo men landed on ${p.name}. ${Math.ceil(p.pop - .5)} more and it is theirs.`); continue; }
-      p.owner = null; p.home = null; p.claim = {}; p.pop = 0; p.levels = {}; p.stock = 0; you.founded = true;
-      tell('lost', p, `${p.name} has been repossessed.`);
+      if (p.home === you.id) you.lostHome = p.id;
+      p.owner = null; p.home = null; p.claim = {}; p.pop = 0; p.levels = {}; p.stock = 0; you.founded = true; r.notices = 0; r.owed = 0;
+      tell('lost', p, `${p.name} has been repossessed. Win it back before your next wreck.`);
     }
     if (repo.every((d) => d.landed || d.hp <= 0)) {
       if (!r.landed && p?.owner === you.id) {
@@ -725,15 +750,18 @@ function stepRent(w, dt) {
         for (let k = 0; k < n; k++) dropGem(w, you.x, you.y, (rnd(w) - .5) * 260, (rnd(w) - .5) * 260);
         tell('rent', p, `Rent dodged. ${n} gems they will not miss.`);
       }
-      r.live = 0; r.at = null; r.in = RENT.every;
+      if (!r.owed) r.notices = 0;
+      else if (p?.owner === you.id) { r.notices = (r.notices || 0) + 1; const more = rentDue(r.n + 1); tell('due', p, r.notices < RENT.notices ? `Rent not paid. Bank ${more} gems for the next one` : `Last notice: bank ${more} gems or lose ${p.name}`); }
+      r.live = 0; r.at = null; r.in = RENT.every; r.owed = 0; r.paid = 0;
     } else r.live = repo.filter((d) => !d.landed && d.hp > 0).length;
     return;
   }
   const p = homeOf(w, you) || w.worlds.find((q) => q.owner === you.id);
   r.at = p ? p.id : null;
-  if (!p) { r.in = Math.max(r.in, RENT.warn); return; }
-  if (!you.delivered && !r.n) { r.in = Math.max(r.in, RENT.warn + 5); return; }   // a new player meets no bailiff before the first delivery
-  r.in -= dt;
+  if (!p) { r.in = RENT.every; return; }
+  if (!you.delivered && !r.n) { r.in = Math.max(r.in, RENT.tell[0] + 3); return; }   // a new player meets no bailiff before the first delivery
+  const was = r.in; r.in -= dt;
+  if (RENT.tell.some((s) => was > s && r.in <= s)) tell('due', p, rentLine(w, you));
   if (r.in > 0) return;
   const v = wave(++r.n), from = rnd(w) * 6.2832;
   for (let k = 0; k < v.ships; k++) {

@@ -26,9 +26,10 @@ ok(repo(w).find((d) => d.big).hp > 4 * repo(w).find((d) => !d.big).hp, 'who take
 ({w, me, home} = make(true)); seen.length = 0; home.levels = {}; home.build = 'foundry';
 run(w, me, 112);
 ok(home.owner === 'me' && seen.some((e) => e.k === 'lost' && /landed/.test(e.text)), 'the first wave ignored: they land and take people, the world holds');
+ok(w.rent.notices === 1, 'that is the first notice');
 for (let k = 0; k < 6 && home.owner; k++) run(w, me, 60, () => { home.levels = {}; home.pop = Math.min(home.pop, 1.4); });
 ok(home.owner === null && seen.some((e) => e.k === 'lost' && /repossessed/.test(e.text)), 'keep ignoring them and the world is repossessed');
-ok(S.alerts(w, 'me').some((t) => /No world left/.test(t)), 'and you are told that the next wreck ends it');
+ok(seen.some((e) => e.k === 'lost' && /before your next wreck/.test(e.text)), 'and you are told that the next wreck ends it');
 { // a new player meets no bailiff before the first delivery, however long it takes
   const {w, me} = make(true); me.delivered = 0; for (let t = 0; t < 400 / S.DT; t++) S.step(w, {});
   ok(!w.drones.some((d) => d.repo) && (!w.rent || w.rent.n === 0), 'no bailiff comes in the first 400 s if nothing has been delivered');

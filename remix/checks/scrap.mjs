@@ -1,6 +1,6 @@
 // the newcomer's first fight: one weak scrap drone 60-75 s in, from the side the player faces, announced 2 s ahead, slow red bolts, never wrecks, dies to a few bolts and pays 10 gems
-import {newWorld, addShip, step, SCRAP, delta, dist, DT} from '../sim.js';
-import {play} from '../tools/playthrough.mjs';
+import {newWorld, addShip, addBot, settler, step, stats, SCRAP, delta, dist, DT} from '../sim.js';
+import {play, human} from '../tools/playthrough.mjs';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 { const w = newWorld(4), me = addShip(w, 'me'); me.bot = false; me.safe = 1e9; me.a = 1.0; let warn = null, shots = 0, spawn = null;
   for (let i = 0; i < 60 * 80; i++) { me.energy = 999; step(w, {}); for (const e of w.events) { if (e.k === 'scrapwarn' && !warn) { warn = w.t; spawn = w.scraps[0]; } if (e.k === 'scrapshot') shots++; } }
@@ -28,6 +28,14 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
 let st = 7; const rng = () => (st = (st * 1664525 + 1013904223) >>> 0) / 4294967296; Math.random = rng; const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 const r = []; for (let k = 1; k <= 20; k++) r.push(play('solo', k, rng)); const f = r.filter((x) => x.fight != null);
 ok(f.length >= 18 && med(f.map((x) => x.fight)) <= 75, `scripted newcomers, 20 seeds: the fight starts by ${Math.round(med(f.map((x) => x.fight)))} s (median, limit 75), in ${f.length} of 20`);
-ok(r.filter((x) => x.scrapWon).length >= .9 * f.length, `and they win it ${r.filter((x) => x.scrapWon).length} of ${f.length} times (90 %)`);
+ok(r.filter((x) => x.scrapWon || x.backWon).length >= .9 * f.length, `and they win it, the second visit counted, ${r.filter((x) => x.scrapWon || x.backWon).length} of ${f.length} times (90 %)`);
+{ // how hard it is, on 60 seeds: the same scripted newcomer, the drone called at 12 s
+  const F = [], B = []; st = 7;
+  for (let seed = 1; seed <= 60; seed++) { const w = newWorld(seed); w.gentle = w.rts = true; addBot(w); addBot(w); let k = 20; while (settler(w, {id: 'bot' + k})) k++; const me = addShip(w, 'bot' + k), hs = {cmd: {}, next: 0, err: 0, rng}; me.bot = false; me.scrapAt = 12; let cur = null;
+    while (w.t < 150 && !me.scrapDone) { const o = human(w, me, hs), b = me.hp + me.shield; delete o.spend; delete o.evolve; step(w, {[me.id]: o}); for (const e of w.events) if (e.by === me.id) { if (e.k === 'scrapwarn') (e.again ? B : F).push(cur = {t: w.t, dmg: 0, won: 0}); if (e.k === 'scrappop') { cur.won = 1; cur.end = w.t; } }
+      if (cur && !cur.end) { cur.dmg += Math.max(0, b - me.hp - me.shield) / stats(me).shieldMax; if (!w.scraps.length) cur.end = w.t; } } }
+  const say = (l) => ({n: l.length, won: Math.round(100 * l.filter((x) => x.won).length / l.length), secs: med(l.filter((x) => x.won).map((x) => x.end - x.t)), loss: Math.round(100 * med(l.map((x) => x.dmg)))}), a = say(F), z = say(B);
+  ok(a.won >= 82 && a.won <= 93, `the first drone is beaten ${a.won} % of ${a.n} times (aim 85 to 90)`); ok(a.secs >= 20 && a.secs <= 30, `in ${a.secs.toFixed(0)} s (20 to 30)`); ok(a.loss >= 20 && a.loss <= 40, `for ${a.loss} % of the shield (20 to 40)`);
+  ok(z.n && z.won >= 85 && z.secs < a.secs && z.loss < a.loss, `the one that comes back is easier: ${z.won} % of ${z.n}, ${z.secs?.toFixed(0)} s, ${z.loss} % of the shield`); }
 ok(med(r.map((x) => x.planet ?? 1e9)) <= 83 && med(r.map((x) => x.upgrade ?? 1e9)) <= 376, `first planet at ${Math.round(med(r.map((x) => x.planet ?? 1e9)))} s (was 83) and first upgrade at ${Math.round(med(r.map((x) => x.upgrade ?? 1e9)))} s (was 376 before): not later`);
 process.exit(bad ? 1 : 0);
