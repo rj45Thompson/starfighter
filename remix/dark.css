@@ -62,3 +62,32 @@ html body #newver{position:fixed;z-index:20;left:50%;top:8px;transform:translate
 html body.cam3.touch:not(.hq) #vitals .meter{height:18px}
 html body.cam3.touch:not(.hq) #vitals .meter::before{left:4px;top:2px;width:14px;height:14px}
 @media (max-width:500px){html body.cam3.touch:not(.hq) #vitals{top:78px}}
+
+/* a phone's screen while flying: at most 12 % of the picture is panels (checks/hud-cover.mjs). Pause, then ONE framed plate: cargo (only when there is any) over the three bars */
+html body.cam3.touch #pauseq{left:8px;top:6px}
+html body.cam3.touch:not(.hq) #barrow,html body.cam3.touch.calm:not(.hq) #barrow{top:6px;left:54px;width:min(260px,calc(100vw - 168px));height:23px;border-width:3px 3px 0;box-sizing:border-box;background:#0d1636}
+html body.cam3.touch:not(.hq) #barrow #bar{height:20px;border:0}html body.cam3.touch:not(.hq) #barrow #bar b{line-height:20px;font-size:14px;white-space:nowrap}
+html body.cam3.touch.nocargo:not(.hq) #barrow{display:none}
+html body.cam3.touch:not(.hq) #vitals{top:29px;left:54px;width:min(260px,calc(100vw - 168px));height:24px;padding:2px;gap:2px;box-sizing:border-box;border:3px solid #3cc8cc;border-top-width:0;background:#0d1636}
+html body.cam3.touch.nocargo:not(.hq) #vitals{top:6px;height:26px;border-top-width:3px}
+html body.cam3.touch:not(.hq) #vitals .meter{height:18px;border:0;flex:1}
+html body.cam3.touch:not(.hq) #barrow{border-style:solid;border-color:#3cc8cc}
+html body.cam3.touch.calm:not(.tray):not(.hq):not(.tut) #barrow{border-bottom-width:3px;height:26px}
+/* HOME is a small picture button: the house and how far; BUILD keeps its word */
+html body.cam3.touch #build{font-size:14px}
+html body.cam3.touch #build.away{width:58px !important;height:52px;padding:0 !important;flex-direction:column;gap:1px;font-size:14px;line-height:14px;border-width:8px;border-image-width:8px}
+html body.cam3.touch #build.away .house{width:24px;height:18px;background:url(ui/house.svg) center/contain no-repeat}
+html body.touch #tray{width:64px;min-width:64px;padding:0}
+html body.touch #laser{font-size:14px}
+/* one card at a time: the most urgent one is shown, the others wait (oneCard in index.html) */
+html body.touch .held{visibility:hidden !important}
+html body.adv.touch:not(.hq) #adv{width:max-content;max-width:calc(100vw - 16px);height:auto;min-height:30px;padding:3px 10px;gap:10px}
+html body.adv.touch:not(.hq) #adv b,html body.adv.touch:not(.hq) #advt{font-size:15px;line-height:1.15}
+@media (max-width:500px){html body.cam3.touch #alert,html body.cam3.touch #clock{top:58px;left:8px;right:8px;margin-top:0 !important}html body.cam3.touch #note{top:58px !important;max-width:calc(100vw - 118px)}html body.cam3.touch #banner{top:58px;right:112px;font-size:15px;padding:5px 8px}html body.cam3.touch #alert,html body.cam3.touch #clock{right:112px;text-align:left}html body.touch #note .pill{font-size:15px;padding:5px 10px}}
+@media (min-width:501px){html body.cam3.touch #alert{top:6px;left:322px;right:100px;text-align:left}}
+html body.touch #coach{flex-direction:row}html body.touch #coach b{font-size:15px;padding:3px 9px}
+@media (max-width:500px){html body.touch #coach{top:58px;left:8px;transform:none}}
+/* the shop's step line stands inside the frame, over the title */
+html body.hq #base{padding-top:6px}
+html body.hq #base #adv{position:static !important;width:auto !important;height:auto;min-height:30px;margin:0 0 6px !important;padding:4px 10px;border:0;background:#0d1636}
+html body.hq #base #adv b,html body.hq #base #advt{font-size:16px;line-height:1.15}
