@@ -1,12 +1,12 @@
 // a scripted new player (not the perfect bot: slow reactions, shaky aim) played through a whole match; prints when the milestones happen.
 // usage: node tools/playthrough.mjs [solo|join] [matches] [firstSeed]    (join: the player enters a shared arena at 5 minutes)
-import {newWorld, addShip, addBot, step, botInput, settler, homeOf, CLASSES, DT, maxed, STATS} from '../sim.js';
+import {newWorld, addShip, addBot, step, botInput, settler, homeOf, CLASSES, DT, maxed, STATS, delta} from '../sim.js';
 export function human(w, s, st) {
   if (w.t >= st.next) { st.cmd = botInput(w, s); st.next = w.t + .2; st.err = (st.rng() - .5) * .6; }
   const o = {...st.cmd}; o.turn = Math.max(-1, Math.min(1, (o.turn || 0) * 0.9 + st.err * .5)); if (o.fire && st.err > .3) o.fire = 0;
   if (o.fire && w.ships.some((q) => q !== s && q.hp > 0 && Math.hypot(q.x - s.x, q.y - s.y) < 330)) o.fire = 0; // a peaceful miner: shoots rocks, not captains
   const sc = (w.scraps || []).find((d) => d.for === s.id);
-  if (sc && w.t - sc.t0 > 3.5) { o.aim = Math.atan2(...[sc.y - s.y, sc.x - s.x]) + st.err * .5; o.fire = 1; o.thrust = 0; o.laser = 0; }   // the newcomer sees the drone and the hint, and shoots back
+  if (sc && w.t - sc.t0 > 3.5) { const [dx, dy] = delta(s.x, s.y, sc.x, sc.y); o.aim = Math.atan2(dy, dx) + st.err * .5; o.fire = 1; o.thrust = 0; o.laser = 0; }   // the newcomer sees the drone and the hint, and shoots back
   return o;
 }
 export function play(mode, seed, rng, builder = false) {
@@ -20,7 +20,7 @@ export function play(mode, seed, rng, builder = false) {
     step(w, inputs);
     if (me) {
       const t = w.t - (r.joined || 0);
-      for (const e of w.events) { if (e.k === 'scrapwarn' && e.by === me.id) r.fight ??= t; if (e.k === 'scrappop' && e.by === me.id) r.scrapWon = true; }
+      for (const e of w.events) { if (e.k === 'scrapwarn' && e.by === me.id) { r.fight ??= t; if (e.again) r.back = t; } if (e.k === 'scrappop' && e.by === me.id) r[r.back ? 'backWon' : 'scrapWon'] = true; }
       if (me.deaths > r.deaths) { r.deaths = me.deaths; (r.firstDeath ??= t); }
       if (!r.upgrade && STATS.some((k) => me.stat[k] > 0)) r.upgrade = t;
       if (!r.planet && w.worlds.filter((p) => p.owner === me.id).length > 1) r.planet = t;
