@@ -2,6 +2,7 @@
 <html lang="en"><head>
 <meta name="color-scheme" content="dark"><style>html,body{background:#060a22}</style>
 <meta name="build" content="astro-1223-f">
+<script src="mute.js" data-game="astro" data-own="emberMute=1"></script>
 <script src="fit.js" data-home="https://rj45thompson.github.io/anchor-demo/arcade/"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Broke Astro Miner Simulator</title><link rel="icon" href="data:,">
 <style>
 :root{--ink:#f4f6ff;--soft:#c4cdf5;--gold:#ffd166;--ember:#ff8a3c;--line:#4c5ca8;--panel:linear-gradient(180deg,#1f2a58,#101733)}
@@ -382,7 +383,7 @@ body.hq #adv{z-index:9}
 </style><link rel="stylesheet" href="dark.css"></head>
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><button id="pauseq" aria-label="Pause"><i></i><i></i></button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
-<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="adv"><b id="advn"></b><span id="advt"></span></div><div id="clock"></div><div id="banner"></div><div id="shipcard"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">MINE</button>
+<div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="adv"><b id="advn"></b><span id="advt"></span></div><div id="clock"></div><div id="rentplate"></div><div id="banner"></div><div id="shipcard"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">MINE</button>
 <button id="place" style="display:none">PLACE HARVESTER HERE</button><div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
@@ -969,6 +970,13 @@ function draw3(t00, dpr) {
   g.font = font(11); g.textAlign = 'center'; const plates = []; for (const m of w.miners || []) { if (m.by !== me.id || !m.total || !m.gem || m.st === 'dock' || m.st === 'dead') continue; const p = P(m.x, m.y, 30); if (!inView(p) || plates.some((q) => Math.abs(q.x - p.x) < 34 && Math.abs(q.y - p.y) < 18)) continue; plates.push(p); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(p.x - 13, p.y - 24, 26, 14); g.fillStyle = '#ffe36a'; g.fillText('x' + m.total, p.x, p.y - 13); }   // what each bot has hauled so far
   for (const hv of w.harvs || []) { const p = P(hv.x, hv.y, 30); if (!inView(p)) continue; const bw = 70; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(p.x - bw / 2, p.y - 6, bw, 7); g.fillStyle = hv.by === me.id ? '#5ff0e6' : '#ff5a3a'; g.fillRect(p.x - bw / 2 + 1, p.y - 5, (bw - 2) * Math.max(0, hv.hp / hv.hp0), 5); g.font = font(11); g.textAlign = 'center'; g.fillText(`HARVESTER \u00b7 ${hv.load}`, p.x, p.y - 12); }
   for (const d of w.drones) if (d.repo) { const p = P(d.x, d.y); if (inView(p)) repoMark(p.x, p.y, d, d.big ? 2.3 : 1.35, Math.min(p.k, 3)); }
+  if (!launchLook.on) for (const d of w.drones) if (d.by === me.id && (d.goes || w.t - (d.born ?? -99) < 8)) {   // your guard at work (and new) carries a sign: it looks much like the repo men's ships from afar
+    const p = P(d.x, d.y, 24); if (!inView(p)) continue;
+    const onName = (y) => Object.values(game.labels || {}).some((l) => Math.abs(w.t - l.t) < .3 && Math.abs(p.x - l.x) < l.w / 2 + 28 && y + 4 > l.y - l.line - 4 && y - 26 < l.y + l.line * 1.4 + 6);   // it gives way to a world's name: under the ship, or not at all
+    let up = 1; if (onName(p.y)) { const q = P(d.x, d.y, -16); p.y = q.y + 6; up = -1; if (onName(p.y + 26)) continue; }
+    g.font = '800 14px "Chakra Petch",system-ui'; g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; g.fillStyle = '#5ff0e6';
+    const ty = up > 0 ? p.y - 12 : p.y + 22; g.strokeText('GUARD', p.x, ty); g.fillText('GUARD', p.x, ty); g.lineWidth = 3; g.beginPath(); g.moveTo(p.x - 7, p.y - 7 * up); g.lineTo(p.x + 7, p.y - 7 * up); g.lineTo(p.x, p.y + up); g.closePath(); g.stroke(); g.fill();
+  }
   if (gun.on && me.hp > 0) gun.sight(P);
   if (me.hp > 0 && !me.out && !cams.pose) { // where your bolts go
     const p = P(S.wrap(me.x + Math.cos(me.a) * 300, W), S.wrap(me.y + Math.sin(me.a) * 300, H));
@@ -978,7 +986,7 @@ function draw3(t00, dpr) {
   for (const b of bursts) { const p = P(b.x, b.y); if (inView(p)) fireball(g, p.x, p.y, b.r * Math.min(p.k, 5), (w.t - b.t) / BURST, Math.abs(b.x * 7.3 + b.y) % 200 + 1); }
   if (!cams.bare) {
     radar();
-    const flat = at; at = (o) => { const p = P(o.x, o.y); return [p.x, p.y]; }; arrows(); at = flat;
+    const flat = at; at = (o) => { const p = P(o.x, o.y); return [p.x, p.y]; }; if (!launchLook.on) arrows(); at = flat;
   }
   hud();
   fx.frame(performance.now() - t00);
@@ -990,7 +998,7 @@ function drawFloats(where) {
     const f = floats[i], age = w.t - f.t; if (age > 1.9 || age < 0) { floats.splice(i, 1); continue; }
     const q = where(f); if (!q) continue;
     for (const l of Object.values(game.labels || {})) if (Math.abs(w.t - l.t) < .3 && Math.abs(q[0] - l.x) < l.w / 2 + 26 && q[1] > l.y - l.line - 4 && q[1] - 57 < l.y + l.line * 1.4 + 22) q[1] = l.y - l.line - 10;   // over a planet's words, never through them
-    (game.floated ||= []).push({x: q[0], y: q[1] - 30 * age}); if (game.floated.length > 4) game.floated.shift();
+    (game.floated ||= []).push({x: q[0], y: q[1] - 30 * age, t: w.t}); if (game.floated.length > 4) game.floated.shift();
     g.save(); g.globalAlpha = Math.min(1, (1.9 - age) * 1.4); g.font = '800 22px "Chakra Petch",system-ui'; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = 'rgba(4,10,30,.95)'; g.fillStyle = '#7dff9a';
     const txt = `+${f.n}`; g.strokeText(txt, q[0], q[1] - 30 * age); g.fillText(txt, q[0], q[1] - 30 * age); g.restore();
   }
@@ -1098,7 +1106,7 @@ function arrows() {
   const left = (cards.height && cards.right + 24 < innerWidth * .42 ? cards.right + 24 : 30) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
   // south: just above the bottom panel, and never closer than 110 px under the ship
   const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, rc($('hud')).top - 22)) / zoom;
-  game.edges = []; game.homeAt = null;
+  game.edges = []; game.homeAt = game.rentAt = null;
   const edge = (dx, dy) => Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1);
   // ships and guard ships that are coming but not on the screen yet
   const out = (o, kind, size) => {
@@ -1112,24 +1120,9 @@ function arrows() {
   for (const d of w.scraps || []) {   // off screen: a red arrow at the edge; in view: a red bracket round it
     const [x, y] = at(d);
     if (!seen(x, y, -6)) { out({...d, by: 'repo'}, 'scrap', 14); continue; }
-    const n = 30 + 4 * Math.sin(w.t * 9), c = 11; game.lock = {x: x * zoom, y: y * zoom, n: n * zoom, t: w.t}; g.save(); g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath();
+    const n = 30 + 4 * Math.sin(w.t * 9), c = 11; game.lock = {x: x * zoom, y: y * zoom, n: n * zoom, t: w.t}; $('alert').classList.add('drone'); g.save(); g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath();
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(x + sx * n, y + sy * (n - c)); g.lineTo(x + sx * n, y + sy * n); g.lineTo(x + sx * (n - c), y + sy * n); }
     g.stroke(); g.restore();
-  }
-  const rp = w.rent?.at && !me.out && !w.winner && (w.rent.live || w.rent.in <= S.RENT.warn) && w.worlds.find((p) => p.id === w.rent.at);
-  if (rp) {
-    const [x, y] = at(rp), k0 = w.rent.live ? 1 : 1 - w.rent.in / S.RENT.warn, label = w.rent.live ? 'DEFEND' : `${Math.ceil(w.rent.in)}`, n = base / zoom;
-    let ax = x, ay = y, rr = rp.r + 16;
-    if (!seen(x, y, -rp.r)) {
-      const dx = x - cx, dy = y - cy, k = edge(dx, dy);
-      [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34).map((v) => v / zoom); rr = 25 * n;
-      poly(ax + Math.cos(Math.atan2(dy, dx)) * (rr + 11 * n), ay + Math.sin(Math.atan2(dy, dx)) * (rr + 11 * n), [[11, 0], [-6, 9], [-6, -9]].map((v) => v.map((q) => q * n)), '#ff3b30', Math.atan2(dy, dx), '#fff');
-      g.fillStyle = 'rgba(20,6,10,.78)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${(w.rent.live ? 10 : 19) * n}px "Chakra Petch",system-ui`; g.fillText(label, ax, ay + (w.rent.live ? 4 : 7) * n);
-      game.edges.push({kind: 'rent', x: ax * zoom, y: ay * zoom});
-    }
-    g.lineWidth = 4 * n; g.strokeStyle = 'rgba(255,59,48,.25)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.stroke();
-    g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(ax, ay, rr, -1.571, -1.571 + 6.283 * k0); g.stroke();
   }
   const hp = w.rts && !me.out && !w.winner && hq.base();   // the way home, always: the gold arrow at the edge with the distance, or a gold ring round it
   if (hp) {
@@ -1152,6 +1145,23 @@ function arrows() {
     } else if (!cams.on()) { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
   }
 
+  const rp = w.rent?.at && !me.out && !w.winner && (w.rent.live || w.rent.in <= S.RENT.warn) && w.worlds.find((p) => p.id === w.rent.at);
+  if (rp) {
+    const [x, y] = at(rp), k0 = w.rent.live ? 1 : 1 - w.rent.in / S.RENT.warn, label = w.rent.live ? 'DEFEND' : `${Math.ceil(w.rent.in)}`, n = base / zoom;
+    let ax = x, ay = y, rr = rp.r + 16;
+    if (!seen(x, y, -rp.r)) {
+      const dx = x - cx, dy = y - cy, k = edge(dx, dy);
+      [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 34); rr = 25 * n;
+      if (cams.on()) { if (Math.abs(ax - innerWidth / 2) < innerWidth * .28) ax = dx < 0 ? 44 : innerWidth - 44; [ax, ay] = freeSpot(ax, ay, 42, 42, Math.max(120, Math.min(innerHeight * .5, ay))); }   // 3D: at the side of the picture, never on your own ship, a button or the way home
+      game.rentAt = [ax, ay]; ax /= zoom; ay /= zoom;
+      poly(ax + Math.cos(Math.atan2(dy, dx)) * (rr + 11 * n), ay + Math.sin(Math.atan2(dy, dx)) * (rr + 11 * n), [[11, 0], [-6, 9], [-6, -9]].map((v) => v.map((q) => q * n)), '#ff3b30', Math.atan2(dy, dx), '#fff');
+      g.fillStyle = 'rgba(20,6,10,.78)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `900 ${(w.rent.live ? 10 : 19) * n}px "Chakra Petch",system-ui`; g.fillText(label, ax, ay + (w.rent.live ? 4 : 7) * n);
+      game.edges.push({kind: 'rent', x: ax * zoom, y: ay * zoom});
+    }
+    g.lineWidth = 4 * n; g.strokeStyle = 'rgba(255,59,48,.25)'; g.beginPath(); g.arc(ax, ay, rr, 0, 7); g.stroke();
+    g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(ax, ay, rr, -1.571, -1.571 + 6.283 * k0); g.stroke();
+  }
   { // the ORE arrow: one gold diamond to the biggest deposit left (a giant while there is one), with the way and the gems; HOME is the teal dart
     const dep = !w.winner && !me.out && w.rts !== false && S.deposits(w)[0];
     if (dep) {
@@ -1164,8 +1174,7 @@ function arrows() {
         if (Math.abs(px - Wd / 2) < Wd * .28) px = ux < 0 ? m + 26 : Wd - m - 26;
         if (px > Wd - 190 && py < 230) py = 240;   // the radar and MORE own the top right
         if (game.homeAt && Math.hypot(px - game.homeAt[0], py - game.homeAt[1]) < 130) py += py < Hd / 2 ? 120 : -120;
-        { const rs = ['tray', 'fire', 'laser', 'build', 'retreat', 'pauseq', 'stick', 'place'].map((id) => rc($(id))).filter((r) => r && r.width > 0); for (let k = 0; k < 6; k++) { const hit = rs.find((r) => px > r.left - 70 && px < r.right + 70 && py > r.top - 30 && py < r.bottom + 30); if (!hit) break; px = Math.max(40, hit.left - 80); if (px < 40 || rs.some((r) => px > r.left - 70 && px < r.right + 70 && py > r.top - 30 && py < r.bottom + 30)) py = hit.bottom + 40; } }   // arrows and their labels never sit under a button
-        px = Math.max(40, Math.min(Wd - 40, px)); py = Math.max(110, Math.min(Hd * .5, py));   // never under the mission bar or the top bars
+        [px, py] = freeSpot(px, py, 56 * Math.max(1, base), 36 * Math.max(1, base), Math.max(110, Math.min(Hd * .5, py)));   // never under a button, the mission bar or the top bars
         const ax = px / zoom, ay = py / zoom;
         poly(ax, ay, [[24, 0], [0, -15], [-24, 0], [0, 15]].map((v) => v.map((z) => z * n * 1.9 * pulse)), '#ffc400', a, '#000');
         poly(ax, ay, [[10, 0], [0, -6], [-10, 0], [0, 6]].map((v) => v.map((z) => z * n * 1.9 * pulse)), '#fff3b0', a, null);
@@ -1224,6 +1233,14 @@ function covered(left, top, right, bottom) {
   return bd.width > 0 && hit(bd.left - 6, bd.top - 6, bd.right + 6, bd.bottom + 6);
 }
 // an edge arrow that would sit under the BUILD / HOME button slides above or below it
+// the nearest place at the side of the picture (screen px) where a mark this wide and high touches no button and not the way home
+function freeSpot(px, py, hw, hh, y0) {
+  const Wd = innerWidth, Hd = innerHeight, rs = ['tray', 'fire', 'laser', 'build', 'retreat', 'pauseq', 'stick', 'place'].map((id) => rc($(id))).filter((r) => r && r.width > 0), x0 = Math.max(hw + 2, Math.min(Wd - hw - 2, px));
+  const free = (x, y) => !rs.some((r) => x + hw > r.left && x - hw < r.right && y + hh > r.top && y - hh < r.bottom) && ![game.homeAt, game.rentAt].some((q) => q && Math.hypot(x - q[0], y - q[1]) < (hw > 50 ? 110 : 84));
+  let best = null, bd = 1e9; const side = px < Wd / 2 ? 1 : -1;
+  for (let i = 0; i <= Wd * .3; i += 10) for (let y = 110; y <= Hd * .58; y += 8) { const x = x0 + side * i, d = i * 1.6 + Math.abs(y - y0); if (d < bd && free(x, y)) { bd = d; best = [x, y]; } }
+  return free(x0, y0) ? [x0, y0] : best || [x0, y0];
+}
 function clearOfBuild(px, py, half = 34) {
   const r = rc($('build')); if (!r || !(r.width > 0)) return py;
   if (px > r.left - half && px < r.right + half && py > r.top - half && py < r.bottom + half) return py - r.top < r.bottom - py ? r.top - half - 6 : r.bottom + half + 6;
@@ -1359,6 +1376,7 @@ function match() {
   const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
   const end = w.raids ? 1e9 : S.LIMIT - w.t;
   const time = w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
+  rentPlate();
   html($('clock'), (!c && time ? `<span class="pill">${time}</span> ` : '') + rentChip());
   { const bn = $('banner'), end2 = S.LIMIT - w.t; let t = '', mine = false, left = 0;
     if (!w.winner && c) { const mineC = c.id === me.id; mine = mineC; left = c.left; t = c === l ? (mineC ? `YOU HOLD ${S.MOST} WORLDS. DEFEND THEM` : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} HOLDS ${S.MOST} WORLDS. TAKE ONE BACK`) : (mineC ? 'YOU ARE THE LAST WITH A WORLD. HOLD ON' : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} IS THE LAST WITH A WORLD. TAKE ONE`); }
@@ -1394,8 +1412,17 @@ function spent() {
   had = {seed: w.seed, cls: me.cls, stat: {...me.stat}};
 }
 // rent day on the clock: how long until they come, then how many are left
+// the last PLATE seconds have a plate of their own on a phone: a big countdown, what it costs and who pays
+const PLATE = 20;
+const plateOn = () => { const r = w.rent; return !!(touch && r?.at && !r.live && r.in <= PLATE && !me.out && !w.winner && !hq.open && !tut.on && !intro.running()); };
+function rentPlate() {
+  if (!plateOn()) { html($('rentplate'), ''); return; }
+  const r = w.rent, due = S.rentDue(r.n + 1), short = due - (me.bank || 0);
+  $('rentplate').classList.toggle('short', short > 0);
+  html($('rentplate'), `<b>${Math.max(0, Math.ceil(r.in))}</b><span>RENT: ${due} GEMS<small>${short > 0 ? `Bank ${short} more or fight` : 'Your bank pays'}</small></span>`);
+}
 function rentChip() {
-  const r = w.rent; if (!r || !r.at || me.out || w.winner) return '';
+  const r = w.rent; if (!r || !r.at || me.out || w.winner || plateOn()) return '';
   if (r.live) return `<span class="pill rent hot live">REPO MEN ${r.live} &middot; SHOOT THEM</span>`;
   if (r.in > S.RENT.show) return '';
   const s = Math.max(0, Math.ceil(r.in)), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -1431,6 +1458,20 @@ function newShip(before) {
   const c = $('shipcard'); c.style.display = 'block'; c.innerHTML = `<small>NEW SHIP</small><b>${k.name}</b><span>HULL ${o.hull} \u203a ${k.hull} &nbsp; HOLD ${o.hold} \u203a ${k.hold}</span><span>${k.about}</span>`;
   audio.play('learned', 1); fx.kick && fx.kick(3);
 }
+// buying a shipyard: the shop closes, a short look at the guard ship lifting off; any touch or key ends it
+const launchLook = {on: false, t0: 0, id: null};
+function launchPose(P0) {
+  const d = w.drones.find((q) => q.id === launchLook.id), p = d && w.worlds.find((q) => q.id === d.home); if (!p) return P0;
+  const [px, py] = delta(me.x, me.y, p.x, p.y), [dx, dy] = delta(me.x, me.y, d.x, d.y), tall = innerHeight > innerWidth ? 1.35 : 1, a = d.out + .86, far = (p.r * 2.3 + 95) * tall, age = Math.max(0, Math.min(1, (w.t - d.born) / .9)), k = .6 + .4 * age * age * (3 - 2 * age);   // from here the yard stands on the planet's right shoulder, and the ship comes out to the right
+  return {eye: {x: px + Math.cos(a) * far, y: p.r * .95, z: py + Math.sin(a) * far}, look: {x: px + (dx - px) * k, y: p.r * .12, z: py + (dy - py) * k}, fov: 50};
+}
+function lookEnd() { if (!launchLook.on) return; launchLook.on = false; if (cams.pose === launchPose) cams.pose = null; document.body.classList.remove('look'); }
+function lookAtGuard() {
+  const d = w.drones.filter((q) => q.by === me.id && q.born !== undefined).pop(); if (!d) return;
+  hq.hide(); news = {text: `Guard ship launched. It guards ${w.worlds.find((p) => p.id === d.home)?.name || 'home'}.`, until: w.t + 4};
+  if (v3 && !cams.pose) { launchLook.on = true; launchLook.t0 = performance.now(); launchLook.id = d.id; cams.pose = launchPose; document.body.classList.add('look'); }
+}
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (launchLook.on && performance.now() - launchLook.t0 > 120) lookEnd(); }, true);
 const hq = {
   open: false, drawn: {}, base: () => S.baseOf(w, me),
   show() {
@@ -1466,7 +1507,7 @@ const hq = {
     w.events = [];
     const it = S.shop(w, me).find((q) => q.id === id), name = it?.name || 'That';
     const before = me.cls;
-    if (S.buy(w, me, id)) { sounds(); w.events = []; hq.render(); hq.mark(id, 'got'); hq.say(`${name}: bought`, true); if (id.startsWith('ship:')) newShip(before); }
+    if (S.buy(w, me, id)) { sounds(); w.events = []; hq.render(); hq.mark(id, 'got'); hq.say(`${name}: bought`, true); if (id.startsWith('ship:')) newShip(before); if (id === 'yard') lookAtGuard(); }
     else { hq.render(); hq.mark(id, 'shake'); hq.say(it ? (it.done ? `${name}: already built` : `${name}: ${it.why || 'not possible yet'}`) : 'Not possible', false); }
   },
   mark(id, cls) { const t = $('base').querySelector(`.tile[data-id="${id}"]`); if (t) { t.classList.add(cls); setTimeout(() => t.classList.remove(cls), 650); } },
@@ -1475,6 +1516,7 @@ const hq = {
     m.textContent = text; m.className = good ? 'good' : ''; clearTimeout(hq.msgT); hq.msgT = setTimeout(() => { m.textContent = ''; }, 3200);
   },
   tick() {
+    if (launchLook.on && performance.now() - launchLook.t0 > 1500) lookEnd();
     if (moment.on && w.t - moment.t0 > 2.4) { moment.on = false; $('shipcard').style.display = 'none'; if (cams.pose === shipPose) cams.pose = null; }
     document.body.classList.toggle('rts', !!w.rts);
     const b = $('build'), p = w.rts && !me.out && !w.winner && S.baseOf(w, me);
@@ -1640,7 +1682,7 @@ const adv = {
     const b = S.wayBack(w, me), r = w.rent;
     if (b) return b.short ? `Lost home: mine ${b.short} gems, then dock there` : `Lost home: fly there (${Math.round(b.far / 10)}), dock, ${b.cost} gems`;   // the arrow names the world
     if (r?.live) return (me.bank || 0) >= S.RENT.fee * r.live ? 'Repo men! Shoot them, or your bank pays' : 'Repo men! Shoot them before they land';
-    return r?.at && r.in <= S.RENT.tell[0] ? S.rentLine(w, me) : '';
+    return r?.at && r.in <= S.RENT.tell[0] ? S.rentLine(w, me).replace(' more gems', ' more') : '';
   },
   tick() {
     const on = !!w.rts && started && !intro.running() && !me.out && !w.winner && !paused;
@@ -1668,11 +1710,11 @@ function hud() {
   spent();
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
-  $('alert').classList.toggle('drone', !!news.drone && w.t < news.until);
+  $('alert').classList.toggle('drone', !!news.drone && w.t < news.until || (w.scraps || []).some((d) => d.for === me.id));   // while the drone is about, every card stands clear of its red frame
   html($('alert'), [...S.alerts(w, me.id), ...(w.t < news.until && !(news.info && document.body.classList.contains('adv')) ? [news.text] : [])].slice(0, 1).map((t) => `<span class="pill">${t}</span>`).join('<br>'));
   html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !firedOnce && !(me.broke || me.bar || me.bank) && !me.bot && !gun.on && !tut.on && !(touch && innerWidth > innerHeight) ? `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${touch ? 'Left thumb flies. Hold MINE on a rock, scoop the gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
-  if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
+  if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : w.drones.some((d) => d.by === me.id && d.goes) ? 'fighting' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);
   document.body.classList.toggle('calm', me.hp >= v.hullMax - .5 && me.shield >= v.shieldMax - .5 && me.energy > v.energyMax * .4); // nothing wrong: the three bars and the colony cards step aside while you fly
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}${me.hp > 0 && me.energy < v.cost ? ' \u00b7 LOW' : ''}`);
@@ -1700,7 +1742,7 @@ function hud() {
 // a phone shows ONE card: what cannot wait first (wrecked, a rival about to win, an alarm, repo men), then the mission; the others are held back until it is gone
 function oneCard() {
   const card = (id) => { const e = $(id); return id === 'adv' ? document.body.classList.contains('adv') : id === 'banner' ? e.style.display === 'block' : id === 'coach' ? e.style.display === 'flex' : !!e.firstElementChild; };
-  const hot = !!$('clock').querySelector('.live'), list = ['note', 'banner', 'alert', 'coach', ...(hot ? ['clock', 'adv'] : ['adv', 'clock'])]; let shown = !touch || hq.open;
+  const hot = !!$('clock').querySelector('.live'), list = ['note', 'banner', 'rentplate', 'alert', 'coach', ...(hot ? ['clock', 'adv'] : ['adv', 'clock'])]; let shown = !touch || hq.open;
   const free = shown; for (const id of list) { const on = card(id); $(id).classList.toggle('held', !free && on && shown); if (on && !free) shown = true; }
 }
 // on a phone the upgrade buttons cover the middle of the fight: LATER puts them away, so does leaving them alone for a while, and a new point brings them back
@@ -1817,12 +1859,13 @@ function control() {
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
   return {...(retreat.on ? retreat.input() : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
-const audio = player(); audio.muted = localStorage.emberMute === '1';
+const audio = player(); audio.muted = window.__auMute ? __auMute.muted() : localStorage.emberMute === '1';   // one switch for every game of the arcade (mute.js)
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
 // a button that was used must not keep the keyboard: Space is for firing
 addEventListener('click', (e) => e.target.closest?.('button')?.blur());
 const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
-mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
+mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); if (window.__auMute) { __auMute.set(!audio.muted); return; } audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
+window.__auMute?.on((m) => { audio.muted = m; label(); });   // changed here, in another game or in another tab: the button says what is true
 // your own doings are always heard; the rest fade with distance, and other captains' progress is silent
 const MINE_ONLY = ['carve', 'gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat', 'hopout', 'hop', 'botgot', 'hack', 'handover', 'boing', 'hdown', 'halarm'];
 const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown', 'crack', 'gbreak', 'horn'];

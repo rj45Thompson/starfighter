@@ -224,6 +224,7 @@ export async function make(S, art, before) {
       }
     }
   }
+  const yardAt = (id) => { const B = bld[id]; return B?.yard ? B.yard.position.clone().multiplyScalar(1.12).multiply(B.root.scale).add(B.root.position) : null; };
   const O = {x: 0, y: 0}; // the arena point at the middle of the 3D scene: your ship, so the wrap never shows
   // a rock that is really cut (core/carve): same seed on every device, the sim's hits applied in order, the blocks that were hit fly off as chips
   const NOCARVE = new URLSearchParams(location.search).get('carve') !== '1';   // B1b is OFF unless ?carve=1: measured +45% frame time at 4x slow and no clear win in the film (notes: core/carve stays in carve/ for later)
@@ -331,7 +332,9 @@ export async function make(S, art, before) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
       const m = d.repo ? take('raider', '#ff4a3a', .6) : take('guard', o.colour(d.by)); if (!m) continue;
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
-      m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = Math.PI / 2; // the guard's front is +Z; the gunner's cannon (drone.glb) still points +x
+      m.position.set(dx, -4, dy);
+      if (d.born !== undefined && w.t - d.born < 1) { const y = yardAt(d.home); if (y) m.position.lerpVectors(y, m.position.clone(), smooth(Math.max(0, w.t - d.born))); }   // it lifts off the shipyard's roof
+ m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = Math.PI / 2; // the guard's front is +Z; the gunner's cannon (drone.glb) still points +x
     }
     for (const d of w.scraps || []) {   // the newcomer's scrap drone: the block drone with red lamps, glowing up before it fires
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;

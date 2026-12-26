@@ -167,7 +167,7 @@ export function buy(w, s, id) {
   else if (id === 'bot') s.nbots = nBots(s) + 1;
   else if (id === 'harvester') s.carryHarv = 1;
   else if (id === 'planet') { p.levels.stage = stage(p) + 1; p.r += 7; }
-  else { const k = id === 'bay' ? 'bay' : BASE[id].key; p.levels[k] = (p.levels[k] || 0) + 1; if (id === 'yard') launch(w, p); }
+  else { const k = id === 'bay' ? 'bay' : BASE[id].key; p.levels[k] = (p.levels[k] || 0) + 1; if (id === 'yard') { launch(w, p); s.safe = Math.max(s.safe || 0, 2); } }   // nothing hits you while the camera looks at the new guard
   w.events.push({k: 'built', x: p.x, y: p.y, by: s.id, what: id, text: id.startsWith('up:') ? `${it.name} upgraded` : id.startsWith('ship:') ? `You fly a ${it.name} now` : id === 'planet' ? `${p.name} is a ${STAGES[stage(p) - 1]} now` : id === 'bot' ? `Miner bot ${nBots(s)} of ${MINER.max}` : id === 'harvester' ? 'Harvester built: carry it to a rock and PLACE it' : `${it.name} ${p.levels[id === 'bay' ? 'bay' : BASE[id].key]} is up on ${p.name}`});
   return true;
 }
@@ -677,7 +677,18 @@ function order(w, s, text) {
 }
 // guard ships: they circle their world, or their captain when called, and shoot strangers
 export const YARD_HP = 22;
-function launch(w, p) { w.drones.push({id: 'd' + ++w.nd, by: p.owner, home: p.id, x: p.x, y: wrap(p.y - p.r, H), vx: 0, vy: 0, a: 0, hp: YARD_HP, cool: 1}); }
+// solo with rent days: a captain's guard flies straight out of the yard (away from the captain, OUT seconds), patrols, and goes FOR what comes within SEE of its world
+export const GUARD = {out: 1.4, speed: 95, see: 440, ship: 300, near: 85, rush: 330};
+function launch(w, p) {
+  const d = {id: 'd' + ++w.nd, by: p.owner, home: p.id, x: p.x, y: wrap(p.y - p.r, H), vx: 0, vy: 0, a: 0, hp: YARD_HP, cool: 1}, boss = w.ships.find((s) => s.id === p.owner);
+  if (w.raids && boss && !boss.bot) { const [dx, dy] = delta(boss.x, boss.y, p.x, p.y), a = Math.hypot(dx, dy) > 1 ? Math.atan2(dy, dx) : 0; d.born = w.t; d.out = d.a = a; d.x = wrap(p.x + Math.cos(a) * p.r * .8, W); d.y = wrap(p.y + Math.sin(a) * p.r * .8, H); }
+  w.drones.push(d);
+}
+// whom a guard at home goes for: the repo man nearest to landing, then a drone or a stranger close to the world
+function guardFoe(w, p, by) {
+  const near = (list, far) => list.filter((q) => q.hp > 0 && dist(p, q) < far).sort((a, b) => dist(p, a) - dist(p, b))[0];
+  return near(w.drones.filter((q) => q.repo && !q.landed), GUARD.see) || near(w.scraps, GUARD.ship) || near(w.ships.filter((s) => s.id !== by && !(s.safe > 0)), GUARD.ship);
+}
 function stepDrones(w, dt) {
   // a ship belongs to the world that built it: when that world changes hands, it is gone
   w.drones = w.drones.filter((d) => {
@@ -696,12 +707,22 @@ function stepDrones(w, dt) {
     if (d.repo) return;
     const p = w.worlds.find((q) => q.id === d.home), boss = w.ships.find((s) => s.id === d.by), follow = boss && boss.rally && boss.hp > 0;
     const c = follow ? boss : p, ring = follow ? 60 : p.r + 40, turn = w.t * .7 + n * 2.1;
-    const [dx, dy] = delta(d.x, d.y, c.x + Math.cos(turn) * ring, c.y + Math.sin(turn) * ring), far = Math.hypot(dx, dy) || 1;
-    const speed = Math.min(follow ? 420 : 260, far * 3);
-    d.vx += (dx / far * speed + (follow ? boss.vx : 0) - d.vx) * Math.min(1, 5 * dt); d.vy += (dy / far * speed + (follow ? boss.vy : 0) - d.vy) * Math.min(1, 5 * dt);
+    const launching = d.born !== undefined && w.t - d.born < GUARD.out, goes = w.raids && boss && !boss.bot && !follow && !launching ? guardFoe(w, p, d.by) : null; d.goes = goes ? 1 : 0;
+    let tx = c.x + Math.cos(turn) * ring, ty = c.y + Math.sin(turn) * ring;
+    if (goes) { const [qx, qy] = delta(goes.x, goes.y, d.x, d.y), a = Math.atan2(qy, qx) + .5; tx = goes.x + Math.cos(a) * GUARD.near; ty = goes.y + Math.sin(a) * GUARD.near; }   // round it, at gun distance
+    const [dx, dy] = delta(d.x, d.y, tx, ty), far = Math.hypot(dx, dy) || 1;
+    const speed = Math.min(follow ? 420 : goes ? GUARD.rush : 260, far * 3), lead = follow ? boss : goes;
+    if (launching) { d.vx = Math.cos(d.out) * GUARD.speed; d.vy = Math.sin(d.out) * GUARD.speed; }
+    else { d.vx += (dx / far * speed + (lead ? lead.vx : 0) - d.vx) * Math.min(1, 5 * dt); d.vy += (dy / far * speed + (lead ? lead.vy : 0) - d.vy) * Math.min(1, 5 * dt); }
     d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(d.vy, d.vx);
+    if (goes) { const [gx, gy] = delta(d.x, d.y, goes.x, goes.y); d.a = Math.atan2(gy, gx); }
     d.cool = Math.max(0, d.cool - dt);
     if (d.cool) return;
+    if (goes) {   // aimed a little ahead of it
+      const [gx, gy] = delta(d.x, d.y, goes.x, goes.y), g = Math.hypot(gx, gy) || 1; if (g > 230) return;
+      const lx = gx + goes.vx * g / 440, ly = gy + goes.vy * g / 440, l = Math.hypot(lx, ly) || 1;
+      w.shots.push({x: d.x, y: d.y, vx: lx / l * 440, vy: ly / l * 440, life: .7, dmg: 4, by: d.by, auto: 1}); d.cool = .9; return;
+    }
     const foe = w.ships.find((s) => s.id !== d.by && s.hp > 0 && !(s.safe > 0) && dist(d, s) < 230) || w.drones.find((q) => q.by !== d.by && q.hp > 0 && dist(d, q) < 230);
     if (!foe) return;
     const [ex, ey] = delta(d.x, d.y, foe.x, foe.y), e = Math.hypot(ex, ey) || 1;
