@@ -398,11 +398,14 @@ art.load().catch(console.error); // sprites; until they are there (or if they ne
 const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
-let w = newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
+// ?test=1&minute=12: a real match of a scripted beginner, saved as it stood (tools/make-run.mjs); only for the grader, never online
+const saved = q.get('test') === '1' && !q.has('online') && +q.get('minute') > 0 ? await fetch(`checks/runs/minute-${+q.get('minute') < 9 ? 6 : 12}.json`).then((r) => r.json()).catch(() => null) : null;
+if (saved) for (const G of saved.giants) G.parts = G.parts.map((o) => saved.rocks.find((r) => r.id === o.id) || o);   // a giant's sections are the rocks themselves
+let w = saved || newWorld(seed); w.gentle = !q.has('online'); w.noHome = q.get('home') === '0'; // ?home=0: no home world, for the page checks that measure something else // a solo match is the gentler pace: slower, kinder captains
 w.rts = !q.has('online') && q.get('rts') !== '0'; // the planet as a base: build on it with the gems you bring home. ?rts=0 is the old auto-building
 w.raids = !q.has('online') && q.get('raids') !== '0'; // rent day: repo ships come for your home world. ?raids=0 for the checks that measure something else
-let me = addShip(w, 'me');
-for (let i = 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
+let me = saved ? w.ships.find((s) => s.id === 'me') : addShip(w, 'me');
+for (let i = saved ? 99 : 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
 window.game = {build: 'astro-1224-a', get hq() { return hq; }, get v3() { return v3; }, get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
@@ -1141,11 +1144,11 @@ function arrows() {
         if (Math.abs(px - Wd / 2) < Wd * .28) px = ux < 0 ? m + 26 : Wd - m - 26;   // straight behind you: slide to a side
         py = clearOfBuild(px, py); ax = px / zoom; ay = py / zoom;
       }
-      game.homeAt = [ax * zoom, ay * zoom];
-      poly(ax, ay, [[22, 0], [-12, 16], [-4, 0], [-12, -16]].map((v) => v.map((z) => z * n * 1.5 * (1 + .12 * Math.sin(w.t * 5)))), '#9ff0ff', a, '#000');
+      game.homeAt = [ax * zoom, ay * zoom]; const due = !!hq.due();
+      poly(ax, ay, [[22, 0], [-12, 16], [-4, 0], [-12, -16]].map((v) => v.map((z) => z * n * (due ? 2 : 1.5) * (1 + .12 * Math.sin(w.t * 5)))), due ? '#ff9a2e' : '#9ff0ff', a, '#000');   // orange like BUILD: there is something to buy at home
       const lab = document.body.classList.contains('touch') ? '' : `HOME ${away}`; g.font = `800 ${15 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, ly = ay - Math.sin(a) * 30 * n + (Math.sin(a) > 0 ? -4 : 12 * n);
-      g.fillStyle = 'rgba(13,11,15,.85)'; g.fillRect(ax - lw, ly - 12 * n, lw * 2, 17 * n); g.fillStyle = '#9ff0ff'; g.fillText(lab, ax, ly);
-      game.edges.push({kind: 'home', x: ax * zoom, y: ay * zoom});
+      if (lab) { g.fillStyle = 'rgba(13,11,15,.85)'; g.fillRect(ax - lw, ly - 12 * n, lw * 2, 17 * n); g.fillStyle = '#9ff0ff'; g.fillText(lab, ax, ly); }
+      game.edges.push({kind: 'home', due, x: ax * zoom, y: ay * zoom});
     } else if (!cams.on()) { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
   }
 
@@ -1250,7 +1253,7 @@ function drawWorld(p) {
   g.font = font(12); g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   // under the world, unless that is under a thumb control: then above it
   const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150); let ly = hidden ? y - p.r - 12 - line : under;
-  const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lm = hw + 8 / zoom, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(lm, Math.min(vw - lm, x)) : x; // a label on the screen is not cut by its edge
+  const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lm = hw + 10 / zoom, lx = Math.max(lm, Math.min(vw - lm, x)); if (x + p.r < 0 || x - p.r > vw) return; // a label on the screen is not cut by its edge
   for (const id of ['build', 'vitals', 'barrow', 'adv']) { const r = rc($(id)); // under BUILD, the bars or the bottom line: above the planet instead, so "bring gems here" can be read
     if (r.width && (lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) { ly = y - p.r - 12 - line * 1.4; const [sx, sy] = at(me); if (Math.abs(lx - sx) < hw + 24 && ly + line * 1.3 > sy - 34 && ly - line < sy + 34) ly = sy - 40 - line * 1.3; break; } }   // and never on top of your own ship
   if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = rc($(id)); // still under a button: up over it
@@ -1434,22 +1437,30 @@ const hq = {
     if (!w.rts || !started || paused || intro.running() || me.out || w.winner) return;
     if (!S.baseOf(w, me)) { news = {text: 'You have no planet to build on. Claim one.', until: w.t + 3}; return; }
     { const bp = S.baseOf(w, me); if (Math.hypot(...delta(me.x, me.y, bp.x, bp.y)) >= bp.r + 70) { news = {text: `Fly to ${bp.name} to build.`, until: w.t + 2.5}; return; } }
-    if (S.shop(w, me).every((it) => it.done || it.why)) { news = {text: (me.bank || 0) ? 'Nothing you can buy yet. Mine more gems and bring them here.' : 'Nothing to spend yet. Mine gems, bring them here.', until: w.t + 3.5}; return; }   // no full-screen shop with empty pockets
-    hq.open = true; hq.since = w.t; document.body.classList.add('hq'); $('base').querySelector('.box').prepend($('adv')); hq.render(); $('base').style.display = 'flex';
+    if (S.shop(w, me).every((it) => it.done || it.why)) { news = {text: S.purse(w, me) ? 'Nothing you can buy yet. Mine more gems and bring them here.' : 'Nothing to spend yet. Mine gems, bring them here.', until: w.t + 3.5}; return; }   // no full-screen shop with empty pockets
+    hq.lead = hq.best(S.shop(w, me)); hq.open = true; hq.since = w.t; document.body.classList.add('hq'); $('base').querySelector('.box').prepend($('adv')); hq.render(); $('base').style.display = 'flex'; $('base').querySelector('.box').scrollTop = 0;
     if (mouse) mouse.left = mouse.right = false; fireId = laserId = null;
   },
+  // the one thing to buy now: the bay, then the first ship upgrade (the lowest one), then whatever stands on the planet
+  best(items) {
+    const ok = (it) => !it.done && !it.why, ups = items.filter((it) => ok(it) && it.id.startsWith('up:')).sort((a, b) => a.level - b.level), any = S.STATS.some((k) => me.stat[k] > 0);
+    return (items.find((it) => it.id === 'bay' && ok(it)) || (!any && ups[0]) || items.find((it) => it.group !== 'ship' && ok(it)) || ups[0] || items.find(ok))?.id;
+  },
+  // worth a flight home: the bay, the first upgrade or the first shipyard can be paid
+  due() { if (!hq.base()) return null; const items = S.shop(w, me), ok = (it) => !it.done && !it.why, id = hq.best(items), it = items.find((x) => x.id === id); return it && (it.id === 'bay' || (it.id.startsWith('up:') && !S.STATS.some((k) => me.stat[k] > 0)) || (it.id === 'yard' && !it.level && ok(it))) ? it : null; },
   hide() { if (hq.open) $('clock').before($('adv')); hq.open = false; document.body.classList.remove('hq'); $('base').style.display = 'none'; },
   render() {
-    const p = S.baseOf(w, me), items = S.shop(w, me), box = $('base'), firstId = (items.find((it) => it.id === 'bay' && !it.done && !it.why) || items.find((it) => it.group !== 'ship' && !it.done && !it.why) || items.find((it) => !it.done && !it.why))?.id, tile = (it) => {
+    const p = S.baseOf(w, me), items = S.shop(w, me), box = $('base'), firstId = hq.best(items), tile = (it) => {
       const price = it.done ? (it.top > 1 ? 'MAX' : 'BUILT') : `<i class="gemi"></i> ${it.cost}`, pic = it.group === 'hull' ? `<img alt="" src="${art.url(it.id.slice(5))}">` : ICONS[it.id];
       const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why.replace(/(build|needs) the Engineering Bay( first)?/, 'needs the Bay') : it.id === 'bot' ? `${it.level} of ${it.top}` : it.group === 'ship' && !it.done ? upLine(it.id.slice(3)) : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
       return `<button class="tile${it.done ? ' done' : it.why ? ' no' : it.id === firstId ? ' first' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
     };
     const flying = `<div class="fly"><img alt="" src="${art.url(me.cls)}"><b>YOU FLY THIS</b> ${S.CLASSES[me.cls].name}</div>`;
-    const part = (g0, title, cls = '') => { const l = items.filter((it) => it.group === g0); return l.length ? `<h3>${title}</h3><div class="grid ${cls}">${l.map(tile).join('')}</div>` : ''; };
-    box.querySelector('header b').textContent = `${p.name} \u00b7 ${S.STAGES[S.stage(p) - 1]}`;
-    html(box.querySelector('header span'), `<i class="gemi"></i> ${me.bank || 0}`);
-    box.querySelector('.list').innerHTML = `${me.bank ? '' : '<p class="tip">Mine gems and fly them home. What you bring home is what you spend here.</p>'}${part('build', 'ON YOUR PLANET')}${flying}${part('ship', 'SHIP UPGRADES', 'ship')}${part('hull', 'NEW SHIPS')}`;
+    const part = (g0, title, cls = '') => { const l = items.filter((it) => it.group === g0).sort((a, b) => (b.id === hq.lead) - (a.id === hq.lead)); return l.length ? `<h3>${title}</h3><div class="grid ${cls}">${l.map(tile).join('')}</div>` : ''; };
+    html(box.querySelector('header b'), `${p.name}<i class="stg"> \u00b7 ${S.STAGES[S.stage(p) - 1]}</i>`);
+    html(box.querySelector('header span'), `You have <i class="gemi"></i> ${S.purse(w, me)}`);
+    const parts = [['build', part('build', 'ON YOUR PLANET')], ['ship', flying + part('ship', 'SHIP UPGRADES', 'ship')], ['hull', part('hull', 'NEW SHIPS')]], lead = items.find((it) => it.id === hq.lead)?.group; parts.sort((a, b) => (b[0] === lead) - (a[0] === lead));   // what you can buy stands first; the order holds while the shop is open, so no tile moves under a finger
+    box.querySelector('.list').innerHTML = `${S.purse(w, me) ? '' : '<p class="tip">Mine gems and fly them home. What you bring home is what you spend here.</p>'}${parts.map((x) => x[1]).join('')}`;
   },
   buy(id) {
     w.events = [];
@@ -1471,7 +1482,7 @@ const hq = {
     if (p) {   // BUILD only at a planet you own; anywhere else the same place says HOME, with the way and the distance (a tap flies you home)
       const d = Math.hypot(...delta(me.x, me.y, p.x, p.y)), near = d < p.r + 70;
       b.classList.toggle('away', !near); b.dataset.near = near ? '1' : '';
-      if (!near) { const bay = S.shop(w, me).find((it) => it.id === 'bay'); b.classList.toggle('can', !!bay && !bay.done && !bay.why); html(b, touch && cams.on() ? `<i class="house"></i>${Math.round(d / 10)}` : `HOME <i class="arr"></i> ${Math.round(d / 10)}`); b.title = `Fly HOME to ${p.name}`; b.ariaLabel = `HOME ${Math.round(d / 10)}`; }
+      if (!near) { b.classList.toggle('can', !!hq.due()); html(b, touch && cams.on() ? `<i class="house"></i>${Math.round(d / 10)}` : `HOME <i class="arr"></i> ${Math.round(d / 10)}`); b.title = `Fly HOME to ${p.name}`; b.ariaLabel = `HOME ${Math.round(d / 10)}`; }
     }
     $('place').style.display = me.carryHarv && !hq.open && !me.out && started && !paused && !w.winner ? 'block' : 'none';
     if (hq.open && (!p || paused)) hq.hide();
@@ -1480,7 +1491,7 @@ const hq = {
     const items = S.shop(w, me), ready = items.filter((it) => !it.why);
     b.classList.toggle('can', ready.some((it) => it.group !== 'ship') || (ready.length > 0 && !!p.levels.bay));
     if (b.dataset.near) b.ariaLabel = 'BUILD';
-    if (b.dataset.near) html(b, `${touch || innerWidth < 500 ? '' : `<small>${p.name}</small>`}BUILD <i></i> ${me.bank || 0}`);
+    if (b.dataset.near) html(b, `${touch || innerWidth < 500 ? '' : `<small>${p.name}</small>`}BUILD <i></i> ${S.purse(w, me)}`);
   },
   // what stands on the planet: the bay, gun towers and the yard on its rim, city lights as it grows
   draw(p, x, y, R) {
@@ -1534,7 +1545,7 @@ addEventListener('keydown', (e) => { if (hq.open && ['KeyW', 'KeyA', 'KeyS', 'Ke
 // the first run is taught by doing: one short line, and it waits until you have done it. SKIP ends it; MENU > Tutorial plays it again.
 const tut = {
   on: false, at: 0, t: 0, m: {}, said: '',
-  wanted: () => !q.has('online') && w.rts && (sessionStorage.emberTut === '1' || q.get('tut') === '1' || (q.get('tut') !== '0' && !navigator.webdriver && !localStorage.emberTut)),
+  wanted: () => !saved && !q.has('online') && w.rts && (sessionStorage.emberTut === '1' || q.get('tut') === '1' || (q.get('tut') !== '0' && !navigator.webdriver && !localStorage.emberTut)),
   steps: [
     {say: () => touch ? 'Cut a rock: hold MINE.' : 'Shoot a rock. Click to fire.', done: () => tut.m.broke || (me.broke || 0) > 0},
     {say: () => `Fly into the green gems. ${Math.min(12, me.bar + (me.bank || 0))} / 12`, done: () => me.bar + (me.bank || 0) >= 12},
@@ -1599,23 +1610,30 @@ const adv = {
       {k: 'gems', done: held >= 12 || bay, text: `Scoop green gems ${Math.min(12, held)}/12`},
       {k: 'home', done: (me.bank || 0) >= 12 || bay, text: me.bar ? `Fly ${me.bar} gems home` : `Fly home to ${p?.name || 'your planet'} and sit on it`},
       {k: 'bay', done: bay, text: (me.bank || 0) < (bayCost ?? 0) ? `Bank ${bayCost - (me.bank || 0)} more gems for an Engineering Bay` : touch ? (away ? `Fly HOME (${away})` : 'Tap BUILD') : 'Press B: build an Engineering Bay'},
-      {k: 'up', done: S.STATS.some((k) => me.stat[k] > 0), text: (me.bank || 0) < upCost ? `Bank ${upCost - (me.bank || 0)} more gems for an upgrade` : touch && away ? `Fly HOME (${away})` : touch ? 'Tap BUILD' : 'Buy a ship upgrade at BUILD'},
+      {k: 'up', done: S.STATS.some((k) => me.stat[k] > 0), text: S.purse(w, me) < upCost ? (held >= upCost ? `Fly ${me.bar} gems home for an upgrade` : `Bank ${upCost - held} more gems for an upgrade`) : adv.gain(S.shop(w, me).find((it) => it.id === hq.best(S.shop(w, me))), away)},
       {k: 'rent', done: (w.rent && w.rent.n > 0 && !w.rent.live) || adv.keep.rent, text: w.rent?.live ? 'Repo men! Shoot them before they land' : 'Rent day is coming: keep a gun near home'},
-      {k: 'retreat', done: tut.m.retreated || adv.keep.retreat, text: touch ? 'Far from home? Tap RETREAT' : 'Far from home? Press R to retreat'},
+      {k: 'retreat', done: tut.m.retreated || adv.keep.retreat, text: touch ? 'Far from home? Tap the house button' : 'Far from home? Press R to retreat'},
       {k: 'gun', done: (tut.m.gunfire || 0) > .35 || adv.keep.gun, text: 'Try the gunner seat: GUNNER'},
     ];
   },
+  // what the upgrade does and where to get it
+  gain(up, away) {
+    const does = {shield: 'Stronger shield', energy: 'Bigger battery', speed: 'Faster engine', turn: 'Quicker turns', damage: 'Harder shots', fire: 'Faster guns', yard: 'A guard ship'}[up?.id.replace('up:', '')] || 'Ship upgrade';
+    return `${does}, ${up?.cost ?? ''} gems: ${away ? `fly HOME (${away})` : touch ? 'tap BUILD' : 'press B'}`;
+  },
   next(tasks) {   // out of the lesson: the best move for the game as it stands
-    if (hq.open) { const sh = S.shop(w, me), bay = sh.find((it) => it.id === 'bay'); if (bay && !bay.done) return bay.why ? `Engineering Bay: ${bay.why}. Fly out to mine` : `Tap the Engineering Bay, ${bay.cost} gems`; if (!tasks.find((t) => t.k === 'up').done) return 'Buy any ship upgrade'; }
+    if (hq.open) { const sh = S.shop(w, me), bay = sh.find((it) => it.id === 'bay'); if (bay && !bay.done) return bay.why ? `Engineering Bay: ${bay.why}. Fly out to mine` : `Tap the Engineering Bay, ${bay.cost} gems`; const up = sh.find((it) => it.id === hq.best(sh)); if (!tasks.find((t) => t.k === 'up').done) return up?.id.startsWith('up:') ? `${up.name} ${upLine(up.id.slice(3))}: tap it, ${up.cost} gems` : `${Math.min(...sh.filter((it) => it.id.startsWith('up:') && !it.done).map((it) => it.cost)) - S.purse(w, me)} more gems for an upgrade`; }
     const urgent = adv.urgent(); if (urgent) return urgent;
-    const open = tasks.find((t) => !t.done); if (open) return open.text;
-    const shop = S.shop(w, me), bank = me.bank || 0;
+    const due = hq.due(), open = tasks.find((t) => !t.done);
+    if (due?.id === 'yard') return hq.open ? `Guard ship: tap Shipyard, ${due.cost} gems` : adv.gain(due, touch && !S.atBase(w, me) ? Math.round(Math.hypot(...delta(me.x, me.y, hq.base().x, hq.base().y)) / 10) : 0);
+    if (open) return open.text;
+    const shop = S.shop(w, me);
     const aff = shop.find((it) => it.group === 'build' && !it.done && !it.why && it.id !== 'planet');
     const free = w.worlds.filter((q) => !q.owner && q.name).map((q) => ({q, c: S.price(q)})).sort((a, b) => a.c - b.c)[0];
-    if (free && bank >= free.c) return `Claim ${free.q.name}, ${free.c} gems`;
+    if (free && me.bar >= free.c) return `Fly to ${free.q.name} and stay: it is yours`;
     if (aff) return `Build ${aff.name}`;
-    const up = shop.find((it) => it.group === 'ship' && !it.done && !it.why); if (up) return `Upgrade ${up.name}`;
-    if (free) return `Bank ${Math.max(0, free.c - bank)} more gems to claim ${free.q.name}`;
+    const up = shop.find((it) => it.group === 'ship' && !it.done && !it.why); if (up) return up.id.startsWith('up:') ? adv.gain(up, touch && !S.atBase(w, me) ? Math.round(Math.hypot(...delta(me.x, me.y, hq.base().x, hq.base().y)) / 10) : 0) : `Upgrade ${up.name}`;
+    if (free) return `Carry ${free.c} gems to ${free.q.name} to claim it`;
     return 'Hold 4 planets to win';
   },
   urgent() {   // what cannot wait: a lost home and the way back, then the rent
@@ -1652,7 +1670,7 @@ function hud() {
   colonies(); research(); match();
   $('alert').classList.toggle('drone', !!news.drone && w.t < news.until);
   html($('alert'), [...S.alerts(w, me.id), ...(w.t < news.until && !(news.info && document.body.classList.contains('adv')) ? [news.text] : [])].slice(0, 1).map((t) => `<span class="pill">${t}</span>`).join('<br>'));
-  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !firedOnce && !me.bot && !gun.on && !tut.on && !(touch && innerWidth > innerHeight) ? `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${touch ? 'Left thumb flies. Hold MINE on a rock, scoop the gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
+  html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !firedOnce && !(me.broke || me.bar || me.bank) && !me.bot && !gun.on && !tut.on && !(touch && innerWidth > innerHeight) ? `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${touch ? 'Left thumb flies. Hold MINE on a rock, scoop the gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
   const v = S.stats(me);

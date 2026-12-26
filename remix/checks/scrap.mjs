@@ -30,12 +30,19 @@ const r = []; for (let k = 1; k <= 20; k++) r.push(play('solo', k, rng)); const 
 ok(f.length >= 18 && med(f.map((x) => x.fight)) <= 75, `scripted newcomers, 20 seeds: the fight starts by ${Math.round(med(f.map((x) => x.fight)))} s (median, limit 75), in ${f.length} of 20`);
 ok(r.filter((x) => x.scrapWon || x.backWon).length >= .9 * f.length, `and they win it, the second visit counted, ${r.filter((x) => x.scrapWon || x.backWon).length} of ${f.length} times (90 %)`);
 { // how hard it is, on 60 seeds: the same scripted newcomer, the drone called at 12 s
-  const F = [], B = []; st = 7;
-  for (let seed = 1; seed <= 60; seed++) { const w = newWorld(seed); w.gentle = w.rts = true; addBot(w); addBot(w); let k = 20; while (settler(w, {id: 'bot' + k})) k++; const me = addShip(w, 'bot' + k), hs = {cmd: {}, next: 0, err: 0, rng}; me.bot = false; me.scrapAt = 12; let cur = null;
-    while (w.t < 150 && !me.scrapDone) { const o = human(w, me, hs), b = me.hp + me.shield; delete o.spend; delete o.evolve; step(w, {[me.id]: o}); for (const e of w.events) if (e.by === me.id) { if (e.k === 'scrapwarn') (e.again ? B : F).push(cur = {t: w.t, dmg: 0, won: 0}); if (e.k === 'scrappop') { cur.won = 1; cur.end = w.t; } }
+  const F = [], B = [], G = [], wr = (a) => Math.atan2(Math.sin(a), Math.cos(a)); st = 7;
+  for (const good of [0, 1]) for (let seed = 1; seed <= 60; seed++) { const w = newWorld(seed); w.gentle = w.rts = true; addBot(w); addBot(w); let k = 20; while (settler(w, {id: 'bot' + k})) k++; const me = addShip(w, 'bot' + k), hs = {cmd: {}, next: 0, err: 0, rng}; me.bot = false; me.scrapAt = 12; let cur = null;
+    while (w.t < 150 && !me.scrapDone) { const o = human(w, me, hs), b = me.hp + me.shield; delete o.spend; delete o.evolve;
+      const d = w.scraps.find((q) => q.for === me.id);
+      if (good && d) {   // a good aim: the test hook's finger, steering at where the drone will be and keeping 170 away
+        const [dx, dy] = delta(me.x, me.y, d.x, d.y), D = Math.hypot(dx, dy), T = D / 520, v = Math.max(-60, Math.min(170, (D - 170) * 1.2)), ax = dx / D * v - me.vx, ay = dy / D * v - me.vy; let aim = Math.atan2(dy + (d.vy - me.vy) * T, dx + (d.vx - me.vx) * T), push = 0;
+        if (Math.hypot(ax, ay) > (D < 230 ? 90 : 25)) { aim = Math.atan2(ay, ax); push = Math.abs(wr(aim - me.a)) < 1 ? 1 : 0; }
+        for (const k2 in o) delete o[k2]; o.turn = Math.max(-1, Math.min(1, wr(aim - me.a) * 1.6)); o.thrust = push; o.fire = (hs.near ||= D < 300) ? 1 : 0; }
+      step(w, {[me.id]: o}); for (const e of w.events) if (e.by === me.id) { if (e.k === 'scrapwarn') (good ? (e.again ? [] : G) : e.again ? B : F).push(cur = {t: w.t, dmg: 0, won: 0}); if (e.k === 'scrappop') { cur.won = 1; cur.end = w.t; } }
       if (cur && !cur.end) { cur.dmg += Math.max(0, b - me.hp - me.shield) / stats(me).shieldMax; if (!w.scraps.length) cur.end = w.t; } } }
-  const say = (l) => ({n: l.length, won: Math.round(100 * l.filter((x) => x.won).length / l.length), secs: med(l.filter((x) => x.won).map((x) => x.end - x.t)), loss: Math.round(100 * med(l.map((x) => x.dmg)))}), a = say(F), z = say(B);
+  const say = (l) => ({n: l.length, won: Math.round(100 * l.filter((x) => x.won).length / l.length), secs: med(l.filter((x) => x.won).map((x) => x.end - x.t)), loss: Math.round(100 * med(l.map((x) => x.dmg)))}), a = say(F), z = say(B), h = say(G), low = [...G].sort((x, y) => x.dmg - y.dmg)[6].dmg * 100;
   ok(a.won >= 82 && a.won <= 93, `the first drone is beaten ${a.won} % of ${a.n} times (aim 85 to 90)`); ok(a.secs >= 20 && a.secs <= 30, `in ${a.secs.toFixed(0)} s (20 to 30)`); ok(a.loss >= 20 && a.loss <= 40, `for ${a.loss} % of the shield (20 to 40)`);
+  ok(h.loss >= 20 && h.loss <= 40 && low >= 15, `a good aim pays too: ${h.loss} % of the shield (20 to 40), at least ${Math.round(low)} % in nine of ten fights, ${h.won} % won in ${h.secs.toFixed(0)} s`);
   ok(z.n && z.won >= 85 && z.secs < a.secs && z.loss < a.loss, `the one that comes back is easier: ${z.won} % of ${z.n}, ${z.secs?.toFixed(0)} s, ${z.loss} % of the shield`); }
 ok(med(r.map((x) => x.planet ?? 1e9)) <= 83 && med(r.map((x) => x.upgrade ?? 1e9)) <= 376, `first planet at ${Math.round(med(r.map((x) => x.planet ?? 1e9)))} s (was 83) and first upgrade at ${Math.round(med(r.map((x) => x.upgrade ?? 1e9)))} s (was 376 before): not later`);
 process.exit(bad ? 1 : 0);

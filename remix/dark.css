@@ -99,3 +99,5 @@ html body.touch #base h3,html body.touch #base p.tip{font-size:14px}html body.to
 html body.adv #adv.hot{border-color:#ff5a4a;background:#2a0c10}html body.adv #adv.hot #advt{color:#ffd9c8}
 /* sideways the drone comes in at the top: its warning stands under the bars, out of the red frame */
 @media (min-width:501px){html body.cam3.touch #alert.drone{top:40px;left:54px;right:auto}}
+#base header .stg{font-style:normal}@media (max-width:500px){#base header .stg{display:none}}
+#base header span{white-space:nowrap}

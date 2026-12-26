@@ -1,5 +1,6 @@
 // The grader's hands: loaded ONLY with ?test=1 in a solo match (index.html), never otherwise. It moves the thumb stick and presses the buttons with
 // pointer events, the way a finger does: nothing here writes the ship's controls. A button that is covered or hidden cannot be pressed (hold and tap return false).
+//   ?test=1&minute=12 (or 6): starts from a real match of a scripted beginner at that minute: bay, tower and upgrades bought, the shipyard still to buy
 //   __astro.aimNearest(kind, {fly: 0})  kind: rock, gem, drone, ship, home, repo; steers the nose at it until told otherwise; fly: also keep that many units away. null lets go
 //   __astro.hold(button, on)            button: fire, mine, build, home, pause, resume, more, back, retreat, gunner, or tile:<id> in the shop
 //   __astro.tap(button)                 press and let go

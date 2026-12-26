@@ -124,15 +124,18 @@ export const giftOf = (p) => p.home ? null : GIFT_KEYS[(parseInt(String(p.id).sl
 export const incomeOf = (w, id) => w.worlds.filter((p) => p.owner === id && !p.home).reduce((n, p) => n + INCOME * (giftOf(p) === 'mine' ? 2 : 1), 0);
 const school = (w, s) => w.worlds.some((p) => p.owner === s.id && !p.home && giftOf(p) === 'school') ? .75 : 1;
 // MINER BOTS (tiny block helpers) and the HARVESTER (a scoop platform): see stepMiners
-export const SCRAP = {at: [60, 75], dist: 520, hold: 230, hp: 50, fireEvery: 4, wind: .5, dmg: 2.5, speed: 150, bolt: 300, side: 2, sway: 1.6, lead: .8, leave: 45, prize: 10, again: {wait: 25, side: .9, hp: 40, dmg: 2, fireEvery: 4}};   // it swings from side to side (side, sway), so it takes some aiming: the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
+export const SCRAP = {at: [60, 75], dist: 520, hold: 230, hp: 50, fireEvery: 9, wind: .5, dmg: 2.5, speed: 150, bolt: 300, side: 2, sway: 1.6, lead: 1, volley: 4, quick: 1.6, leave: 45, prize: 10, again: {wait: 25, volley: 1, side: .9, hp: 40, dmg: 2, fireEvery: 4}};   // it swings from side to side (side, sway), so it takes some aiming; it opens with a volley (quick), so even a short fight costs some shield, and then slows down: the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
 export const MINER = {free: 2, max: 8, cost: 4, speed: 230, rest: 20, hop: .35, hp: 2, reach: 230, harvCost: 30, bankEvery: 1, drill: 1.5, harvHp: 350, harvRebuild: 20, hack: .6, pull: 60};
 export const nBots = (s) => s.nbots ?? MINER.free;
 export const UP = [6, 10, 16, 24], HULL = {2: 40, 3: 90}, GUARD_BACK = 25;
 export const baseOf = (w, s) => homeOf(w, s) || w.worlds.find((p) => p.owner === s.id) || null;
 export const stage = (p) => p?.levels.stage || 1;
+// what you can spend at home: the gems still aboard and the bank are one purse, so docking and buying at once is no trap
+export const atBase = (w, s) => { const p = baseOf(w, s); return !!p && dist(p, s) < p.r + 70; };
+export const purse = (w, s) => (s.bank || 0) + (atBase(w, s) ? s.bar || 0 : 0);
 // what is for sale right now, in the order it is shown; why says what is in the way (null: it can be bought)
 export function shop(w, s) {
-  const p = baseOf(w, s), out = [], bank = s.bank || 0;
+  const p = baseOf(w, s), out = [], bank = purse(w, s);
   if (!p) return out;
   const L = p.levels, st = stage(p), add = (id, o) => out.push({id, ...o, why: o.done ? 'done' : o.lock || (bank < o.cost ? `${o.cost - bank} more gems` : null)});
   const have = (k) => k === 'bay' ? L.bay || 0 : L[BASE[k].key] || 0;
@@ -158,7 +161,7 @@ export function shop(w, s) {
 export function buy(w, s, id) {
   const it = shop(w, s).find((q) => q.id === id), p = baseOf(w, s);
   if (!it || it.why || s.hp <= 0) return false;
-  s.bank -= it.cost;
+  { const hand = atBase(w, s) ? Math.min(s.bar || 0, it.cost) : 0; if (hand) { s.bar -= hand; s.delivered = 1; } s.bank = (s.bank || 0) - (it.cost - hand); }   // from the hand first, then from the bank
   if (id.startsWith('up:')) s.stat[id.slice(3)]++;
   else if (id.startsWith('ship:')) { s.cls = id.slice(5); refill(s); s.safe = Math.max(s.safe || 0, 3.2); }   // nothing can hit you while the new hull turns in front of the camera
   else if (id === 'bot') s.nbots = nBots(s) + 1;
@@ -384,7 +387,7 @@ function stepScraps(w, dt) {
     if (w.t < s.scrapAt - 2 || s.scrapSeen) continue;
     if (s.scrapLost && s.hp < .5 * stats(s).hullMax) continue;   // hurt: it waits until you are mended
     const K = s.scrapLost ? SCRAP.again : SCRAP; s.scrapSeen = 1; const a = s.a + (rnd(w) - .5) * .5, id = 'sc' + ++w.nm;
-    w.scraps.push({id, for: s.id, x: wrap(s.x + Math.cos(a) * SCRAP.dist, W), y: wrap(s.y + Math.sin(a) * SCRAP.dist, H), vx: 0, vy: 0, a: a + Math.PI, hp: K.hp, hp0: K.hp, dmg: K.dmg, side: K.side, every: K.fireEvery, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
+    w.scraps.push({id, for: s.id, x: wrap(s.x + Math.cos(a) * SCRAP.dist, W), y: wrap(s.y + Math.sin(a) * SCRAP.dist, H), vx: 0, vy: 0, a: a + Math.PI, hp: K.hp, hp0: K.hp, dmg: K.dmg, side: K.side, volley: K.volley, every: K.fireEvery, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
     say(w, 'scrapwarn', {x: w.scraps[w.scraps.length - 1].x, y: w.scraps[w.scraps.length - 1].y}, s.id); if (s.scrapLost) w.events[w.events.length - 1].again = 1;
   }
   w.scraps = w.scraps.filter((d) => {
@@ -395,7 +398,7 @@ function stepScraps(w, dt) {
     d.vx = (dx / r * want - dy / r * side) * SCRAP.speed; d.vy = (dy / r * want + dx / r * side) * SCRAP.speed; d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(dy, dx);
     if (r < SCRAP.hold * 1.6) s.calm = Math.min(s.calm, SHIELD_WAIT - .05);   // the shield fills again when the fight is over, so what the drone took can be seen
     d.cool -= dt; d.wind = d.cool > 0 && d.cool < SCRAP.wind;
-    if (d.cool <= 0 && (s.hp + (s.shield || 0)) > .5 * (stats(s).hullMax + stats(s).shieldMax) && r < SCRAP.hold * 1.6) { d.cool = d.every; d.shots++; const ax = dx + s.vx * r / SCRAP.bolt * SCRAP.lead, ay = dy + s.vy * r / SCRAP.bolt * SCRAP.lead, al = Math.hypot(ax, ay) || 1;   // it aims ahead of a ship that drifts; turn away and the bolt goes past
+    if (d.cool <= 0 && (s.hp + (s.shield || 0)) > .5 * (stats(s).hullMax + stats(s).shieldMax) && r < SCRAP.hold * 1.6) { d.cool = d.shots < d.volley ? SCRAP.quick : d.every; d.shots++; const ax = dx + s.vx * r / SCRAP.bolt * SCRAP.lead, ay = dy + s.vy * r / SCRAP.bolt * SCRAP.lead, al = Math.hypot(ax, ay) || 1;   // it aims ahead of a ship that drifts; turn away and the bolt goes past
       w.shots.push({x: d.x, y: d.y, vx: ax / al * SCRAP.bolt, vy: ay / al * SCRAP.bolt, life: 1.8, by: 'scrap', dmg: d.dmg}); say(w, 'scrapshot', d, s.id); }
     else if (d.cool <= 0) d.cool = .5;
     return true;
