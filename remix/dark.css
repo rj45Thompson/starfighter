@@ -43,3 +43,22 @@ html body.touch #pauseq{border:3px solid #3cc8cc;background:#0d1636;width:40px;h
 html body.touch #pauseq i{background:#fff;top:11px}
 /* ?clean=1: nothing but the 3D scene (for trailers) */
 html body.clean :is(#hud,#colonies,#tut,#note,#alert,#clock,#fire,#laser,#stick,#knob,#tray,#traypanel,#pause,#pauseq,#mute,#view,#gun,#tag,#barrow,#build,#vitals,#adv,#coach,#gunhint,#retreat,#retreathint,#banner,#fsBack,#fsPrompt,#start,#menu,#end,#vig){display:none !important}
+html body #place{position:fixed;z-index:6;left:50%;top:44%;transform:translateX(-50%);height:48px;padding:0 18px;border:12px solid transparent;border-image:url(ui/block-teal.svg) 10 fill / 10px;background:none;color:#fff;font:700 15px 'Chakra Petch',system-ui;letter-spacing:.06em;animation:placeblink 1s steps(2) infinite}
+@keyframes placeblink{50%{opacity:.55}}
+html body.touch #pauseq i{background:#fff !important;top:11px !important;height:16px !important;width:5px !important}
+html body.touch #pauseq i:first-child{left:11px !important}
+html body.touch #pauseq i:last-child{right:11px !important;left:auto !important}
+/* pause sits clear of the cargo bar; the one-line news sits under the bars; the HOME button fits its words on a narrow phone */
+html body.touch #pauseq{left:324px}
+@media (max-width:500px){html body.touch #pauseq{left:8px}html body.touch #build.away{font-size:13px;letter-spacing:0;padding:0 2px;min-width:0}html body.touch #build.away .arr{margin:0 3px}}
+html body.touch #alert{top:60px}
+html body.touch #build{width:max-content !important;min-width:0 !important;padding:0 10px !important;box-sizing:border-box}
+html body #newver{position:fixed;z-index:20;left:50%;top:8px;transform:translateX(-50%);height:44px;padding:0 18px;border:12px solid transparent;border-image:url(ui/block-orange.svg) 10 fill / 10px;background:none;color:#2a1000;font:700 14px 'Chakra Petch',system-ui;letter-spacing:.05em}
+
+/* the warning plate sits under the CARGO bar and the bars, one at a time, never over them */
+@media (max-width:500px){html body.touch #alert{top:102px}}
+
+/* the three bars (hull, shield, energy) are named by a 14 px picture: a taller bar, a bigger sign */
+html body.cam3.touch:not(.hq) #vitals .meter{height:18px}
+html body.cam3.touch:not(.hq) #vitals .meter::before{left:4px;top:2px;width:14px;height:14px}
+@media (max-width:500px){html body.cam3.touch:not(.hq) #vitals{top:78px}}

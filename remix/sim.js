@@ -1,4 +1,5 @@
 // Broke Astro Miner Simulator rules: pure and seeded (no DOM, no drawing), so every requirement is measured headless and the server can run the same file.
+export const PROTO = 2;   // the shared arena's version: a server that says a higher number than the page knows makes the page offer a reload
 export const W = 2840, H = 2840, DT = 1 / 60;   // 18 % wider than before: the extra room is the middle (two giants) and the rim
 export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 54, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
@@ -60,11 +61,12 @@ export function stats(s) {
 export const SHIELD_WAIT = 3, MEND_WAIT = 10, MEND = 2;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
 const say = (w, k, o, by, r) => {   // r: how big the thing was, for a burst
-  w.events.push({k, x: o.x, y: o.y, by, r});
+  w.events.push({k, x: o.x, y: o.y, by, r, ...(o.n !== undefined && o.lock !== undefined ? {n: o.n, lock: o.lock} : {})});
   if ((k === 'break' || k === 'carve') && by != null) { const sh = w.ships.find((q) => q.id === by); if (sh) sh.broke = (sh.broke || 0) + 1; }   // events live for one step; the lesson reads this count, which stays
 };
 export function hurt(w, s, dmg, by = null) {
   if (s.safe > 0 || s.hp <= 0) return;
+  if (by === 'scrap') dmg = Math.min(dmg, Math.max(0, s.hp + (s.shield || 0) - 2));   // the first fight can bruise, never wreck
   say(w, 'hurt', s, s.id);
   const soak = Math.min(s.shield, dmg); s.shield -= soak; s.hp = Math.max(0, s.hp - (dmg - soak));
   s.lastBy = by || (s.calm < 5 ? s.lastBy : null); s.calm = 0; // a rock long after a fight is not the other captain's doing
@@ -121,6 +123,10 @@ export const GIFT_KEYS = ['mine', 'gun', 'dock', 'school'], INCOME = 0.1;   // g
 export const giftOf = (p) => p.home ? null : GIFT_KEYS[(parseInt(String(p.id).slice(1), 10) || 0) % 4];
 export const incomeOf = (w, id) => w.worlds.filter((p) => p.owner === id && !p.home).reduce((n, p) => n + INCOME * (giftOf(p) === 'mine' ? 2 : 1), 0);
 const school = (w, s) => w.worlds.some((p) => p.owner === s.id && !p.home && giftOf(p) === 'school') ? .75 : 1;
+// MINER BOTS (tiny block helpers) and the HARVESTER (a scoop platform): see stepMiners
+export const SCRAP = {at: [60, 75], dist: 520, hold: 230, hp: 25, fireEvery: 2.2, wind: .5, dmg: 5, speed: 150, bolt: 300, leave: 45, prize: 10};   // the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
+export const MINER = {free: 2, max: 8, cost: 4, speed: 230, rest: 20, hop: .35, hp: 2, reach: 230, harvCost: 30, bankEvery: 1, drill: 1.5, harvHp: 350, harvRebuild: 20, hack: .6, pull: 60};
+export const nBots = (s) => s.nbots ?? MINER.free;
 export const UP = [6, 10, 16, 24], HULL = {2: 40, 3: 90}, GUARD_BACK = 25;
 export const baseOf = (w, s) => homeOf(w, s) || w.worlds.find((p) => p.owner === s.id) || null;
 export const stage = (p) => p?.levels.stage || 1;
@@ -141,6 +147,8 @@ export function shop(w, s) {
     const n = s.stat[k], top = cap(s);
     add('up:' + k, {group: 'ship', name: k[0].toUpperCase() + k.slice(1), level: n, top, done: n >= top, cost: Math.ceil(UP[Math.min(n, 3)] * CLASSES[s.cls].tier * school(w, s)), lock: L.bay ? null : 'needs the Engineering Bay'});
   }
+  add('bot', {group: 'ship', name: 'Miner bot', about: 'a tiny helper: hops out while you hold MINE, hauls one gem at a time', level: nBots(s), top: MINER.max, done: nBots(s) >= MINER.max, cost: MINER.cost, lock: L.bay ? null : 'needs the Engineering Bay'});
+  add('harvester', {group: 'build', name: 'Harvester', about: 'a scoop platform you set down beside a rock: bots bring gems to it, it banks them home', done: !!(s.carryHarv || w.harvs.some((h) => h.by === s.id)), cost: MINER.harvCost, lock: !L.bay ? 'build the Engineering Bay first' : null});
   for (const id of CLASSES[s.cls].next) {
     const c = CLASSES[id];
     add('ship:' + id, {group: 'hull', name: c.name, about: c.about, done: false, cost: HULL[c.tier], lock: !L.yard ? 'needs a Shipyard' : st < c.tier ? `needs a ${STAGES[c.tier - 1]}` : null});
@@ -153,13 +161,15 @@ export function buy(w, s, id) {
   s.bank -= it.cost;
   if (id.startsWith('up:')) s.stat[id.slice(3)]++;
   else if (id.startsWith('ship:')) { s.cls = id.slice(5); refill(s); s.safe = Math.max(s.safe || 0, 3.2); }   // nothing can hit you while the new hull turns in front of the camera
+  else if (id === 'bot') s.nbots = nBots(s) + 1;
+  else if (id === 'harvester') s.carryHarv = 1;
   else if (id === 'planet') { p.levels.stage = stage(p) + 1; p.r += 7; }
   else { const k = id === 'bay' ? 'bay' : BASE[id].key; p.levels[k] = (p.levels[k] || 0) + 1; if (id === 'yard') launch(w, p); }
-  w.events.push({k: 'built', x: p.x, y: p.y, by: s.id, what: id, text: id.startsWith('up:') ? `${it.name} upgraded` : id.startsWith('ship:') ? `You fly a ${it.name} now` : id === 'planet' ? `${p.name} is a ${STAGES[stage(p) - 1]} now` : `${it.name} ${p.levels[id === 'bay' ? 'bay' : BASE[id].key]} is up on ${p.name}`});
+  w.events.push({k: 'built', x: p.x, y: p.y, by: s.id, what: id, text: id.startsWith('up:') ? `${it.name} upgraded` : id.startsWith('ship:') ? `You fly a ${it.name} now` : id === 'planet' ? `${p.name} is a ${STAGES[stage(p) - 1]} now` : id === 'bot' ? `Miner bot ${nBots(s)} of ${MINER.max}` : id === 'harvester' ? 'Harvester built: carry it to a rock and PLACE it' : `${it.name} ${p.levels[id === 'bay' ? 'bay' : BASE[id].key]} is up on ${p.name}`});
   return true;
 }
 export function newWorld(seed = 1) {
-  const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: [], drones: [], nd: 0, events: []};
+  const w = {seed, rs: (seed % 2147483646) || 1, t: 0, refill: 5, rocks: [], ships: [], gems: [], shots: [], drones: [], miners: [], harvs: [], scraps: [], nd: 0, nm: 0, events: []};
   for (let i = 0; i < 70; i++) { const o = newRock(w, rnd(w) * W, rnd(w) * H); if (GIANT_AT.every((g) => dist(o, {x: W / 2 + g[0], y: H / 2 + g[1]}) > 400)) w.rocks.push(o); }
   w.worlds = dealWorlds(w); w.giants = []; w.gn = 0;
   for (const g of GIANT_AT) makeGiant(w, W / 2 + g[0], H / 2 + g[1]);
@@ -176,7 +186,7 @@ function claimHome(w, s) {
   let best = null, far = -1;
   for (let k = 0; k < 60; k++) { const c = {x: rnd(w) * W, y: rnd(w) * H}; if ((w.giants || []).some((G) => dist(G, c) < 520)) continue; const d = Math.min(...w.worlds.map((p) => dist(p, c)), ...w.ships.map((q) => dist(q, c) * .8)); if (d > far) { far = d; best = c; } }
   const n = w.nw = (w.nw ?? w.worlds.length - 1) + 1, p = {id: 'w' + n, name: 'Crashpad ' + (n - WORLDS.length + 1), x: best.x, y: best.y, r: 34, owner: s.id, home: s.id, claim: {}, pop: HOME_POP, stock: 0, build: 'foundry', levels: {}, cool: 0};
-  w.worlds.push(p); s.founded = true; safeBelt(w, p); s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
+  w.worlds.push(p); s.founded = true; s.joinT = w.t; safeBelt(w, p); s.safe = Math.max(s.safe, w.t > 60 ? JOIN_SAFE : 3); beside(w, s, p);
 }
 // the quiet field: a small belt of small and medium rocks round each home, the sure way to earn (about a third of a giant's gems per minute)
 const beltRock = (w, p) => { const a = rnd(w) * 6.2832, d = p.r + 190 + rnd(w) * 130; return {x: wrap(p.x + Math.cos(a) * d, W), y: wrap(p.y + Math.sin(a) * d, H), r: 13 + rnd(w) * 14, vx: (rnd(w) - .5) * 6, vy: (rnd(w) - .5) * 6, safe: p.id, rich: 2}; };
@@ -188,16 +198,17 @@ function stepBelts(w) {
 // GIANTS: a core and rings of big sections, each a rock in itself, held together by necks; cut a section away and what no longer hangs on the core breaks off
 function makeGiant(w, x, y) {
   const id = 'g' + w.gn++, G = {id, x, y, vx: (rnd(w) - .5) * 5, vy: (rnd(w) - .5) * 5, a: rnd(w) * 6.28, spin: (rnd(w) < .5 ? -1 : 1) * .035, parts: []};
-  const add = (n, gx, gy, r, o = {}) => { const q = {id: id + 'p' + n, x, y, r, r0: r, vx: 0, vy: 0, g: id, gx, gy, link: [], hp: r * .45 * (o.core ? 40 : 28), ...o}; /* shots chip a section far more slowly than a plain rock */ G.parts.push(q); w.rocks.push(q); return q; };
-  const core = add(0, 0, 0, 62, {core: true, rich: 220, open: w.gn > 1 ? 5 : 3});   // the second giant's core opens only when five of the six inner sections are gone: it lasts longer without any hit taking more effort
+  const add = (n, gx, gy, r, o = {}) => { const q = {id: id + 'p' + n, x, y, r, r0: r, vx: 0, vy: 0, g: id, gx, gy, link: [], hp: r * .45 * (o.core ? 12 : 9), ...o}; /* shots chip a section far more slowly than a plain rock */ G.parts.push(q); w.rocks.push(q); return q; };
+  const core = add(0, 0, 0, 62, {core: true, rich: 220, open: w.gn > 1 ? 3 : 4, lock: w.gn > 1 ? 300 : 190});   // the second giant's core opens only when five of the six inner sections are gone: it lasts longer without any hit taking more effort
   const ring = []; core.shell = []; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + .3, q = add(1 + i, Math.cos(a) * 112, Math.sin(a) * 112, 50 + rnd(w) * 10, {rich: 15}); ring.push(q); core.shell.push(q.id); q.link.push(core.id); core.link.push(q.id); }
   ring.forEach((q, i) => { const n = ring[(i + 1) % 6]; if (i % 2 === 0) { q.link.push(n.id); n.link.push(q.id); } });
   for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 + .3 + .52, p1 = ring[i], p2 = ring[(i + 1) % 6], q = add(7 + i, Math.cos(a) * 205, Math.sin(a) * 205, 44 + rnd(w) * 10, {rich: 15}); for (const p of [p1, p2]) { q.link.push(p.id); p.link.push(q.id); } }
   const c = Math.cos(G.a), sn = Math.sin(G.a); for (const o of G.parts) { o.x = wrap(G.x + o.gx * c - o.gy * sn, W); o.y = wrap(G.y + o.gx * sn + o.gy * c, H); }
-  ring[0].carve = {seed: (w.gn - 1) * 977 + 13, seq: 0}; ring[0].hits = [];   // B1b: ONE section per giant is cut for real (core/carve): the beam's hit points ride along as whole numbers, in order
+  if (w.carve) { ring[0].carve = {seed: (w.gn - 1) * 977 + 13, seq: 0}; ring[0].hits = []; }   // B1b: ONE section per giant is cut for real (core/carve): the beam's hit points ride along as whole numbers, in order
   w.giants.push(G); return G;
 }
-export const shelled = (w, o) => !!o.shell && o.shell.filter((id) => w.rocks.some((q) => q.id === id)).length >= (o.open ?? 3);   // the core is armoured until the shell round it is opened (four of the six inner sections gone)
+export const shelled = (w, o) => !!o.shell && (w.t < (o.lock || 0) || o.shell.filter((id) => w.rocks.some((q) => q.id === id)).length >= (o.open ?? 3));   // the core is armoured until the shell round it is opened (sections gone) and never before its lock time (first giant 3 min, second 5.5 min)
+export const shellLeft = (w, o) => Math.max(0, o.shell.filter((id) => w.rocks.some((q) => q.id === id)).length - ((o.open ?? 3) - 1));   // rocks still to cut before the core opens
 function stepGiants(w, dt) {
   for (const G of w.giants) {
     G.a += G.spin * dt; for (const o of G.parts) if (!o.free) o.ang = G.a; G.x = wrap(G.x + G.vx * dt, W); G.y = wrap(G.y + G.vy * dt, H);
@@ -220,7 +231,7 @@ function stepGiants(w, dt) {
 // where the ore is: a giant counts as the sum of its sections, a loose rock as itself; the arrow points at the biggest
 export const gemsIn = (o) => (o.rich || 0) + 1 + Math.floor((o.r0 ?? o.r) / 30);
 export function deposits(w) {
-  const out = w.giants.map((G) => ({id: G.id, x: G.x, y: G.y, gems: G.parts.reduce((n, o) => n + gemsIn(o), 0), giant: true, name: 'GIANT ROCK'}));
+  const out = (w.giants || []).map((G) => ({id: G.id, x: G.x, y: G.y, gems: w.rocks.reduce((n, o) => n + (o.g === G.id ? gemsIn(o) : 0), 0), giant: true, name: 'GIANT ROCK'}));
   for (const o of w.rocks) if (!o.g && (o.r0 ?? o.r) >= 40) out.push({id: 'r' + Math.round(o.x) + ',' + Math.round(o.y), x: o.x, y: o.y, gems: gemsIn(o), name: 'BIG ROCK'});
   return out.sort((a, b) => b.gems - a.gems);
 }
@@ -251,12 +262,14 @@ export function step(w, inputs = {}, dt = DT) {
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
   if (w.giants.length) stepGiants(w, dt);
+  stepMiners(w, dt); stepScraps(w, dt);
   stepDeposits(w); if (w.refill < 1e8 && !(Math.round(w.t / DT) % 30)) stepBelts(w);   // (a check that switches the refill off wants a world with no new ore at all)
   for (const s of w.ships) {
     if (s.hp <= 0) { wreck(w, s, dt); continue; }
     const i = inputs[s.id] || (s.bot ? botInput(w, s) : {});
     if (i.spend && i.spend !== s.held) spend(w, s, i.spend);
     s.held = i.spend || null;
+    if (i.place) placeHarvester(w, s);
     if (i.evolve) evolve(w, s, i.evolve);
     if (i.build) order(w, s, i.build);
     if (i.make && w.rts && !s.bot) buy(w, s, i.make);
@@ -285,10 +298,13 @@ export function step(w, inputs = {}, dt = DT) {
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
     if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by && (!b.auto || by.bot)) by.safe = 0; break; }
     if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < (q.big ? 30 : q.repo ? 15 : 9)); if (d) { d.hp -= b.dmg; b.life = 0; } }
+    if (b.life > 0 && b.by !== 'scrap') { const sc = w.scraps.find((q) => dist(q, b) < 13); if (sc) { sc.hp -= b.dmg; b.life = 0; say(w, 'scraphit', sc, b.by); } }
+    if (b.life > 0) { const hv = w.harvs.find((q) => q.by !== b.by && dist(q, b) < 26); if (hv) { hv.hp -= b.dmg; b.life = 0; if (!hv.alarm || w.t > hv.alarm) { hv.alarm = w.t + 4; say(w, 'halarm', hv, hv.by); } } }
+    if (b.life > 0) { const mi = w.miners.find((q) => q.by !== b.by && q.st !== 'dock' && q.st !== 'dead' && dist(q, b) < 7); if (mi && rnd(w) < .45) { b.life = 0; mi.hp--; if (mi.hp <= 0) killMiner(w, mi); } }   // small and quick: most bolts fly past
     const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
     const o = w.rocks[i]; b.life = 0;
-    if (shelled(w, o)) continue;
+    if (shelled(w, o)) { say(w, 'spark', {x: b.x, y: b.y}, b.by); const sh = w.ships.find((q) => q.id === b.by); if (sh && (!sh.armoured || w.t > sh.armoured + 12)) { sh.armoured = w.t; say(w, 'armor', {x: b.x, y: b.y, n: shellLeft(w, o), lock: Math.max(0, Math.ceil(o.lock - w.t))}, sh.id); } continue; }   // bolts bounce off the sealed core
     if (o.g || o.fromG) say(w, 'carve', {x: b.x, y: b.y}, b.by);   // every shot that lands on a giant's section chips it (block chips + pop)
     o.hp = (o.hp ?? toughness(o)) - (b.ore ?? b.dmg);
     if (o.hp > 0) continue;
@@ -307,13 +323,15 @@ export function step(w, inputs = {}, dt = DT) {
   if (w.t >= w.refill && w.rocks.length < ROCKS) {
     // beyond the edge of any player's screen; bot captains only need not to be hit by it
     const o = newRock(w, rnd(w) * W, rnd(w) * H);
-    const clear = w.ships.every((q) => { if (q.bot) return dist(q, o) > 200; const [dx, dy] = delta(q.x, q.y, o.x, o.y); return Math.abs(dx) > 950 || Math.abs(dy) > 620; });
-    if (clear) { w.rocks.push(o); w.refill = w.t + 1.2; }
+    let nearH = false;
+    if (w.harvs.length && rnd(w) < .3) { nearH = true; const h = w.harvs[Math.floor(rnd(w) * w.harvs.length)], a = rnd(w) * 6.2832, d = MINER.reach + 40 + rnd(w) * 220; o.x = wrap(h.x + Math.cos(a) * d, W); o.y = wrap(h.y + Math.sin(a) * d, H); o.vx = -Math.cos(a) * 14; o.vy = -Math.sin(a) * 14; }   // ore drifts in toward a working harvester
+    const clear = w.ships.every((q) => { if (nearH) return dist(q, o) > 130; if (q.bot) return dist(q, o) > 200; const [dx, dy] = delta(q.x, q.y, o.x, o.y); return Math.abs(dx) > 950 || Math.abs(dy) > 620; });
+    if (clear) { w.rocks.push(o); w.refill = w.t + 1.2 / (1 + .06 * (w.miners.filter((m) => m.st !== 'dock' && m.st !== 'dead').length + 6 * w.harvs.length)); }   // more hands, more ore comes drifting in
   }
 }
 // the mining laser: a held beam that bites craters out of the first rock it meets; each bite pops a gem that flies to the ship
-export const LASER = {range: 250, drain: 24, bite: .12, least: 10, pull: 200};   // MINE: three times the old bite rate, gems within 200 fly to the beam's ship; it never hurts a ship
-export const GIANT_SECTION = 6, GIANT_CORE = 10, BOT_VS_GIANT = .25;   // a giant lasts: sections take 3.5x the bites of a plain rock, the core 6x, and a computer captain's beam cuts them at half speed (a player takes detours, a bot does not)
+export const LASER = {range: 250, drain: 24, bite: .12, least: 10, pull: 200, pullBots: 60};   // MINE: three times the old bite rate, gems within 200 fly to the beam's ship; it never hurts a ship
+export const GIANT_SECTION = 14, GIANT_CORE = 22, BOT_VS_GIANT = .7;   // a giant lasts: sections take 3.5x the bites of a plain rock, the core 6x, and a computer captain's beam cuts them at half speed (a player takes detours, a bot does not)
 export const bitesFor = (o) => Math.max(3, Math.ceil((o.r0 ?? o.r) / 6)) * (o.core ? GIANT_CORE : o.g || o.fromG ? GIANT_SECTION : 1);
 function beam(w, s, m, dt) {
   const c = Math.cos(s.a), n = Math.sin(s.a); let hit = null, len = LASER.range;
@@ -322,12 +340,12 @@ function beam(w, s, m, dt) {
     if (along < 0 || Math.abs(side) >= o.r) continue;
     const t = Math.max(0, along - Math.sqrt(o.r * o.r - side * side)); if (t < len) { len = t; hit = o; }
   }
-  s.energy = Math.max(0, s.energy - LASER.drain * dt); s.beam = {len, hit: !!hit};
+  s.energy = Math.max(0, s.energy - LASER.drain * dt); s.beam = {len, hit: !!hit}; if (hit) { s.mineAt = {id: hit.id || null, x: hit.x, y: hit.y, r: hit.r, t: w.t}; }
   if (!hit) return;
   if (shelled(w, hit)) {   // sparks only, and once a short word why: the core is armoured until the shell is open
     s.beam.hit = true; const px = wrap(s.x + c * len, W), py = wrap(s.y + n * len, H);
     if (!s.sparkAt || w.t >= s.sparkAt) { s.sparkAt = w.t + .25; say(w, 'spark', {x: px, y: py}, s.id); }
-    if (!s.armoured) { s.armoured = 1; say(w, 'armor', {x: px, y: py}, s.id); }
+    if (!s.armoured || w.t > s.armoured + 12) { s.armoured = w.t; say(w, 'armor', {x: px, y: py, n: shellLeft(w, hit), lock: Math.max(0, Math.ceil(hit.lock - w.t))}, s.id); }
     return;
   }
   hit.cut = (hit.cut || 0) + dt * CLASSES[s.cls].drill * (m.damage / 10) * (s.bot && (hit.g || hit.fromG) ? BOT_VS_GIANT : 1); if (hit.cut < LASER.bite) return;
@@ -356,6 +374,101 @@ function carveHit(o, px, py) {
   o.carve.seq = seq; o.hits.push([seq, c8(lx), c8(up), c8(lz), CARVE.r8]); if (o.hits.length > CARVE.cap) o.hits.shift();
 }
 export {CARVE};
+// THE FIRST FIGHT: 60-75 s in, one weak scrap drone comes from the side the newcomer is LOOKING at (announced 2 s ahead), shoots one slow red bolt every 2.2 s,
+// dies to two or three bolts and pays 10 gems; fleeing or dying costs nothing (its bolts never take the last 2 points of hull, a wreck by it spills no cargo)
+function stepScraps(w, dt) {
+  for (const s of w.ships) {
+    if (s.bot || !s.founded || s.scrapDone || s.hp <= 0 || s.out) continue;
+    s.scrapAt ??= SCRAP.at[0] + rnd(w) * (SCRAP.at[1] - SCRAP.at[0]) + (s.joinT || 0);
+    if (w.t < s.scrapAt - 2 || s.scrapSeen) continue;
+    s.scrapSeen = 1; const a = s.a + (rnd(w) - .5) * .5, id = 'sc' + ++w.nm;
+    w.scraps.push({id, for: s.id, x: wrap(s.x + Math.cos(a) * SCRAP.dist, W), y: wrap(s.y + Math.sin(a) * SCRAP.dist, H), vx: 0, vy: 0, a: a + Math.PI, hp: SCRAP.hp, hp0: SCRAP.hp, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
+    say(w, 'scrapwarn', {x: w.scraps[w.scraps.length - 1].x, y: w.scraps[w.scraps.length - 1].y}, s.id);
+  }
+  w.scraps = w.scraps.filter((d) => {
+    const s = w.ships.find((q) => q.id === d.for);
+    if (d.hp <= 0) { if (s) { s.scrapDone = 1; for (let k = 0; k < 2; k++) dropGem(w, d.x + (k - .5) * 14, d.y, (k - .5) * 90, 0, 0, 5); say(w, 'scrappop', d, s.id, 14); } return false; }
+    if (!s || s.hp <= 0 || w.t - d.t0 > SCRAP.leave || dist(d, s) > 1100) { if (s) s.scrapDone = 1; return false; }
+    const [dx, dy] = delta(d.x, d.y, s.x, s.y), r = Math.hypot(dx, dy) || 1, want = r > SCRAP.hold ? 1 : r < SCRAP.hold * .6 ? -.6 : 0, side = Math.sin(w.t * .9 + d.t0) * .5;
+    d.vx = (dx / r * want - dy / r * side) * SCRAP.speed; d.vy = (dy / r * want + dx / r * side) * SCRAP.speed; d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(dy, dx);
+    d.cool -= dt; d.wind = d.cool > 0 && d.cool < SCRAP.wind;
+    if (d.cool <= 0 && (s.hp + (s.shield || 0)) > .5 * (stats(s).hullMax + stats(s).shieldMax) && r < SCRAP.hold * 1.6) { d.cool = SCRAP.fireEvery; d.shots++; w.shots.push({x: d.x, y: d.y, vx: dx / r * SCRAP.bolt, vy: dy / r * SCRAP.bolt, life: 1.8, by: 'scrap', dmg: SCRAP.dmg}); say(w, 'scrapshot', d, s.id); }
+    else if (d.cool <= 0) d.cool = .5;
+    return true;
+  });
+}
+// the miner bots: hop out one after another while the beam is on, fly to the rock being cut, hack it, take ONE gem each and carry it to the nearest of the harvester, the ship, the home world
+const alive = (s) => s && s.hp > 0 && !s.out;
+function gemHome(w, s, to) { if (to === 'ship') collect(w, s); else if (to === 'home') { s.bank = (s.bank || 0) + 1; s.earned = (s.earned || 0) + 1; } }
+// each bot has its own spot round the rock it works: its own angle (from the beam line, never on it), a little off the surface
+function workSpot(s, m) {
+  const [bx, by] = delta(s.x, s.y, m.tx, m.ty), a0 = Math.atan2(by, bx) + Math.PI, a = a0 + (((m.slot || 0) % 8) - 3.5) * .72, r = (m.tr || 20) + 12;   // behind the rock as seen from the ship, spread to both sides
+  return [wrap(m.tx + Math.cos(a) * r, W), wrap(m.ty + Math.sin(a) * r, H)];
+}
+function stepMiners(w, dt) {
+  const ships = new Map(w.ships.map((s) => [s.id, s]));
+  for (const s of w.ships) {
+    if (!alive(s) || !s.founded) continue;
+    const mine = w.miners.filter((m) => m.by === s.id), n = nBots(s);
+    if (mine.length < n && (!s.botAt || w.t >= s.botAt)) { s.botAt = w.t + (s.beam ? MINER.hop : 1); w.nm++; w.miners.push({id: 'm' + w.nm, by: s.id, x: s.x, y: s.y, vx: 0, vy: 0, st: 'dock', hp: MINER.hp, gem: 0, t: 0}); }
+    if (s.carryHarv === undefined && s.harvAt === undefined) continue;
+    if (s.harvDown && w.t >= s.harvDown) { s.harvDown = 0; s.carryHarv = 1; }
+  }
+  for (const s of w.ships) s.botsOut = 0; for (const m of w.miners) if (m.st !== 'dock' && m.st !== 'dead') { const o = ships.get(m.by); if (o) o.botsOut++; }
+  const target = (m, s) => (s.mineAt && w.t - s.mineAt.t < 1.5 ? s.mineAt : null);
+  for (const m of w.miners) {
+    const s = ships.get(m.by), home = s && baseOf(w, s), h = w.harvs.find((q) => q.by === m.by);
+    if (m.st === 'dead') { if (w.t >= m.t && alive(s)) { m.st = 'dock'; m.hp = MINER.hp; m.gem = 0; m.x = s.x; m.y = s.y; } continue; }
+    if (!alive(s)) { if (m.gem) { dropGem(w, m.x, m.y, 0, 0); m.gem = 0; } m.st = 'dock'; continue; }
+    const sv = Math.hypot(s.vx || 0, s.vy || 0), fly = (tx, ty, sp = Math.max(MINER.speed, 1.5 * sv + 60)) => { const [dx, dy] = delta(m.x, m.y, tx, ty), d = Math.hypot(dx, dy) || 1, v = Math.min(sp, d / dt); m.vx = dx / d * v; m.vy = dy / d * v; m.x = wrap(m.x + m.vx * dt, W); m.y = wrap(m.y + m.vy * dt, H); return d; };
+    // dodge: a shot of someone else coming at it: one hop to the side, then a second of calm
+    if (m.st !== 'dock' && (!m.hopT || w.t >= m.hopT)) for (const b of w.shots) { if (b.by === m.by || b.life <= 0) continue; const [dx, dy] = delta(b.x, b.y, m.x, m.y), d = Math.hypot(dx, dy); if (d < 70 && dx * b.vx + dy * b.vy > 0) { const k = (b.vx * dy - b.vy * dx) > 0 ? 1 : -1, bl = Math.hypot(b.vx, b.vy) || 1; m.x = wrap(m.x + (-b.vy / bl) * 26 * k, W); m.y = wrap(m.y + (b.vx / bl) * 26 * k, H); m.hopT = w.t + 1; say(w, 'hop', m, m.by); break; } }
+    if (m.st !== 'dock' && w.ships.some((q) => q.id !== m.by && alive(q) && dist(q, m) < 16)) { killMiner(w, m); continue; }   // a ship ramming one flattens it
+    if (m.st === 'dock') {   // riding on the ship; hops out while the beam works on something
+      m.x = s.x; m.y = s.y; const tg = target(m, s);
+      if (tg && s.beam && (!s.outAt || w.t >= s.outAt)) { const o = pickRock(w, s, m); if (o) { s.outAt = w.t + MINER.hop; m.st = 'out'; m.tx = o.x; m.ty = o.y; m.tr = o.r; m.slot = w.miners.filter((q) => q.by === m.by).indexOf(m); say(w, 'hopout', m, m.by); } }
+    } else if (m.st === 'out') {
+      const o = w.rocks.reduce((b, q) => { const d = dist(q, {x: m.tx, y: m.ty}); return d < 70 && (!b || d < b.d) ? {q, d} : b; }, null)?.q;   // follow the rock it was sent to; if it is gone, pick another
+      if (o) { m.tx = o.x; m.ty = o.y; m.tr = o.r; } else { const n = pickRock(w, s, m); if (n) { m.tx = n.x; m.ty = n.y; m.tr = n.r; } else { m.st = 'back'; continue; } }
+      const sl = workSpot(s, m); const d = fly(sl[0], sl[1]); if (d < 10) { m.st = 'mine'; m.t = MINER.hack * (h && Math.hypot(...delta(m.tx, m.ty, h.x, h.y)) < MINER.reach ? .5 : 1); }
+    } else if (m.st === 'mine') {
+      m.t -= dt; if (m.t <= 0) {
+        const g = w.gems.reduce((best, q) => { const d = dist(q, m); return d < 110 && (!best || d < best.d) ? {q, d} : best; }, null);
+        if (g) { w.gems.splice(w.gems.indexOf(g.q), 1); m.gem = 1; m.st = 'carry'; say(w, 'botgot', m, m.by); }
+        else { const rock = w.rocks.reduce((best, o) => { const d = dist(o, m) - o.r; return d < 50 && (!best || d < best.d) ? {o, d} : best; }, null); if (rock) botBite(w, rock.o, m); m.t = MINER.hack * .6; if (!rock) m.st = 'back'; }
+      }
+    } else if (m.st === 'carry') {
+      const cands = []; if (h) cands.push([h.x, h.y, 'harv']); cands.push([s.x, s.y, 'ship']); if (home) cands.push([home.x, home.y, 'home']);
+      let best = null, bd = 1e9; for (const [x, y, k] of cands) { const d = Math.hypot(...delta(m.x, m.y, x, y)); if (d < bd) { bd = d; best = [x, y, k]; } }
+      const d = fly(best[0], best[1]); const reach = best[2] === 'home' ? (home.r + 4) : best[2] === 'harv' ? 20 : 40;   // a bot hands its gem over a ship's length short of the ship, never on top of it
+      if (d < reach) { if (best[2] === 'harv') { h.load++; s.earned = (s.earned || 0) + 1; } else gemHome(w, s, best[2]); m.gem = 0; m.total = (m.total || 0) + 1; say(w, 'handover', m, m.by); m.st = s.beam && target(m, s) ? 'out' : 'back'; }
+    } else if (m.st === 'back') { if (fly(s.x, s.y) < 14) m.st = 'dock'; }
+  }
+  // the harvesters: bank what the bots brought, slowly, to the owner's home
+  for (const h of w.harvs) {   // the scoop drills: every 1.2 s it bites the nearest rock in its ring, and the gem it frees is pulled in
+    h.drillT = (h.drillT ?? 0) - dt; if (h.drillT <= 0) { h.drillT = MINER.drill; const o = w.rocks.filter((q) => dist(q, h) < MINER.reach && (q.r0 ?? q.r) >= 12 && !shelled(w, q)).sort((a, b) => dist(a, h) - dist(b, h))[0]; if (o) { botBite(w, o, {x: h.x, y: h.y, by: h.by}); h.drilling = o.x + ',' + o.y; } else h.drilling = null; }
+  }
+  for (const h of w.harvs) { const s = ships.get(h.by); if (!s) continue; h.bankT = (h.bankT ?? 0) - dt; if (h.load > 0 && h.bankT <= 0) { h.bankT = MINER.bankEvery; h.load--; s.bank = (s.bank || 0) + 1; } }
+  w.harvs = w.harvs.filter((h) => { if (h.hp > 0) return true; const s = ships.get(h.by); for (let k = 0; k < Math.floor(h.load / 2); k++) dropGem(w, h.x + (rnd(w) - .5) * 30, h.y + (rnd(w) - .5) * 30, (rnd(w) - .5) * 80, (rnd(w) - .5) * 80); say(w, 'hdown', h, h.by); if (s) { s.harvAt = undefined; s.harvDown = w.t + MINER.harvRebuild; } return false; });
+}
+// each bot works its own rock: one of the four nearest to the ship (not the armoured core, not the one the beam is on for the first bot), spread by the bot's number
+function pickRock(w, s, m) {
+  const list = w.rocks.filter((o) => (o.r0 ?? o.r) >= 12 && !shelled(w, o) && dist(o, s) < 420).sort((a, b) => dist(a, s) - dist(b, s)).slice(0, 4);
+  return list.length ? list[(+String(m.id).slice(1) || 0) % list.length] : null;
+}
+// a bot's own hack: it chips the rock like a weak beam
+function botBite(w, o, m) {
+  say(w, 'hack', {x: m.x, y: m.y}, m.by);
+  o.cut = (o.cut || 0) + LASER.bite * 1.0 * (o.g || o.fromG ? BOT_VS_GIANT * 2 : 1); if (o.cut < LASER.bite) return;
+  if (shelled(w, o)) return; o.cut -= LASER.bite; o.r0 ??= o.r; o.bites = (o.bites || 0) + 1; o.r = Math.max(LASER.least, o.r0 * (1 - .55 * o.bites / bitesFor(o)));
+  say(w, 'carve', {x: o.x, y: o.y}, m.by); dropGem(w, o.x, o.y, 0, 0, o.g || o.fromG ? 'g' : 0);
+  if (o.bites >= bitesFor(o)) { w.rocks.splice(w.rocks.indexOf(o), 1); say(w, 'break', o, m.by); for (let k = 0; k < Math.floor((o.r0 ?? o.r) / 30); k++) dropGem(w, o.x + (k - 1) * 8, o.y, 0, 0, o.g || o.fromG ? 'g' : 0); spill(w, o); }
+}
+/** put the harvester you carry down where the ship is */
+export function placeHarvester(w, s) {
+  if (!s.carryHarv || !alive(s) || w.harvs.some((h) => h.by === s.id)) return false;
+  const h = {id: 'h' + ++w.nm, by: s.id, x: s.x, y: s.y, hp: MINER.harvHp, hp0: MINER.harvHp, load: 0}; w.harvs.push(h); s.carryHarv = 0; s.harvAt = h.id; say(w, 'hplace', h, s.id); return true;
+}
 function spill(w, o) { if (o.rich) for (let k = 0; k < Math.ceil(o.rich / 5); k++) {   // rich gems are big ones worth 5 each: the pile stays a few dozen things on a phone
     const a = rnd(w) * 6.2832, d = rnd(w) * o.r * .8; dropGem(w, o.x + Math.cos(a) * d, o.y + Math.sin(a) * d, Math.cos(a) * 70, Math.sin(a) * 70, 'g', 5); } }
 // later in the match the ore spreads: big rocks across the map instead of another giant in the middle; a last giant announced for the finish
@@ -654,12 +767,15 @@ function stepMatch(w, dt) {
   if (w.winner) { w.winnerName = w.ships.find((s) => s.id === w.winner)?.name || null; say(w, 'win', {x: 0, y: 0}, w.winner); }
 }
 function dropGem(w, x, y, vx = 0, vy = 0, src, n = 1) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE, ...(src ? {src} : {}), ...(n > 1 ? {n} : {})}); }   // src 'g': it came out of a giant (kept only to measure the balance)
+function killMiner(w, m) { if (m.gem) dropGem(w, m.x, m.y, (rnd(w) - .5) * 60, (rnd(w) - .5) * 60); m.gem = 0; m.st = 'dead'; m.t = w.t + MINER.rest; say(w, 'boing', m, m.by); }
 function stepGems(w, dt) {
   for (const q of w.gems) {
+    if (w.harvs.length && !q.hv) for (const h of w.harvs) if (dist(q, h) < MINER.reach) { q.hv = h.id; break; }   // the harvester's ring pulls loose gems in
+    if (q.hv) { const h = w.harvs.find((x) => x.id === q.hv); if (!h || dist(q, h) > MINER.reach + 40) q.hv = null; else { const [dx, dy] = delta(q.x, q.y, h.x, h.y), d = Math.hypot(dx, dy) || 1; q.vx = dx / d * 190; q.vy = dy / d * 190; q.x = wrap(q.x + q.vx * dt, W); q.y = wrap(q.y + q.vy * dt, H); q.life = (q.life ?? GEM_LIFE) - dt; if (d < 18) { q.life = 0; h.load += q.n || 1; const ow = w.ships.find((x) => x.id === h.by); if (ow) ow.earned = (ow.earned || 0) + (q.n || 1); say(w, 'hscoop', h, h.by); } continue; } }
     let near = null, d = 1e9;
-    for (const s of w.ships) { if (s.hp <= 0) continue; const k = dist(q, s); if (k < Math.max(magnet(s), s.beam ? LASER.pull : 0) && k < d) { d = k; near = s; } }
+    for (const s of w.ships) { if (s.hp <= 0) continue; const k = dist(q, s); if (k < Math.max(magnet(s), s.beam ? (s.botsOut ? LASER.pullBots : LASER.pull) : 0) && k < d) { d = k; near = s; } }
     if (near) { // pulled straight in, harder the closer it is
-      const [dx, dy] = delta(q.x, q.y, near.x, near.y), v = 120 + (Math.max(magnet(near), near.beam ? LASER.pull : 0) - d) * 4;
+      const [dx, dy] = delta(q.x, q.y, near.x, near.y), v = 120 + (Math.max(magnet(near), near.beam ? (near.botsOut ? LASER.pullBots : LASER.pull) : 0) - d) * 4;
       q.vx = dx / (d || 1) * v; q.vy = dy / (d || 1) * v;
     } else { q.vx *= 1 - 1.5 * dt; q.vy *= 1 - 1.5 * dt; }
     q.x = wrap(q.x + q.vx * dt, W); q.y = wrap(q.y + q.vy * dt, H); q.life = (q.life ?? GEM_LIFE) - dt;
@@ -669,7 +785,7 @@ function stepGems(w, dt) {
 }
 // a bigger ship has a bigger hold, so each of its points costs more gems (and it carries more to a world)
 export const hold = (s) => CLASSES[s.cls].hold;
-function collect(w, s) { say(w, 'gem', s, s.id); if (w.rts && !s.bot) { s.bar++; return; } if (++s.bar >= hold(s)) { s.bar = 0; s.points++; say(w, 'point', s, s.id); } }
+function collect(w, s) { s.earned = (s.earned || 0) + 1; say(w, 'gem', s, s.id); if (w.rts && !s.bot) { s.bar++; return; } if (++s.bar >= hold(s)) { s.bar = 0; s.points++; say(w, 'point', s, s.id); } }
 
 // computer captains: they see the same world and press the same controls, nothing more
 const NAMES = ['Vesk', 'Orla', 'Tamsin', 'Brannoc', 'Iyo', 'Sefa', 'Quill', 'Maro'];
@@ -718,6 +834,7 @@ export function botInput(w, s) {
   if (guns && !(goal && foe === goal && !weak)) { goal = guns; run = true; shoot = false; }
   if (!goal) return out;
   const d = dist(s, goal), lead = shoot ? d / CLASSES[s.cls].guns[0][3] : 0;
+  if (shoot && !foe && d < 230 && s.energy > 30) out.laser = 1;   // the computer captains hold MINE on a rock too (their two free bots then work)
   let [ax, ay] = delta(s.x, s.y, goal.x + ((goal.vx || 0) - (shoot ? s.vx : 0)) * lead, goal.y + ((goal.vy || 0) - (shoot ? s.vy : 0)) * lead);
   if (run) { ax = -ax; ay = -ay; }
   // to fly: allow for drift, and lean away from a rock in the way

@@ -383,7 +383,7 @@ body.hq #adv{z-index:9}
 <body><canvas id="c"></canvas><div id="hit"></div><div id="tag">BROKE ASTRO MINER</div>
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><button id="pauseq" aria-label="Pause"><i></i><i></i></button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
 <div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="adv"><b id="advn"></b><span id="advt"></span></div><div id="clock"></div><div id="banner"></div><div id="shipcard"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">MINE</button>
-<div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
+<button id="place" style="display:none">PLACE HARVESTER HERE</button><div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
 <div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="cine"><i></i><i></i><b></b></div>
@@ -914,10 +914,12 @@ function draw3(t00, dpr) {
   }
   for (const q of w.gems) {
     const p = P(q.x, q.y); if (!inView(p, 1400)) continue;
-    const k = Math.min(p.k, 7) * (q.n > 1 ? 1.7 : 1);   // a rich gem (worth 5) is drawn bigger
+    const k = Math.min(p.k, 3.2) * (q.n > 1 ? 1.5 : 1);   // (a gem close to the lens never fills the picture with its glow)   // a rich gem (worth 5) is drawn bigger
     g.save(); g.translate(p.x, p.y); g.scale(k, k);
     { const pulse = .8 + .2 * Math.sin(w.t * 5 + q.x), f = g.createRadialGradient(0, 0, 0, 0, 0, 34 * pulse); f.addColorStop(0, 'rgba(120,255,170,.85)'); f.addColorStop(.3, 'rgba(60,230,130,.35)'); f.addColorStop(1, 'rgba(40,200,110,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = f; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }   // a gem glows: you can see it across the field
-    art.drawGem(g, q, w.t, {x: 0, y: 0}); g.restore();
+    if (q.n > 1) { g.rotate(w.t * 2 + q.x); g.fillStyle = '#7dff6a'; g.fillRect(-8, -8, 16, 16); g.fillStyle = '#f2ffe0'; g.fillRect(-4, -4, 8, 8); }   // a rich gem (worth 5): a bright block, not a dark sprite
+    else art.drawGem(g, q, w.t, {x: 0, y: 0});
+    g.restore();
   }
   for (const b of w.shots) {
     const p = P(b.x, b.y), z = P(S.wrap(b.x + b.vx * .01, W), S.wrap(b.y + b.vy * .01, H)); if (!inView(p) || !z.front) continue;
@@ -931,13 +933,13 @@ function draw3(t00, dpr) {
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   for (const s of w.ships) {
     if (!s.beam || s.hp <= 0 || (s !== me && !s.beam.hit)) continue;   // a rival's beam shows only while it bites a rock
-    const n = S.CLASSES[s.cls].r * .9, L = s.beam.len, a = P(S.wrap(s.x + Math.cos(s.a) * n, W), S.wrap(s.y + Math.sin(s.a) * n, H)), z = P(S.wrap(s.x + Math.cos(s.a) * L, W), S.wrap(s.y + Math.sin(s.a) * L, H));
+    const n = S.CLASSES[s.cls].r * 1.5, L = s.beam.len, a = P(S.wrap(s.x + Math.cos(s.a) * n, W), S.wrap(s.y + Math.sin(s.a) * n, H)), z = P(S.wrap(s.x + Math.cos(s.a) * L, W), S.wrap(s.y + Math.sin(s.a) * L, H));
     if (!a.front || !z.front) continue;
     const k = Math.min(3.5, (a.k + z.k) / 2), f = .85 + .15 * Math.sin(w.t * 45);
     g.lineCap = 'butt';   // the beam is a chain of square blocks of light, thick, with a block flash where it bites
-    for (const [wd, col, dash] of [[26 * f, 'rgba(255,120,40,.35)', 0], [14, 'rgba(255,190,90,.8)', 1], [6, 'rgba(255,248,222,.98)', 1]]) { g.strokeStyle = col; g.lineWidth = wd * k; g.setLineDash(dash ? [wd * k * 1.3, wd * k * .45] : []); g.lineDashOffset = -w.t * 120 * k; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(z.x, z.y); g.stroke(); }
+    for (const [wd, col, dash] of [[15 * f, 'rgba(255,110,30,.3)', 0], [8, 'rgba(255,150,50,.85)', 1], [3.4, 'rgba(255,214,150,.98)', 1]]) { g.strokeStyle = col; g.lineWidth = wd * k; g.setLineDash(dash ? [wd * k * 1.3, wd * k * .45] : []); g.lineDashOffset = -w.t * 120 * k; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(z.x, z.y); g.stroke(); }
     g.setLineDash([]);
-    if (s.beam.hit) { const r = 20 * f * z.k; g.fillStyle = 'rgba(255,236,170,.95)'; g.fillRect(z.x - r / 2, z.y - r / 2, r, r); g.fillStyle = 'rgba(255,140,50,.7)'; g.fillRect(z.x - r * .9, z.y - r * .2, r * 1.8, r * .4); g.fillRect(z.x - r * .2, z.y - r * .9, r * .4, r * 1.8); }
+    if (s.beam.hit) { const r = Math.min(9, 8 * f * z.k); g.fillStyle = 'rgba(255,236,170,.95)'; g.fillRect(z.x - r / 2, z.y - r / 2, r, r); g.fillStyle = 'rgba(255,140,50,.7)'; g.fillRect(z.x - r * .9, z.y - r * .2, r * 1.8, r * .4); g.fillRect(z.x - r * .2, z.y - r * .9, r * .4, r * 1.8); }
   }
   for (const s of w.ships) if (s !== me) fx.flame(s);
   if (me.thr && me.hp > 0 && !me.out) { // your own drive: a glow at the nozzles (a trail would fly into the lens)
@@ -960,6 +962,9 @@ function draw3(t00, dpr) {
     if (s !== me) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, Math.max(p.y - 12, 62)); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
     if (s.safe > 0 && s.safe < 1e6 || s.shield < m.shieldMax && s.calm < .4) { const q = P(s.x, s.y); g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.28)' : 'rgba(90,180,255,.75)'; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, size * 1.45 * q.k, size * .95 * q.k, 0, 0, 7); g.stroke(); }
   }
+  if (me.carryHarv && me.hp > 0) { g.save(); g.setLineDash([12, 10]); g.strokeStyle = 'rgba(95,240,230,.8)'; g.lineWidth = 3; g.beginPath(); let down = false; for (let i = 0; i <= 56; i++) { const a = i / 56 * 6.2832, q = P(S.wrap(me.x + Math.cos(a) * S.MINER.reach, W), S.wrap(me.y + Math.sin(a) * S.MINER.reach, H)); if (!q.front || q.depth < 25) { down = false; continue; } if (down) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); down = true; } g.stroke(); g.restore(); }   // PLACE HERE: bots inside this ring bring their gems to the harvester
+  g.font = font(11); g.textAlign = 'center'; const plates = []; for (const m of w.miners || []) { if (m.by !== me.id || !m.total || !m.gem || m.st === 'dock' || m.st === 'dead') continue; const p = P(m.x, m.y, 30); if (!inView(p) || plates.some((q) => Math.abs(q.x - p.x) < 34 && Math.abs(q.y - p.y) < 18)) continue; plates.push(p); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(p.x - 13, p.y - 24, 26, 14); g.fillStyle = '#ffe36a'; g.fillText('x' + m.total, p.x, p.y - 13); }   // what each bot has hauled so far
+  for (const hv of w.harvs || []) { const p = P(hv.x, hv.y, 30); if (!inView(p)) continue; const bw = 70; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(p.x - bw / 2, p.y - 6, bw, 7); g.fillStyle = hv.by === me.id ? '#5ff0e6' : '#ff5a3a'; g.fillRect(p.x - bw / 2 + 1, p.y - 5, (bw - 2) * Math.max(0, hv.hp / hv.hp0), 5); g.font = font(11); g.textAlign = 'center'; g.fillText(`HARVESTER \u00b7 ${hv.load}`, p.x, p.y - 12); }
   for (const d of w.drones) if (d.repo) { const p = P(d.x, d.y); if (inView(p)) repoMark(p.x, p.y, d, d.big ? 2.3 : 1.35, Math.min(p.k, 3)); }
   if (gun.on && me.hp > 0) gun.sight(P);
   if (me.hp > 0 && !me.out && !cams.pose) { // where your bolts go
@@ -1005,12 +1010,13 @@ function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, s
   if (lead && lead[0] !== p.owner) circle(p.r + 16, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
   if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points)) circle(p.r + 4, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3);
   const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front || (lab3.only && lab3.only !== p.id)) return;
+  if (w.scraps && w.scraps.length && hq.base() === p) return;   // nothing written over the first fight
   const size = Math.max(14, Math.min(21, 16 * Math.sqrt(top.k / 3)));
   g.font = `800 ${size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
   if (covered(top.x - hw, top.y - size * 2.2, top.x + hw, top.y + size * .3)) return;
   { const r = {x0: top.x - hw, x1: top.x + hw, y0: top.y - size * 2.2, y1: top.y + size * .3}; if (lab3.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) return; lab3.push(r); }
-  g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name; const ty = Math.max(top.y, size * 2.6 + 64);   // never above the top edge (the bars own the first 60 px)
+  g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name; const ty = Math.max(top.y, size * 2.6 + 64); (game.labels ||= {})[p.id] = {x: top.x, y: ty - size * 1.2, line: size * 1.2, w: hw * 2};   // never above the top edge (the bars own the first 60 px)
   g.strokeText(nm, top.x, ty - size * 1.2); g.fillText(nm, top.x, ty - size * 1.2);
   if (top.depth < 900) { g.strokeText(note, top.x, ty); g.fillText(note, top.x, ty); }
 }
@@ -1076,12 +1082,16 @@ function radar() {
   for (const s of w.ships) if (s.hp > 0) dot(s, s === me ? 5 : 4, colour(s.id));
 }
 // an arrow at the screen's edge toward each wanted world that is out of sight, clear of the cards, radar and buttons
+// rectangles of buttons and bars, read at most every 120 ms during the drawing (reading layout every frame forces it every frame)
+const rcache = new Map(); var rstamp = 0;
+new MutationObserver(() => { rstamp = -1e9; }).observe(document.body, {attributes: true, attributeFilter: ['class']}); addEventListener('resize', () => { rstamp = -1e9; });
+function rc(el) { if (!el) return el; const n = performance.now(); if (n - rstamp > 120) { rcache.clear(); rstamp = n; } let r = rcache.get(el); if (!r) { r = el.getBoundingClientRect(); rcache.set(el, r); } return r; }
 const ore = {id: null};
 function arrows() {
-  const cards = $('colonies').getBoundingClientRect(), cx = vw / 2, cy = vh / 2;
+  const cards = rc($('colonies')), cx = vw / 2, cy = vh / 2;
   const left = (cards.height && cards.right + 24 < innerWidth * .42 ? cards.right + 24 : 30) / zoom, right = (innerWidth - 150) / zoom, top = 56 / zoom;
   // south: just above the bottom panel, and never closer than 110 px under the ship
-  const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, $('hud').getBoundingClientRect().top - 22)) / zoom;
+  const bottom = Math.max(innerHeight / 2 + 110, Math.min(innerHeight - 40, rc($('hud')).top - 22)) / zoom;
   game.edges = []; game.homeAt = null;
   const edge = (dx, dy) => Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1);
   // ships and guard ships that are coming but not on the screen yet
@@ -1093,6 +1103,13 @@ function arrows() {
   };
   for (const s of w.ships) if (s.id !== me.id && s.hp > 0 && !s.out) out(s, 'ship', 12);
   for (const d of w.drones) if (d.by !== me.id) out(d, 'drone', 8);
+  for (const d of w.scraps || []) {   // off screen: a red arrow at the edge; in view: a red bracket round it
+    const [x, y] = at(d);
+    if (!seen(x, y, -6)) { out({...d, by: 'repo'}, 'scrap', 14); continue; }
+    const n = 30 + 4 * Math.sin(w.t * 9), c = 11; g.save(); g.strokeStyle = '#ff4a3a'; g.lineWidth = 3; g.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(x + sx * n, y + sy * (n - c)); g.lineTo(x + sx * n, y + sy * n); g.lineTo(x + sx * (n - c), y + sy * n); }
+    g.stroke(); g.restore();
+  }
   const rp = w.rent?.at && !me.out && !w.winner && (w.rent.live || w.rent.in <= S.RENT.warn) && w.worlds.find((p) => p.id === w.rent.at);
   if (rp) {
     const [x, y] = at(rp), k0 = w.rent.live ? 1 : 1 - w.rent.in / S.RENT.warn, label = w.rent.live ? 'DEFEND' : `${Math.ceil(w.rent.in)}`, n = base / zoom;
@@ -1119,11 +1136,11 @@ function arrows() {
         const kk = Math.min(ux ? ((ux > 0 ? Wd - m : m) - Wd / 2) / ux : 9, uy ? ((uy > 0 ? bot3 : top3) - Hd / 2) / uy : 9, 9);
         let px = Wd / 2 + ux * kk, py = Hd / 2 + uy * kk;
         if (Math.abs(px - Wd / 2) < Wd * .28) px = ux < 0 ? m + 26 : Wd - m - 26;   // straight behind you: slide to a side
-        ax = px / zoom; ay = py / zoom;
+        py = clearOfBuild(px, py); ax = px / zoom; ay = py / zoom;
       }
       game.homeAt = [ax * zoom, ay * zoom];
       poly(ax, ay, [[22, 0], [-12, 16], [-4, 0], [-12, -16]].map((v) => v.map((z) => z * n * 1.5 * (1 + .12 * Math.sin(w.t * 5)))), '#9ff0ff', a, '#000');
-      const lab = `HOME ${away}`; g.font = `800 ${15 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, ly = ay - Math.sin(a) * 30 * n + (Math.sin(a) > 0 ? -4 : 12 * n);
+      const lab = document.body.classList.contains('touch') ? '' : `HOME ${away}`; g.font = `800 ${15 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, ly = ay - Math.sin(a) * 30 * n + (Math.sin(a) > 0 ? -4 : 12 * n);
       g.fillStyle = 'rgba(13,11,15,.85)'; g.fillRect(ax - lw, ly - 12 * n, lw * 2, 17 * n); g.fillStyle = '#9ff0ff'; g.fillText(lab, ax, ly);
       game.edges.push({kind: 'home', x: ax * zoom, y: ay * zoom});
     } else if (!cams.on()) { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
@@ -1141,13 +1158,15 @@ function arrows() {
         if (Math.abs(px - Wd / 2) < Wd * .28) px = ux < 0 ? m + 26 : Wd - m - 26;
         if (px > Wd - 190 && py < 230) py = 240;   // the radar and MORE own the top right
         if (game.homeAt && Math.hypot(px - game.homeAt[0], py - game.homeAt[1]) < 130) py += py < Hd / 2 ? 120 : -120;
+        { const rs = ['tray', 'fire', 'laser', 'build', 'retreat', 'pauseq', 'stick', 'place'].map((id) => rc($(id))).filter((r) => r && r.width > 0); for (let k = 0; k < 6; k++) { const hit = rs.find((r) => px > r.left - 70 && px < r.right + 70 && py > r.top - 30 && py < r.bottom + 30); if (!hit) break; px = Math.max(40, hit.left - 80); if (px < 40 || rs.some((r) => px > r.left - 70 && px < r.right + 70 && py > r.top - 30 && py < r.bottom + 30)) py = hit.bottom + 40; } }   // arrows and their labels never sit under a button
+        px = Math.max(40, Math.min(Wd - 40, px)); py = Math.max(110, Math.min(Hd * .5, py));   // never under the mission bar or the top bars
         const ax = px / zoom, ay = py / zoom;
         poly(ax, ay, [[24, 0], [0, -15], [-24, 0], [0, 15]].map((v) => v.map((z) => z * n * 1.9 * pulse)), '#ffc400', a, '#000');
         poly(ax, ay, [[10, 0], [0, -6], [-10, 0], [0, 6]].map((v) => v.map((z) => z * n * 1.9 * pulse)), '#fff3b0', a, null);
-        g.font = `800 ${17 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, lx = Math.max(lw + 4, Math.min(innerWidth / zoom - lw - 4, ax)), ly = ay + (py < Hd / 2 ? 40 : -30) * n;
-        g.fillStyle = 'rgba(30,22,4,.9)'; g.fillRect(lx - lw, ly - 15 * n, lw * 2, 21 * n); g.fillStyle = '#ffc400'; g.fillText(lab, lx, ly);
+        g.font = `800 ${17 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw = g.measureText(lab).width / 2 + 6 * n, lx = Math.max(lw + 4, Math.min(innerWidth / zoom - lw - 4, ax)), ly = ay + (py < Hd / 2 ? 52 : -40) * n;
+        if (!document.body.classList.contains('adv')) { g.fillStyle = 'rgba(30,22,4,.9)'; g.fillRect(lx - lw, ly - 15 * n, lw * 2, 21 * n); g.fillStyle = '#ffc400'; g.fillText(lab, lx, ly); }
         game.edges.push({kind: 'ore', x: px, y: py});
-      } else { g.strokeStyle = '#ffc400'; g.lineWidth = 4 * n; const r0 = dep.giant ? 250 : 40, rr = r0 + 14 * Math.sin(w.t * 4); g.setLineDash([14 * n, 10 * n]); g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); g.setLineDash([]); g.font = `800 ${17 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw2 = g.measureText(lab).width / 2 + 8 * n, lx2 = Math.max(lw2 + 6, Math.min(innerWidth / zoom - lw2 - 6, x)), ly2 = Math.max(150 / zoom, Math.min(innerHeight / zoom * .5, y - rr - 8 * n)); g.fillStyle = 'rgba(30,22,4,.9)'; g.fillRect(lx2 - lw2, ly2 - 16 * n, lw2 * 2, 22 * n); g.fillStyle = '#ffc400'; g.fillText(lab, lx2, ly2); }
+      } else { g.strokeStyle = '#ffc400'; g.lineWidth = 4 * n; const r0 = dep.giant ? 250 : 40, rr = r0 + 14 * Math.sin(w.t * 4); g.setLineDash([14 * n, 10 * n]); g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); g.setLineDash([]); if (document.body.classList.contains('adv')) { /* the goal bar owns the bottom: no label */ } else { g.font = `800 ${17 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; const lw2 = g.measureText(lab).width / 2 + 8 * n, lx2 = Math.max(lw2 + 6, Math.min(innerWidth / zoom - lw2 - 6, x)), ly2 = Math.max(150 / zoom, Math.min(innerHeight / zoom * .5, y - rr - 8 * n)); g.fillStyle = 'rgba(30,22,4,.9)'; g.fillRect(lx2 - lw2, ly2 - 16 * n, lw2 * 2, 22 * n); g.fillStyle = '#ffc400'; g.fillText(lab, lx2, ly2); } }
     }
   }
   { // a countdown against you: an arrow to the nearest world of the captain who holds them
@@ -1179,10 +1198,10 @@ function arrows() {
 // an arrow and its name (screen px) step out from under the cards, the refit buttons and the bottom panel; it still points true
 function aside(x, y, half) {
   const under = (r) => r.width && x + half > r.left && x - half < r.right && y + 14 * base + 12 > r.top && y - 12 < r.bottom;
-  for (const b of $('colonies').children) { const r = b.getBoundingClientRect(); if (under(r)) x = r.right + half + 4; }
-  const r = $('hud').getBoundingClientRect();
+  for (const b of $('colonies').children) { const r = rc(b); if (under(r)) x = r.right + half + 4; }
+  const r = rc($('hud'));
   if (under(r)) x = x < innerWidth / 2 ? r.left - half - 4 : r.right + half + 4;
-  const f = $('fire').getBoundingClientRect(); // last: stepping out from under the panel can step under the button
+  const f = rc($('fire')); // last: stepping out from under the panel can step under the button
   if (under(f)) y = f.top - 14 * base - 14;
   return [x, y];
 }
@@ -1191,8 +1210,16 @@ const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#4828
 function covered(left, top, right, bottom) {
   const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base), e = 8 * zoom, hit = (l, t, r, b) => left < r && l < right && top < b && t < bottom;
   if (!cams.bare && hit(innerWidth - R - e - 4, 0, innerWidth, R + e + 4)) return true;
-  const t = $('tag').getBoundingClientRect();
-  return t.width > 0 && hit(t.left - 4, t.top - 4, t.right + 4, t.bottom + 4);
+  const t = rc($('tag'));
+  if (t.width > 0 && hit(t.left - 4, t.top - 4, t.right + 4, t.bottom + 4)) return true;
+  const bd = rc($('build'));   // a world's name never runs under the BUILD / HOME button
+  return bd.width > 0 && hit(bd.left - 6, bd.top - 6, bd.right + 6, bd.bottom + 6);
+}
+// an edge arrow that would sit under the BUILD / HOME button slides above or below it
+function clearOfBuild(px, py, half = 34) {
+  const r = rc($('build')); if (!r || !(r.width > 0)) return py;
+  if (px > r.left - half && px < r.right + half && py > r.top - half && py < r.bottom + half) return py - r.top < r.bottom - py ? r.top - half - 6 : r.bottom + half + 6;
+  return py;
 }
 // words drawn in the arena shrink with the view; never below 10 px on the screen
 const font = (px, weight = 800) => `${weight} ${Math.max(px, (coarse ? 14 : 12) / zoom)}px "Chakra Petch",system-ui`;
@@ -1219,9 +1246,9 @@ function drawWorld(p) {
   // under the world, unless that is under a thumb control: then above it
   const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150); let ly = hidden ? y - p.r - 12 - line : under;
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lx = x * zoom > 0 && x * zoom < innerWidth ? Math.max(hw, Math.min(vw - hw, x)) : x; // a label on the screen is not cut by its edge
-  for (const id of ['build', 'vitals', 'barrow', 'adv']) { const r = $(id).getBoundingClientRect(); // under BUILD, the bars or the bottom line: above the planet instead, so "bring gems here" can be read
+  for (const id of ['build', 'vitals', 'barrow', 'adv']) { const r = rc($(id)); // under BUILD, the bars or the bottom line: above the planet instead, so "bring gems here" can be read
     if (r.width && (lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) { ly = y - p.r - 12 - line * 1.4; const [sx, sy] = at(me); if (Math.abs(lx - sx) < hw + 24 && ly + line * 1.3 > sy - 34 && ly - line < sy + 34) ly = sy - 40 - line * 1.3; break; } }   // and never on top of your own ship
-  if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = $(id).getBoundingClientRect(); // still under a button: up over it
+  if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = rc($(id)); // still under a button: up over it
     if ((lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) ly = (r.top - 4) / zoom - line * 1.3; }
   if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.save(); g.fillStyle = 'rgba(13,11,15,.72)'; g.fillRect(lx - hw - 2, ly - line + 3 / zoom, hw * 2 + 4, line * 2.35); g.restore(); g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); }   // a small dark plate behind the words, so they read over rocks
   (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom};
@@ -1269,7 +1296,7 @@ function drawShip(s) {
 const UPGRADE = {shield: 'soaks more', energy: 'more shots', speed: 'zoom', turn: 'less crashing', damage: 'hits harder', fire: 'shoots faster'};
 let tap = {};  // one-shot orders from buttons, taken by the next step
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
-function html(e, s) { if (e.lastHtml !== s) e.innerHTML = e.lastHtml = s; }
+function html(e, s) { if (e.lastHtml !== s) { e.innerHTML = e.lastHtml = s; rstamp = -1e9; } }   // (a change of words may move buttons: the cached rectangles are read again)
 // your worlds: tap one (or press B for the first) to change what it builds
 const nextBuild = S.nextBuild;
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { if (w.rts) return hq.open ? hq.hide() : hq.show(); const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
@@ -1288,7 +1315,7 @@ function colonies() {
   const mine = w.worlds.filter((p) => p.owner === me.id), box = $('colonies');
   if (box.dataset.for !== mine.map((p) => p.id).join()) {
     box.dataset.for = mine.map((p) => p.id).join(); for (const b of cards) b.remove();
-    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); press(b, () => { if (w.rts) { const q = w.worlds.find((x) => x.id === id); news = {text: `${q.name}: ${S.worldNote(q, me.id, true)}`, until: w.t + 3.5}; return; } const p = w.worlds.find((q) => q.id === id);   // the planet cards tell you about the planet; only BUILD (or B) opens the shop
+    cards = mine.map((owned) => { const id = owned.id, b = card('world' + art.worldKind(owned)); press(b, () => { if (w.rts) { const q = w.worlds.find((x) => x.id === id); news = {text: `${q.name}: ${S.worldNote(q, me.id, true)}`, until: w.t + 3.5, info: 1}; return; } const p = w.worlds.find((q) => q.id === id);   // the planet cards tell you about the planet; only BUILD (or B) opens the shop
  tap.build = nextBuild(p); const k = tap.build.split(':')[1]; news = {text: `${p.name} now builds ${S.BUILDS[k].name}: ${S.BUILDS[k].about} (${S.cost(p, k)} industry)`, until: w.t + 3}; }); box.appendChild(b); return b; });
     if (call.isConnected) box.appendChild(call); // the guard ship button stays last
   }
@@ -1369,6 +1396,8 @@ function rentChip() {
 // the base: what is for sale on your planet, and what already stands on it
 const icon = (d) => `<svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
 const ICONS = {
+  bot: icon('<rect x="11" y="12" width="18" height="16"/><circle cx="20" cy="19" r="4"/><path d="M16 12v-4h8v4M4 14l7 6M36 14l-7 6"/>'),
+  harvester: icon('<path d="M4 26h32M8 26l4-10h16l4 10M14 16V8h12v8M8 32h24"/>'),
   bay: icon('<path d="M5 28h30M8 28V19a12 12 0 0 1 24 0v9M20 7V2M15 2h10M17 28v-7h6v7"/>'),
   tower: icon('<path d="M10 29h20M14 29l2-12h8l2 12M12 17V9h16v8H12M28 12h10"/>'),
   yard: icon('<path d="M4 29h32M6 29V14L20 4l14 10v15M20 12l7 12-7-4-7 4z"/>'),
@@ -1437,8 +1466,9 @@ const hq = {
     if (p) {   // BUILD only at a planet you own; anywhere else the same place says HOME, with the way and the distance (a tap flies you home)
       const d = Math.hypot(...delta(me.x, me.y, p.x, p.y)), near = d < p.r + 70;
       b.classList.toggle('away', !near); b.dataset.near = near ? '1' : '';
-      if (!near) { b.classList.remove('can'); html(b, `HOME <i class="arr"></i> ${Math.round(d / 10)}`); b.title = `Fly to ${p.name}`; }
+      if (!near) { const bay = S.shop(w, me).find((it) => it.id === 'bay'); b.classList.toggle('can', !!bay && !bay.done && !bay.why); html(b, `HOME <i class="arr"></i> ${Math.round(d / 10)}`); b.title = `Fly to ${p.name}`; }
     }
+    $('place').style.display = me.carryHarv && !hq.open && !me.out && started && !paused && !w.winner ? 'block' : 'none';
     if (hq.open && (!p || paused)) hq.hide();
     if (hq.open && p && w.t - (hq.since || 0) > .8 && Math.hypot(me.vx, me.vy) > 70 && Math.hypot(...delta(me.x, me.y, p.x, p.y)) > p.r + 60) hq.hide();   // fly off and the shop gets out of your way
     if (!p) return;
@@ -1481,6 +1511,7 @@ const hq = {
 };
 game.base = hq;
 $('pauseq').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (started && !paused) pause(true); });
+$('place').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tap.place = 1; });
 $('build').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if ($('build').classList.contains('away')) retreat.press(); else hq.show(); });
 let shopAt = null;
 $('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); shopAt = [e.clientX, e.clientY]; });
@@ -1523,14 +1554,15 @@ const tut = {
   built: () => { const p = hq.base(); return !!p && Object.values(p.levels || {}).some((n) => n > 0) || S.STATS.some((k) => me.stat[k] > 0); },
   tick(dt) {
     if (!tut.checked && started && !intro.running()) { tut.checked = true; if (tut.wanted()) tut.start(); }
+    { const lv = started && !paused && !intro.running() && !me.out && !w.winner;   // the retreat and gunner missions count with the lesson off too (they only registered while it was on)
+      if (lv && gun.on && (keys.Space || fireId !== null || mouse?.left)) tut.m.gunfire = (tut.m.gunfire || 0) + dt;
+      { const hb = hq.base(); if (lv && retreat.was && !retreat.on && me.hp > 0 && hb && Math.hypot(...delta(me.x, me.y, hb.x, hb.y)) < hb.r + 90) tut.m.retreated = true; retreat.was = retreat.on; } }   // a retreat counts when you arrive home alive, not when you tap
     if (!tut.on) return;
     const live = started && !paused && !intro.running() && !me.out && !w.winner;
     if (me.out || w.winner) return tut.end();
     if (tut.at < 5 && w.rent && !w.rent.live) w.rent.in = Math.max(w.rent.in, S.RENT.show + 5); // rent day waits for its turn in the lesson
     if (live && !hq.open) tut.t += dt;
-    if (live && gun.on && (keys.Space || fireId !== null || mouse?.left)) tut.m.gunfire = (tut.m.gunfire || 0) + dt;
     if (live && tut.at < 5) { let far = -1; for (let i = 0; i < 5; i++) if (tut.state[i]()) far = i; if (far + 1 > tut.at) { tut.at = far + 1; tut.t = 0; tut.steps[tut.at]?.enter?.(); } }   // done out of order? the lesson moves on at once
-    if (live && retreat.on) tut.m.retreated = true;
     let s = tut.steps[tut.at];
     if (live && (tut.t > .8 || hq.open) && s.done()) {
       tut.at++; tut.t = 0;
@@ -1548,15 +1580,20 @@ const tut = {
 // the adviser: progress and the single best next thing, read from the game state every frame
 const adv = {
   keep: (() => { try { return JSON.parse(localStorage.emberAdv || '{}'); } catch { return {}; } })(),
+  got: {}, gotSeed: null,   // a mission done in THIS match stays done, even if the bay is lost later (a news line says so)
   mark(k) { if (!adv.keep[k]) { adv.keep[k] = 1; try { localStorage.emberAdv = JSON.stringify(adv.keep); } catch { /* private mode */ } } },
   tasks() {
-    const p = hq.base(), bay = !!p?.levels.bay, held = me.bar + (me.bank || 0), bayCost = p ? S.shop(w, me).find((it) => it.id === 'bay')?.cost : undefined;
+    if (adv.gotSeed !== w.seed) { adv.gotSeed = w.seed; adv.got = {}; adv.bayLost = false; }
+    return adv.raw().map((x) => ({...x, done: !!(x.done || adv.got[x.k])}));
+  },
+  raw() {
+    const upCost = Math.min(...S.shop(w, me).filter((it) => it.group === 'ship' && it.id.startsWith('up:') && !it.done).map((it) => it.cost), 1e9), p = hq.base(), away = p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) >= p.r + 70 ? Math.round(Math.hypot(...delta(me.x, me.y, p.x, p.y)) / 10) : 0, bay = !!p?.levels.bay, held = me.bar + (me.bank || 0), bayCost = p ? S.shop(w, me).find((it) => it.id === 'bay')?.cost : undefined;
     return [
       {k: 'rock', done: tut.m.broke || (me.broke || 0) > 0 || held > 0, text: touch ? 'Shoot a rock: hold FIRE' : 'Shoot a rock: click to fire'},
       {k: 'gems', done: held >= 12 || bay, text: `Scoop green gems ${Math.min(12, held)}/12`},
-      {k: 'home', done: (me.bank || 0) >= 12 || bay, text: me.bar ? `Fly your ${me.bar} gems home to ${p?.name || 'your planet'}` : `Fly home to ${p?.name || 'your planet'} and sit on it`},
-      {k: 'bay', done: bay, text: (me.bank || 0) < (bayCost ?? 0) ? `Bank ${bayCost - (me.bank || 0)} more gems for an Engineering Bay` : touch ? 'Tap BUILD: an Engineering Bay' : 'Press B: build an Engineering Bay'},
-      {k: 'up', done: S.STATS.some((k) => me.stat[k] > 0), text: 'Buy a ship upgrade at BUILD'},
+      {k: 'home', done: (me.bank || 0) >= 12 || bay, text: me.bar ? `Fly ${me.bar} gems home` : `Fly home to ${p?.name || 'your planet'} and sit on it`},
+      {k: 'bay', done: bay, text: (me.bank || 0) < (bayCost ?? 0) ? `Bank ${bayCost - (me.bank || 0)} more gems for an Engineering Bay` : touch ? (away ? `Fly HOME (${away})` : 'Tap BUILD') : 'Press B: build an Engineering Bay'},
+      {k: 'up', done: S.STATS.some((k) => me.stat[k] > 0), text: (me.bank || 0) < upCost ? `Bank ${upCost - (me.bank || 0)} more gems for an upgrade` : touch && away ? `Fly HOME (${away})` : touch ? 'Tap BUILD' : 'Buy a ship upgrade at BUILD'},
       {k: 'rent', done: (w.rent && w.rent.n > 0 && !w.rent.live) || adv.keep.rent, text: w.rent?.live ? 'Repo men! Shoot them before they land' : 'Rent day is coming: keep a gun near home'},
       {k: 'retreat', done: tut.m.retreated || adv.keep.retreat, text: touch ? 'Far from home? Tap RETREAT' : 'Far from home? Press R to retreat'},
       {k: 'gun', done: (tut.m.gunfire || 0) > .35 || adv.keep.gun, text: 'Try the gunner seat: GUNNER'},
@@ -1580,6 +1617,8 @@ const adv = {
     if (on && !me.done8 && adv.tasks().every((t) => t.done)) me.done8 = 1;   // the eight missions are done: from now on a countdown may start (after minute 10)
     if (!on) return;
     const t = adv.tasks(); for (const x of t) if (x.done && ['rent', 'retreat', 'gun'].includes(x.k)) adv.mark(x.k);
+    for (const x of adv.raw()) if (x.done) adv.got[x.k] = 1;
+    { const bayNow = !!hq.base()?.levels.bay; if (adv.got.bay && !bayNow && !adv.bayLost) { adv.bayLost = true; news = {text: 'Your bay was destroyed. Rebuild it: BUILD', until: w.t + 8}; } if (bayNow) adv.bayLost = false; }
     $('advn').textContent = `${t.filter((x) => x.done).length}/${t.length}`;
     const txt = adv.next(t); if ($('advt').textContent !== txt) $('advt').textContent = txt;
   },
@@ -1588,7 +1627,9 @@ game.adv = adv;
 game.tut = tut;
 $('tutskip').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tut.end(); });
 $('teach').addEventListener('click', () => { sessionStorage.emberTut = '1'; again(); });
+let hudN = 0;
 function hud() {
+  if (hudN++ & 1) return;   // the bars and text change slowly: every other frame is enough, and the page is not asked for its layout twice as often
   tut.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); adv.tick();
   hq.tick();
   retreat.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000));
@@ -1596,7 +1637,7 @@ function hud() {
   spent();
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
   colonies(); research(); match();
-  html($('alert'), [...(w.t < news.until ? [news.text] : []), ...S.alerts(w, me.id).slice(0, 2)].map((t) => `<span class="pill">${t}</span>`).join('<br>'));
+  html($('alert'), [...S.alerts(w, me.id), ...(w.t < news.until && !(news.info && document.body.classList.contains('adv')) ? [news.text] : [])].slice(0, 1).map((t) => `<span class="pill">${t}</span>`).join('<br>'));
   html($('note'), me.out ? '' : me.hp <= 0 ? `<span class="pill" style="display:inline-block">${S.deathNote(w, me)}<small>New hull in ${Math.ceil(me.down)}. Cargo spilled. Ship and upgrades stay. Small mercies.</small></span>` : w.t < 6 && !firedOnce && !me.bot && !gun.on && !tut.on && !(touch && innerWidth > innerHeight) ? `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${touch ? 'Left thumb flies, FIRE shoots, hold MINE on a rock to cut it. Scoop gems.' : cams.on() ? 'Mouse steers, click shoots, W thrusts, E digs. Scoop gems.' : 'Mouse aims, click shoots, W thrusts, E digs. Scoop gems.'}</span>` : '');
   const fleet = w.drones.filter((d) => d.by === me.id).length;
   if (fleet) { if (!call.isConnected) $('colonies').appendChild(call); html(call.lastChild, `Guards ${fleet}<span>${me.rally ? 'with you' : 'at home'}</span>`); } else call.remove();
@@ -1630,7 +1671,7 @@ function pocket() {
   if (me.points !== tuck.points) { if (me.points > tuck.points) tuck.off = false; tuck.until = now + 8000; tuck.points = me.points; }
   if (!tuck.off && now > tuck.until) tuck.off = true;
   tuck.can = (innerHeight < 460 || narrow()) && me.points > 0 && !S.maxed(me) && me.hp > 0;
-  $('later').style.display = tuck.can ? 'block' : 'none';
+  { const d = tuck.can ? 'block' : 'none'; if (tuck.dsp !== d) { tuck.dsp = d; $('later').style.display = d; } }
   if (tuck.can) html($('later'), tuck.off ? `${me.points} UPGRADE${me.points > 1 ? 'S' : ''}` : 'LATER');
   return tuck.can && tuck.off;
 }
@@ -1649,12 +1690,12 @@ function danger(v) {
   e.style.opacity = +Math.max(flash, low).toFixed(2);
 }
 // the right-hand edge of the widest card: on a phone the cards are wider than their column
-const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => b.getBoundingClientRect().right));
+const cardsRight = () => Math.max(0, ...[...$('colonies').children].map((b) => rc(b).right));
 const narrow = () => innerWidth <= 500; // a phone held upright
 // the top of the screen is shared: the clock, warnings and the wreck note keep between the cards and the radar
 function stackTop() {
-  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, innerHeight / base * .24) * Math.min(1, base) + 16, innerWidth - $('mute').getBoundingClientRect().left + 6); // the wider of radar and buttons
-  $('note').style.top = narrow() ? Math.max(250, ...[...$('colonies').children].map((b) => Math.min(b.getBoundingClientRect().bottom, $('colonies').getBoundingClientRect().bottom) + 8)) + 'px' : ''; // upright phone: under the cards, not over them
+  const a = $('alert'), cards = narrow() ? 0 : cardsRight(), radar = Math.max(Math.min(120, innerHeight / base * .24) * Math.min(1, base) + 16, innerWidth - rc($('mute')).left + 6); // the wider of radar and buttons
+  $('note').style.top = narrow() ? Math.max(250, ...[...$('colonies').children].map((b) => Math.min(rc(b).bottom, rc($('colonies')).bottom) + 8)) + 'px' : ''; // upright phone: under the cards, not over them
   for (const e of [a, $('clock'), $('note')]) { e.style.left = cards ? cards + 6 + 'px' : ''; e.style.right = cards ? radar + 'px' : ''; }
 }
 
@@ -1735,7 +1776,7 @@ function control() {
   const next = S.CLASSES[me.cls].next;
   const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 : 0; // the aim is taken back out of the camera's lean
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
-  return {...(retreat.on ? retreat.input() : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...(retreat.on ? retreat.input() : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 const audio = player(); audio.muted = localStorage.emberMute === '1';
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
@@ -1744,7 +1785,7 @@ addEventListener('click', (e) => e.target.closest?.('button')?.blur());
 const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
 mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
 // your own doings are always heard; the rest fade with distance, and other captains' progress is silent
-const MINE_ONLY = ['carve', 'gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat'];
+const MINE_ONLY = ['carve', 'gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat', 'hopout', 'hop', 'botgot', 'hack', 'handover', 'boing', 'hdown', 'halarm'];
 const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown', 'crack', 'gbreak', 'horn'];
 let news = {text: '', until: 0};
 function sounds() {
@@ -1757,11 +1798,15 @@ function sounds() {
     if (own && e.k === 'gift') news = {text: e.text, until: w.t + 6};
     if (v3 && cams.on() && e.x != null) {   // chips and sparks in the 3D view
       const gemc = [0x3fe6ff, 0xff5adc, 0x7dff6a], rock = [0xd8b07a, 0x9a7a5a, 0xf0e0c0];
-      if (e.k === 'carve') v3.burst(e.x, e.y, 0, [...rock, 0xffe08a], 6, 70, 1.4, .55);
+      if (e.k === 'carve') v3.burst(e.x, e.y, 0, [...rock, 0xffe08a], 6, 90, .5, .8);   // small hard chips that are seen flying, not a ball of light
       else if (e.k === 'break') v3.burst(e.x, e.y, 0, [...rock, ...gemc], 26, 150, Math.max(2, (e.r || 14) * .22), 1);
-      else if (e.k === 'carve') v3.burst(e.x, e.y, 0, [0x8a8f98, 0xb0a090, 0xffe0a0], 5, 70, 1.5, .55);
-      else if (e.k === 'spark') v3.burst(e.x, e.y, 0, [0xffd060, 0xffffff, 0xff8a30], 6, 120, .9, .35);
-      else if (e.k === 'armor') { if (own) news = {text: 'ARMOURED CORE: cut the rocks round it first', until: w.t + 4.5}; }
+      else if (e.k === 'scrapwarn') { if (own) news = {text: 'DRONE COMING', until: w.t + 3}; }
+      else if (e.k === 'scrapshot') { if (own && !sounds.holdHint && touch) { sounds.holdHint = 1; news = {text: 'HOLD FIRE', until: w.t + 4}; } }
+      else if (e.k === 'scrappop') { v3.burst(e.x, e.y, 0, [0xff9a3a, 0xffffff, 0xffc060, 0xff5a2a], 30, 160, 1.7, .9); if (own) { floats.push({x: e.x, y: e.y, r: 30, n: 10, t: w.t}); news = {text: 'FIRST KILL: +10 GEMS', until: w.t + 3.5}; } }
+      else if (e.k === 'scraphit') v3.burst(e.x, e.y, 0, [0xb8c0cc, 0xffd060], 4, 80, .6, .3);
+      else if (e.k === 'handover' && own) { const f = floats.find((q) => q.hand && w.t - q.t < .9 && Math.hypot(q.x - e.x, q.y - e.y) < 90); if (f) { f.n++; f.t = w.t; f.x = e.x; f.y = e.y; } else floats.push({x: e.x, y: e.y, r: 14, n: 1, t: w.t, hand: 1}); }   // several hand-overs at once rise as one +N
+      else if (e.k === 'spark') v3.burst(e.x, e.y, 0, [0xffd060, 0xffffff, 0xff8a30], 3, 110, .5, .3);
+      else if (e.k === 'armor') { if (own) news = {text: e.lock > 0 && !e.n ? `CORE SEALED: opens in ${e.lock} s` : `BREAK THE SHELL FIRST: ${e.n} more of the 6 rocks round the core`, until: w.t + 5}; }
       else if (e.k === 'crack' || e.k === 'gbreak') { v3.burst(e.x, e.y, 0, [0x8a8f98, 0x6c7685, 0xd8c8b0], e.k === 'gbreak' ? 40 : 18, 110, 2.6, 1.2); fx.punch = Math.min(.06, fx.punch + .03); }
       else if (e.k === 'hurt') v3.burst(e.x, e.y, 0, [0xffb030, 0xffe080, 0xffffff], 12, 110, 1.6, .6);
       else if (e.k === 'gem' && own) v3.burst(me.x, me.y, 0, [0x7dff9a, 0xffffff, 0x3fe6ff], 6, 55, 1.5, .45);   // a gem lands in the hold: a little sparkle (the sound plays below)
@@ -1778,7 +1823,7 @@ function sounds() {
     if (own && e.k === 'pay' && w.t - (sounds.payAt ?? -9) > 1.5) audio.play('home', 1);   // the bell as you dock
     if (own && e.k === 'pay') sounds.payAt = w.t;
     if (own && e.k === 'gem' && S.hold && me.bar >= S.hold(me)) audio.play('full', 1);       // the hold is full
-    audio.play(k === 'break' ? 'splinter' : k === 'shot' && !own ? 'foeshot' : k, loud);
+    audio.play(k === 'break' ? 'splinter' : k === 'shot' && !own ? 'foeshot' : ({scrapshot: 'foeshot', scrappop: 'pop', scraphit: 'carve', scrapwarn: 'arrowswitch'})[k] || k, loud);
   }
 }
 // the menu freezes a solo match; a shared arena cannot stop for one player
@@ -1833,6 +1878,7 @@ if (!started) $('play').focus();
   else if (demo === 'hold') { const rv = w.ships.find((s) => s.id !== me.id); if (rv) { me.done8 = 1; me.safe = 1e9; w.t = Math.max(w.t, 601); rv.founded = true; let n = 0; for (const p of w.worlds) if (!p.home && p.owner !== me.id && n < 4) { p.owner = rv.id; p.pop = 1; n++; } } }
   else if (demo === 'base') { me.safe = 1e9; me.delivered = 1; me.bank = 999; const hb = S.baseOf(w, me); me.x = hb.x - hb.r * 2.8; me.y = hb.y + hb.r * .7; me.vx = me.vy = 0; me.a = 0;   /* parked beside the planet, a radius and a half away: ship and building can never be mistaken */ for (const id of ['bay', 'tower', 'yard']) S.buy(w, me, id); w.worlds.filter((p) => !p.home && !p.owner).slice(0, 2).forEach((p) => { p.owner = me.id; p.pop = 1; p.gifted = 0; }); }
   else if (demo === 'giant') { me.safe = 1e9; me.delivered = 1; me.done8 = 1; const G = w.giants[0]; me.x = G.x - 560; me.y = G.y + 40; me.vx = me.vy = 0; me.a = 0; }
+  else if (demo === 'bots') { me.safe = 1e9; me.delivered = 1; me.done8 = 1; me.nbots = 8; const G = w.giants[0]; me.x = G.x - 420; me.y = G.y + 60; me.vx = me.vy = 0; me.a = 0; me.carryHarv = 1; S.placeHarvester(w, me); }
   else if (demo === 'end') setTimeout(() => { w.t = Math.max(w.t, 247); me.kills = 3; w.winner = me.id; w.why = 'most'; }, 600); }, 300); }, 300); }
 
 // ?clean=1 (trailers): no menus, bars or buttons; the ship flies out to the nearest giant section and holds the beam on it, forever
@@ -1855,6 +1901,7 @@ if (q.has('online')) {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.id) { id = m.id; net.fresh = m.fresh; }
+    if (m.v > S.PROTO && !$('newver')) { const b = document.createElement('button'); b.id = 'newver'; b.textContent = 'NEW VERSION: TAP TO RELOAD'; b.addEventListener('pointerdown', () => location.reload()); document.body.appendChild(b); }   // (a newer server than this page: offered once)
     if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (!(INTRO3 && intro.start()) && INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
   ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
@@ -1871,7 +1918,7 @@ function turning(a, b) {
 }
 function coast(dt) {
   dt = Math.max(0, Math.min(dt, .15 - net.ahead)); net.ahead += dt; w.t += dt; // a silent line: hold after 150 ms
-  for (const list of [w.ships, w.rocks, w.gems, w.shots, w.drones]) for (const o of list) { if (o.hp <= 0 && list === w.ships) continue; o.x = S.wrap(o.x + (o.vx || 0) * dt, W); o.y = S.wrap(o.y + (o.vy || 0) * dt, H); }
+  for (const list of [w.ships, w.rocks, w.gems, w.shots, w.drones, w.miners || [], w.scraps || []]) for (const o of list) { if (o.hp <= 0 && list === w.ships) continue; o.x = S.wrap(o.x + (o.vx || 0) * dt, W); o.y = S.wrap(o.y + (o.vy || 0) * dt, H); }
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {

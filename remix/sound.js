@@ -9,15 +9,23 @@ export const SOUNDS = {
   horn: {files: ['alert_horn-1.mp3'], gain: .7, jitter: .01},
   arrowswitch: {files: ['arrow_switch-1.mp3', 'arrow_switch-2.mp3'], gain: .4, jitter: .02},
   pop1: {files: ['block_pop-1.mp3'], gain: .45, jitter: .03}, pop2: {files: ['block_pop-2.mp3'], gain: .45, jitter: .03}, pop3: {files: ['block_pop-3.mp3'], gain: .45, jitter: .03}, pop4: {files: ['block_pop-4.mp3'], gain: .45, jitter: .03}, pop5: {files: ['block_pop-5.mp3'], gain: .45, jitter: .03},
+  hopout: {files: ['hop_out-1.mp3', 'hop_out-2.mp3', 'hop_out-3.mp3'], gain: .3, jitter: .05},
+  hop: {files: ['chirp-1.mp3', 'chirp-2.mp3', 'chirp-3.mp3', 'chirp-4.mp3', 'chirp-5.mp3'], gain: .3, jitter: .08},
+  botgot: {files: ['got_gem-1.mp3', 'got_gem-2.mp3', 'got_gem-3.mp3'], gain: .3, jitter: .04},
+  hack: {files: ['pick_hit-1.mp3', 'pick_hit-2.mp3', 'pick_hit-3.mp3', 'pick_hit-4.mp3'], gain: .22, jitter: .06},
+  handover: {files: ['hand_over-1.mp3', 'hand_over-2.mp3'], gain: .3, jitter: .04},
+  boing: {files: ['boing-1.mp3', 'boing-2.mp3'], gain: .35, jitter: .06},
+  hdown: {files: ['harvester_down-1.mp3'], gain: .5, jitter: .02},
+  halarm: {files: ['harvester_alarm-1.mp3'], gain: .45, jitter: .01},
   beamon: {files: ['beam_start-1.mp3'], gain: .35, jitter: .02},
   beamoff: {files: ['beam_end-1.mp3'], gain: .35, jitter: .02},
   break: {files: ['wallBroken-1.ogg', 'wallBroken-2.ogg'], gain: .2, jitter: .1},
   carve: {files: ['hit_rock-1.mp3', 'hit_rock-2.mp3', 'hit_rock-3.mp3'], gain: .3, jitter: .1},
   gem: {files: ['itemBought.ogg'], gain: .15, jitter: .12},   // (gem1-3 below take over while the pack is loaded)
-  gem1: {files: ['gem1-1.mp3', 'gem1-2.mp3', 'gem1-3.mp3'], gain: .3, jitter: .03},
-  gem2: {files: ['gem2-1.mp3', 'gem2-2.mp3', 'gem2-3.mp3'], gain: .3, jitter: .03},
-  gem3: {files: ['gem3-1.mp3', 'gem3-2.mp3', 'gem3-3.mp3'], gain: .32, jitter: .03},
-  full: {files: ['full-1.mp3', 'full-2.mp3'], gain: .3, jitter: .02},
+  gem1: {files: ['gem1-1.mp3', 'gem1-2.mp3', 'gem1-3.mp3'], gain: .2, jitter: .03},
+  gem2: {files: ['gem2-1.mp3', 'gem2-2.mp3', 'gem2-3.mp3'], gain: .2, jitter: .03},
+  gem3: {files: ['gem3-1.mp3', 'gem3-2.mp3', 'gem3-3.mp3'], gain: .21, jitter: .03},
+  full: {files: ['full-1.mp3', 'full-2.mp3'], gain: .2, jitter: .02},
   home: {files: ['home-1.mp3', 'home-2.mp3'], gain: .4, jitter: .02},
   splinter: {files: ['splinter-1.mp3', 'splinter-2.mp3', 'splinter-3.mp3'], gain: .38, jitter: .05},
   point: {files: ['menuPick.ogg'], gain: .2, jitter: .06},
@@ -39,7 +47,7 @@ export const SOUNDS = {
 const FALL = {splinter: 'break', home: 'pay', full: 'point'};
 export const HUM = {file: 'beam_loop-1.mp3', gain: .35};   // the laser's drone, looped while the beam is on
 // the audio session's synthesised pack (mp3 only, no ogg twin): checks treat it apart from the recorded clips
-export const PACK = new Set([...['crack', 'gbreak', 'horn', 'arrowswitch', 'pop1', 'pop2', 'pop3', 'pop4', 'pop5'].flatMap((k) => SOUNDS[k].files), ...['shot', 'foeshot', 'beamon', 'beamoff', 'carve', 'hurt', 'wreck', 'pop'].flatMap((k) => SOUNDS[k].files), ...['gem1', 'gem2', 'gem3', 'full', 'home', 'splinter'].flatMap((k) => SOUNDS[k].files), HUM.file]);
+export const PACK = new Set([...['hopout', 'hop', 'botgot', 'hack', 'handover', 'boing', 'hdown', 'halarm', 'crack', 'gbreak', 'horn', 'arrowswitch', 'pop1', 'pop2', 'pop3', 'pop4', 'pop5'].flatMap((k) => SOUNDS[k].files), ...['shot', 'foeshot', 'beamon', 'beamoff', 'carve', 'hurt', 'wreck', 'pop'].flatMap((k) => SOUNDS[k].files), ...['gem1', 'gem2', 'gem3', 'full', 'home', 'splinter'].flatMap((k) => SOUNDS[k].files), HUM.file]);
 export const MUSIC = {file: 'musicBattle.ogg', gain: .12, loop: true};
 export function player(base = 'sound/') {
   let ac = null, bus = null, mg = null, muted = false, streak = 0, gemAt = -9, humSrc = null, popN = 0, popAt = -9; const clips = {}, last = {}, pick = {};

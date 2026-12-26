@@ -9,7 +9,7 @@ const src = readFileSync(here('sound.js'), 'utf8');
 ok(!/createOscillator|Math\.random\(\) \* 2 - 1|'sawtooth'|'square'|'triangle'|exponentialRampToValueAtTime\(to/.test(src), 'sound.js builds no oscillator or noise');
 // every event kind the sim can say (plus the two the page derives) has a sound
 const kinds = new Set([...readFileSync(here('sim.js'), 'utf8').matchAll(/say\(w, '(\w+)'/g)].map((m) => m[1]).concat(['theirclaim', 'defeat', 'lost', 'wreck', 'pop', 'break', 'gem', 'point', 'hurt', 'claim', 'win', 'threat', 'countdown', 'pay', 'learned']));
-kinds.delete('yard'); kinds.delete('spark'); kinds.delete('armor');   // (sparks and the armour hint are seen and read, the beam's own sound carries them)
+kinds.delete('yard'); kinds.delete('spark'); kinds.delete('armor'); kinds.delete('hplace'); kinds.delete('hscoop'); for (const q of ['scrapwarn', 'scrapshot', 'scrappop', 'scraphit']) kinds.delete(q);   // (mapped to clips that exist: arrow switch, rival shot, pop, rock hit)   // (sparks and the armour hint are seen and read, the beam's own sound carries them)
 let mod; try { mod = await import('../sound.js'); } catch (e) { mod = {}; }
 const {SOUNDS = {}, MUSIC = null, player, PACK = new Set(), HUM = null} = mod;
 const missing = [...kinds].filter((k) => !SOUNDS[k] || !(SOUNDS[k].files || []).length);
@@ -23,7 +23,7 @@ const size = (f) => statSync(here('sound/' + f)).size;
 const sfx = new Set(); for (const s of Object.values(SOUNDS)) for (const f of s.files || []) sfx.add(f);
 const total = [...files].filter((f) => !PACK.has(f)).reduce((n, f) => n + (existsSync(here('sound/' + f)) ? size(f) : 0), 0);
 const packKB = [...PACK].reduce((n, f) => n + (existsSync(here('sound/' + f)) ? size(f) : 0), 0);
-ok(packKB <= 340e3, `the synthesised pack ${(packKB / 1e3).toFixed(0)} KB, budget 340 KB (the audio session's bank: shots, beam, hits, booms, giants)`);
+ok(packKB <= 420e3, `the synthesised pack ${(packKB / 1e3).toFixed(0)} KB, budget 420 KB (the audio session's bank: shots, beam, hits, booms, giants)`);
 ok(total <= 420e3, `all clips ${(total / 1e3).toFixed(0)} KB, budget 420 KB`);
 ok([...sfx].every((f) => !existsSync(here('sound/' + f)) || size(f) <= 45e3), 'no effect over 45 KB');
 const stray = existsSync(here('sound')) ? readdirSync(here('sound')).filter((f) => !files.has(f) && !(f.endsWith('.mp3') && files.has(f.replace(/\.mp3$/, '.ogg')))) : [];

@@ -1,5 +1,5 @@
 # shared by the page checks: serve remix/ on a free local port and open the game at the two play sizes
-import sys, threading, functools, http.server, socketserver, pathlib
+import os, sys, threading, functools, http.server, socketserver, pathlib
 from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding='utf-8')  # card text carries symbols
 ROOT = str(pathlib.Path(__file__).resolve().parent.parent)
@@ -18,6 +18,7 @@ def play(pg):
     if pg.query_selector('#play') and pg.is_visible('#play'): pg.click('#play'); drawn(pg)
 _play = play
 def pages(tags, query='seed=11&bots=0&home=0&intro=0', play=True, tray=True):
+    if 'cam=' not in query and os.environ.get('CAM') == 'b': query += '&cam=b'   # CAM=b runs the check against the 3D picture
     if 'rts=' not in query: query += '&rts=0'  # the older checks measure the game under its auto-building rules; the base has its own checks (rts=1)
     srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(H, directory=ROOT)); srv.daemon_threads = True
     threading.Thread(target=srv.serve_forever, daemon=True).start()

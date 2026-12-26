@@ -8,6 +8,7 @@ import {make as makePlanets} from './planet3d.js';
 import {shipModel} from './ship3d.js';
 import {buildingModel} from './bldg3d.js';
 import {rockModel} from './rock3d.js';
+import {Vox as VoxB} from './voxel.js';
 import {makeRock} from './carve/carve.js';
 import {RockMesh, Chips, rockMaterial} from './carve/three.js';   // B1b: core/carve (anchor-demo 9958dda4), one cut-for-real section per giant
 const BUILDINGS = {bay: .5, tower: .46, yard: .46};   // the real models that stand on a planet (Tripo: base-station, defence-turret, colony-station-v2), as a fraction of the planet's radius
@@ -75,7 +76,7 @@ export async function make(S, art, before) {
   // models, fetched when first wanted
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = {}, pending = {};
   function want(name) {
-    { const rm = /^rock(\d)(_hi)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = rockModel(T, +rm[1]))); }
+    { const rm = /^rock(\d)(_hi|_lo)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = rockModel(T, +rm[1], rm[2] === '_lo'))); }
     if (VOX.has(name)) return pending[name] ||= Promise.resolve().then(() => (models[name] = shipModel(T, name)));
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .3); if (name.startsWith('rock')) { m.color.setRGB(1.6, 1.38, 1.1); m.emissive = new T.Color(0x241a38); } if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
@@ -235,6 +236,42 @@ export async function make(S, art, before) {
     }
     return c;
   }
+  // MINER BOTS: tiny cube fellows (body, one big eye, a pick), one instanced mesh for all of them, a second for the helmet lamp in the owner's colour and a third for the gem on the back; HARVESTERS: a scoop platform
+  const botV = new VoxB(), botS = 1;
+  botV.box(-2, 0, -2, 2, 4, 2, 0xffd51f); botV.box(-2, 0, -2, 2, 0, 2, 0xc99a10); botV.box(-1, 5, -1, 1, 5, 1, 0xd8d8d8);   // body and helmet top
+  botV.box(-1, 2, 3, 1, 4, 3, 0xffffff); botV.set(0, 3, 3, 0x161616); botV.box(-2, 1, 3, 2, 1, 3, 0x5a3a14);                   // the big eye and a strap
+  botV.box(3, 1, 0, 4, 2, 1, 0xc4c8d0); botV.box(4, 3, 0, 5, 3, 0, 0xc4c8d0); botV.box(-4, 1, 0, -3, 2, 1, 0xffd51f);          // pick arm and the other arm
+  botV.box(-1, 0, -3, -1, 0, -3, 0x333333); botV.box(1, 0, -3, 1, 0, -3, 0x333333);
+  const botGeo = botV.geometry(T, {size: 1 / 6, jitter: .03, seed: 4, center: true}), botMat = new T.MeshLambertMaterial({vertexColors: true, color: 0xd8d8d8, emissive: 0x2a2418});
+  const MAXB = 40, botMesh = new T.InstancedMesh(botGeo, botMat, MAXB), lampMesh = new T.InstancedMesh(new T.BoxGeometry(.2, .2, .2), new T.MeshBasicMaterial({toneMapped: false}), MAXB), gemMesh = new T.InstancedMesh(new T.BoxGeometry(.26, .26, .26), new T.MeshBasicMaterial({color: 0x7dff6a, toneMapped: false}), MAXB);
+  for (const m of [botMesh, lampMesh, gemMesh]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
+  const hv = new VoxB();
+  hv.box(-12, 0, -9, 12, 2, 9, 0x3d414c); hv.box(-12, 0, -9, 12, 0, 9, 0x15858c); hv.box(-10, 3, -7, 10, 5, 7, 0xd8bd86); hv.box(-10, 3, -7, 10, 3, 7, 0xe8601a);
+  hv.box(-4, 6, -3, 4, 9, 3, 0x15858c); hv.box(-2, 7, 3, 2, 9, 10, 0x8a8f98); hv.box(-5, 3, 8, 5, 6, 13, 0x25272e); hv.box(-4, 4, 12, 4, 6, 15, 0x8a8f98);   // the big scoop at the front
+  hv.box(-12, 3, -9, -12, 7, -9, 0xe8601a); hv.box(12, 3, -9, 12, 7, -9, 0xe8601a); hv.box(-12, 3, 9, -12, 7, 9, 0xe8601a); hv.box(12, 3, 9, 12, 7, 9, 0xe8601a);
+  const hvGeo = hv.geometry(T, {size: 1 / 12, jitter: .04, seed: 8, center: 'bottom'}), harvMeshes = new Map(), lampGeo = new T.BoxGeometry(.1, .1, .1);
+  const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpV = new T.Vector3(), tmpS = new T.Vector3(), upY = new T.Vector3(0, 1, 0), tmpC = new T.Color();
+  function miners(w, o, now, myCls) {
+    let n = 0;
+    for (const m of w.miners || []) {
+      if (m.st === 'dock' || m.st === 'dead' || n >= MAXB) continue;
+      const [dx, dy] = S.delta(O.x, O.y, m.x, m.y); if (Math.hypot(dx, dy) < (SIZE[myCls] || 24) * 1.4) continue;   // none of your own bots is drawn on top of your ship
+      const face = Math.atan2(m.vy || 0, m.vx || 1), bob = 2.2 + Math.sin(now * 9 + n) * 1.2 + (m.st === 'mine' ? Math.abs(Math.sin(now * 14 + n)) * 2.5 : 0);
+      tmpQ.setFromAxisAngle(upY, -face + Math.PI / 2); tmpV.set(dx, 9 + bob, dy); tmpS.setScalar(14); tmpM.compose(tmpV, tmpQ, tmpS); botMesh.setMatrixAt(n, tmpM);
+      tmpV.set(dx, 9 + bob + 9, dy); tmpM.compose(tmpV, tmpQ, tmpS); lampMesh.setMatrixAt(n, tmpM); lampMesh.setColorAt(n, tmpC.setStyle(o.colour(m.by)));
+      tmpV.set(dx, 9 + bob + 5, dy); tmpS.setScalar(m.gem ? 14 : 0); tmpM.compose(tmpV, tmpQ, tmpS); gemMesh.setMatrixAt(n, tmpM);
+      n++;
+    }
+    botMesh.count = lampMesh.count = gemMesh.count = n; botMesh.instanceMatrix.needsUpdate = lampMesh.instanceMatrix.needsUpdate = gemMesh.instanceMatrix.needsUpdate = true; if (lampMesh.instanceColor) lampMesh.instanceColor.needsUpdate = true;
+    const seen = new Set();
+    for (const h of w.harvs || []) {
+      seen.add(h.id); let g3 = harvMeshes.get(h.id);
+      if (!g3) { g3 = new T.Group(); g3.add(new T.Mesh(hvGeo, new T.MeshLambertMaterial({vertexColors: true, color: 0xd8d8d8, emissive: 0x30343c}))); const lp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({color: o.colour(h.by), toneMapped: false})); lp.scale.setScalar(5); lp.position.set(0, 10.5, 0); g3.add(lp); g3.userData.lamp = lp; scene.add(g3); harvMeshes.set(h.id, g3); }
+      const [dx, dy] = S.delta(O.x, O.y, h.x, h.y); g3.position.set(dx, -2, dy); g3.scale.setScalar(26); g3.rotation.y = now * .1; g3.visible = true; g3.userData.lamp.material.color.set(o.colour(h.by));
+    }
+    for (const [id, g3] of harvMeshes) if (!seen.has(id)) { scene.remove(g3); harvMeshes.delete(id); }
+  }
+  const rockInst = {}, rEul = new T.Euler(), rQ = new T.Quaternion(), rP = new T.Vector3(), rS = new T.Vector3(), rM = new T.Matrix4();
   const roll = new Map();
   let frameNo = 0, yaw = null, speedK = 0, W0 = 0, H0 = 0, last = null;
   const v = new T.Vector3(), eye = new T.Vector3(), look = new T.Vector3();
@@ -296,6 +333,11 @@ export async function make(S, art, before) {
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
       m.position.set(dx, -4, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = Math.PI / 2; // the guard's front is +Z; the gunner's cannon (drone.glb) still points +x
     }
+    for (const d of w.scraps || []) {   // the newcomer's scrap drone: the block drone with red lamps, glowing up before it fires
+      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
+      const m = take('guard', '#ff4a3a', 1.1); if (!m) continue;
+      m.position.set(dx, 2 + Math.sin(w.t * 3 + d.t0) * 2, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (1.5 + (d.wind ? .25 : 0))); m.userData.inner.rotation.y = Math.PI / 2;
+    }
     let hiLeft = 8;
     for (const rk of w.rocks) {
       const [dx, dy] = S.delta(O.x, O.y, rk.x, rk.y); if (Math.hypot(dx, dy) > FAR) continue;
@@ -309,19 +351,23 @@ export async function make(S, art, before) {
           else if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) g3.visible = false; } }
         carveStat.ms += performance.now() - t0; continue;
       }
-      const L = art.rockLook(rk, w.t), near = Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 9 + 120, tintCol = ['#7aa8e0', '#6f95c8', '#c8946a'][L.tint];   // a cold rim on every rock, a little warmer or colder on some   // close rocks use the detailed mesh (rockN_hi), the field the light one
-      let m = near && hiLeft > 0 ? take('rock' + L.kind + '_hi', tintCol, .3) : null; if (m) hiLeft--; else m = take('rock' + L.kind, tintCol, .3); if (!m) continue;
-      m.position.set(dx, 0, dy);
-      { const gm = m.children[1], de = Math.hypot(dx - eye.x, eye.y, dy - eye.z); if (gm) gm.scale.setScalar(clamp(de / (rk.r * 7 + 60), .4, 1) * (H0 > W0 ? .75 : 1)); }   // gems shrink when the rock is close, so they never fill the screen
-      const spin = L.turn * 5;
-      m.rotation.set(spin * .7 + L.kind, spin, spin * .4);
-      m.scale.set(rk.r * 1.06 * L.sx * L.flip, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06);   // every rock a little squashed or mirrored
-      if (Math.hypot(dx - eye.x, eye.y, dy - eye.z) < rk.r * 1.25 + 8) m.visible = false; // never look out from inside a rock
+      const L = art.rockLook(rk, w.t), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + L.kind + (de > 380 + rk.r * 2 ? '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
+      if (!src) { want(nm).catch(() => {}); continue; }
+      if (de < rk.r * 1.25 + 8) continue;   // never look out from inside a rock
       { // what lies between the camera and your ship is cleared away, so the ship and the crosshair are never hidden behind a rock or a giant's section
         const ex = eye.x, ey = eye.y, ez = eye.z, sx = -ex, sy = 4 - ey, sz = -ez, L2 = sx * sx + sy * sy + sz * sz, t = ((dx - ex) * sx + (0 - ey) * sy + (dy - ez) * sz) / L2;
-        if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) m.visible = false; }
+        if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) continue; }
       }
+      // one instanced mesh per rock model (a draw call for all of its rocks) and one for their gem cubes, which shrink when the rock is close
+      let inst = rockInst[nm]; if (!inst) { const mat = src.children[0].material; inst = rockInst[nm] = {mesh: new T.InstancedMesh(src.children[0].geometry, mat, 160), gems: new T.InstancedMesh(src.userData.gems, blockGem, 160), n: 0}; for (const k of [inst.mesh, inst.gems]) { k.frustumCulled = false; k.count = 0; scene.add(k); } }
+      if (inst.n >= 160) continue;
+      const spin = L.turn * 5, gs = clamp(de / (rk.r * 7 + 60), .4, 1) * (H0 > W0 ? .75 : 1);
+      rEul.set(spin * .7 + L.kind, spin, spin * .4, 'YXZ'); rQ.setFromEuler(rEul); rP.set(dx, 0, dy);
+      rS.set(rk.r * 1.06 * L.sx * L.flip, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06); rM.compose(rP, rQ, rS); inst.mesh.setMatrixAt(inst.n, rM);
+      rS.multiplyScalar(gs); rM.compose(rP, rQ, rS); inst.gems.setMatrixAt(inst.n, rM); inst.n++;
     }
+    for (const nm in rockInst) { const k = rockInst[nm]; k.mesh.count = k.gems.count = k.n; k.mesh.instanceMatrix.needsUpdate = k.gems.instanceMatrix.needsUpdate = true; k.n = 0; }
+    miners(w, o, performance.now() / 1000, me.cls);
     for (const [id, c] of carved) if (c.now !== frameNo) { scene.remove(c.rm.group); c.rm.dispose(); carved.delete(id); }   // a carved rock that is gone or far
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
@@ -352,7 +398,7 @@ export async function make(S, art, before) {
     want, frame, project, canvas, SIZE, stand, cam, burst, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
-    loaded: (name) => !!models[name], carveStat, carvedCount: () => carved.size,
+    loaded: (name) => !!models[name], info: () => ({calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, programs: R.info.programs?.length}), carveStat, carvedCount: () => carved.size,
     lighter() { if (ratio > 1) { ratio = 1; W0 = 0; } },
   };
 }

@@ -1212,6 +1212,24 @@
    "title": "Two giants (8-12x a rock) from the first second between the homes, cut a neck and the section breaks off, half the gems in the core, arrow data to the biggest ore, a quiet belt at every home, map 18% wider",
    "check": "node checks/giants.mjs",
    "state": "done"
+  },
+  {
+   "id": "miner-bots",
+   "title": "Miner bots hop out while MINE is held, carry one gem each to the nearest of harvester/ship/home, need two hits, return after 20 s, cost 4 (max 8); the harvester costs 30, banks slowly, can be shot down; 8 bots raise a miner's income 20-80 %",
+   "check": "node checks/bots.mjs",
+   "state": "done"
+  },
+  {
+   "id": "first-fight",
+   "title": "The newcomer's first fight: one weak scrap drone 60-75 s in from the side the ship faces, announced, never wrecks, dies to a few bolts and pays 10 gems; the scripted newcomer fights by 75 s, wins 90 %, and is not later to planet and upgrade",
+   "check": "node checks/scrap.mjs",
+   "state": "done"
+  },
+  {
+   "id": "old-server-world",
+   "title": "The page survives a recorded world message from an OLD server (no giants/miners/harvesters/drones, 2400 wide): helpers do not throw, no unguarded use of the new fields",
+   "check": "node checks/old-world.mjs",
+   "state": "done"
   }
  ]
 }

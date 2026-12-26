@@ -1,5 +1,5 @@
 // The shared arena itself, without any network code: server.mjs (local) and server/worker.js (Cloudflare) both run it.
-import {newWorld, addShip, addBot, place, step, DT} from '../sim.js';
+import {newWorld, addShip, addBot, place, step, DT, PROTO} from '../sim.js';
 
 export const MAX_PLAYERS = 12;
 const REMATCH = 15;
@@ -11,7 +11,7 @@ export function clean(m) {
   if (!m || typeof m !== 'object') return out;
   if (Number.isFinite(m.turn)) out.turn = Math.max(-1, Math.min(1, m.turn));
   if (Number.isFinite(m.aim)) out.aim = m.aim;
-  for (const k of ['thrust', 'fire', 'laser', 'rally']) out[k] = m[k] ? 1 : 0;
+  for (const k of ['thrust', 'fire', 'laser', 'rally', 'place']) out[k] = m[k] ? 1 : 0;   // (place: set the carried harvester down; only a base-mode world has one to carry)
   for (const k of ORDERS) if (typeof m[k] === 'string' && m[k].length < 20) out[k] = m[k];
   return out;
 }
@@ -51,7 +51,7 @@ export function createArena({bots = 3, seed = Date.now() % 100000, late = false}
       const p = {id: 'p' + ++count, name: 'Captain ' + count, input: {}, send};
       const m = pick();
       players.add(p); enter(m, p);
-      send(JSON.stringify(late && busy && !along(m) && m.players.size === 1 ? {id: p.id, fresh: true} : {id: p.id}));
+      send(JSON.stringify(late && busy && !along(m) && m.players.size === 1 ? {id: p.id, fresh: true, v: PROTO} : {id: p.id, v: PROTO}));
       return {
         message(text) {
           try {
@@ -89,7 +89,8 @@ export function createArena({bots = 3, seed = Date.now() % 100000, late = false}
             w.next = Math.ceil(REMATCH - m.over); // the page counts it down
           }
           if (++m.ticks % 3 === 0 && m.players.size) {
-            const msg = JSON.stringify({w: {...w, events: m.events}}); m.events = [];
+            const slim = {...w, events: m.events, giants: w.giants.map(({parts, ...G}) => G)};   // a giant's parts are the same objects as its rocks: sent once, not twice
+            const msg = JSON.stringify({w: slim}, (k, v) => k === 'link' || k === 'shell' ? undefined : typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v); m.events = [];   // the necks only matter to the server; numbers to 2 decimals
             for (const p of m.players) p.send(msg);
           }
         }
