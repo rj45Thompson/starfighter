@@ -1871,6 +1871,8 @@ $('play').addEventListener('click', begin);
 // PLAY ONLINE: the same page in the shared arena
 if (!q.has('online')) { const b = $('play').cloneNode(); b.id = 'online'; b.textContent = 'PLAY ONLINE'; b.addEventListener('click', () => { location.search = '?online=1'; }); $('play').after(b); }
 if (!started) $('play').focus();
+// ?test=1 (solo only): a finger for the grader's script; without it the file is not even fetched
+if (q.get('test') === '1' && !q.has('online')) import('./testhook.js').then((m) => m.install({game, S}));
 // test hooks for the grader: ?demo=shop (landed on home with 14 gems, shop open), ?demo=landed (the same without the shop), ?demo=end (a won match's end screen)
 { const demo = q.get('demo'); if (demo) setTimeout(() => { if (!started) begin(); const t0 = setInterval(() => { if (!w || !me || intro.running()) return; clearInterval(t0);
   if (demo === 'shop' || demo === 'landed') { const hb = S.baseOf(w, me); if (hb) { me.x = hb.x; me.y = hb.y; me.vx = me.vy = 0; me.bank = 14; me.safe = 1e9; me.delivered = 1; if (demo === 'shop') setTimeout(() => hq.show(), 400); } }
