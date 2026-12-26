@@ -3,6 +3,7 @@
 //   __astro.aimNearest(kind, {fly: 0})  kind: rock, gem, drone, ship, home, repo; steers the nose at it until told otherwise; fly: also keep that many units away. null lets go
 //   __astro.hold(button, on)            button: fire, mine, build, home, pause, resume, more, back, retreat, gunner, or tile:<id> in the shop
 //   __astro.tap(button)                 press and let go
+//   __astro.tiles()                   what the shop sells: [{id, name, price, affordable, why, done}]; buy by touch: tap('build'), tap('tile:' + id), tap('back'). affordable: a tap buys it now
 //   __astro.give(credits)               gems into the bank
 //   __astro.state()                     what is on the screen and in the world, as plain data
 export const BUTTONS = {fire: '#fire', mine: '#laser', build: '#build', home: '#build', pause: '#pauseq', resume: '#resume', more: '#tray', back: '#basedone', retreat: '#retreat', gunner: '#gun'};
@@ -12,6 +13,7 @@ export function install({game, S, doc = document, win = window, canvas = doc.get
   const send = (el, type, id, x, y) => el.dispatchEvent(new win.PointerEvent(type, {bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: 'touch', isPrimary: false, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y}));
   const at = (name) => {
     const el = doc.querySelector(name.startsWith('tile:') ? `#base .tile[data-id="${name.slice(5)}"]` : BUTTONS[name] || '#none'); if (!el) return null;
+    if (name.startsWith('tile:')) el.scrollIntoView?.({block: 'center'});   // a finger would scroll the list to it
     const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = r.width ? doc.elementFromPoint(x, y) : null;
     return top && (top === el || el.contains(top)) ? {el: top, x, y} : null;
   };
@@ -44,6 +46,7 @@ export function install({game, S, doc = document, win = window, canvas = doc.get
       if (at(name)?.el === p.el) p.el.dispatchEvent(new win.MouseEvent('click', {bubbles: true, cancelable: true, clientX: p.x, clientY: p.y})); return true;   // a finger that comes up on the same thing is also a click
     },
     tap(name) { return api.hold(name, true) && api.hold(name, false); },
+    tiles() { return S.shop(game.w, game.me).map((i) => ({id: i.id, name: i.name, price: i.cost, affordable: !i.why && !i.done, why: i.why || null, done: !!i.done})); },
     give(credits) { const n = Math.max(0, Math.floor(+credits || 0)); game.me.bank = (game.me.bank || 0) + n; return game.me.bank; },
     state() {
       const w = game.w, me = game.me, home = w.worlds.find((p) => p.home === me.id && p.owner === me.id) || w.worlds.find((p) => p.owner === me.id), text = (id) => { const e = doc.getElementById(id); return e && e.offsetWidth && win.getComputedStyle(e).visibility !== 'hidden' ? e.textContent.trim() : ''; }, dr = near('drone');

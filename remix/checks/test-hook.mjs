@@ -17,4 +17,6 @@ sent.length = 0; const t = A.aimNearest('rock'), [dx, dy] = [t.dx, t.dy], off = 
 ok(dn?.[0] === 'c' && dn[3] < 195 && mv && Math.sign(mv[3] - dn[3]) === Math.sign(off), 'aimNearest(rock) puts a thumb on the left side and leans toward the rock');
 A.aimNearest(null); frames.shift()?.(); ok(sent.at(-1)[1] === 'pointerup', 'aimNearest(null) lets the stick go');
 const b0 = me.bank || 0; ok(A.give(30) === b0 + 30 && A.give(-5) === b0 + 30, 'give(30) banks 30 gems, a negative number nothing'); const s = A.state(); ok(s.bank === b0 + 30 && Array.isArray(s.bots) && JSON.stringify(s).length > 200, 'state() is plain data');
+{ w.rts = true; me.bank = 13; const T = A.tiles(), by = (id) => T.find((t) => t.id === id); ok(by('bay')?.affordable === true && by('bay').price === 12 && by('bay').name === 'Engineering Bay', 'tiles() lists the bay with its price, affordable with 13 gems');
+  ok(by('tower')?.affordable === false && /Bay/.test(by('tower').why), 'the tower is not, and says why'); me.bank = 3; ok(!A.tiles().some((t) => t.affordable), 'with 3 gems nothing is'); console.log('     ids: ' + T.map((t) => t.id).join(' ')); }
 process.exit(bad ? 1 : 0);
