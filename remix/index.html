@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
-<meta name="color-scheme" content="dark"><style>html,body{background:#060a22}</style>
+<meta name="color-scheme" content="dark"><style>html,body{background:#060a22}body.touch #tag{left:56px}body.touch:has(#fsBack) #tag{left:calc(max(8px,env(safe-area-inset-left)) + 112px)}   /* the pause button (8-48 px) never covers the name */
+</style>
 <meta name="build" content="astro-1223-f">
 <script src="mute.js" data-game="astro" data-own="emberMute=1"></script>
 <script src="fit.js" data-home="https://rj45thompson.github.io/anchor-demo/arcade/"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Broke Astro Miner Simulator</title><link rel="icon" href="data:,">
@@ -531,7 +532,9 @@ const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.widt
 
 let cam = null, vw = 0, vh = 0, zoom = 1, base = 1;
 // screen place of a world point, taking the short way round the wrapping arena
-let at = (o) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); return [vw / 2 + dx, vh / 2 + dy]; };
+// on a phone held sideways the bars (HULL, SHIELD, ENERGY, CARGO) stand in the lower middle: the world is carried 34 px up so the home planet is not under them
+const camDy = () => (document.body.classList.contains('touch') && innerHeight < 460 && innerWidth > innerHeight ? 34 : 0) / zoom;
+let at = (o) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); return [vw / 2 + dx, vh / 2 + dy - camDy()]; };
 const seen = (x, y, r) => x > -r && y > -r && x < vw + r && y < vh + r;
 function poly(x, y, pts, fill, a = 0, stroke) {
   g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath();
@@ -1230,6 +1233,8 @@ function covered(left, top, right, bottom) {
   if (!cams.bare && hit(innerWidth - R - e - 4, 0, innerWidth, R + e + 4)) return true;
   const t = rc($('tag'));
   if (t.width > 0 && hit(t.left - 4, t.top - 4, t.right + 4, t.bottom + 4)) return true;
+  const pz = rc($('pauseq'));   // a name is never written under the pause button
+  if (pz.width > 0 && hit(pz.left - 6, pz.top - 6, pz.right + 6, pz.bottom + 6)) return true;
   const bd = rc($('build'));   // a world's name never runs under the BUILD / HOME button
   return bd.width > 0 && hit(bd.left - 6, bd.top - 6, bd.right + 6, bd.bottom + 6);
 }
@@ -1273,10 +1278,11 @@ function drawWorld(p) {
   const line = Math.max(14, 15 / zoom), under = y + p.r + 24, hidden = document.body.classList.contains('touch') && (under + line) * zoom > innerHeight - 150 && (x * zoom > innerWidth - 150 || x * zoom < 150); let ly = hidden ? y - p.r - 12 - line : under;
   const note = S.worldNote(p, me.id, w.rts), hw = Math.max(g.measureText(p.name).width, g.measureText(note).width) / 2 + 4, lm = hw + 10 / zoom, lx = Math.max(lm, Math.min(vw - lm, x)); if (x + p.r < 0 || x - p.r > vw) return; // a label on the screen is not cut by its edge
   for (const id of ['build', 'vitals', 'barrow', 'adv']) { const r = rc($(id)); // under BUILD, the bars or the bottom line: above the planet instead, so "bring gems here" can be read
-    if (r.width && (lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) { ly = y - p.r - 12 - line * 1.4; const [sx, sy] = at(me); if (Math.abs(lx - sx) < hw + 24 && ly + line * 1.3 > sy - 34 && ly - line < sy + 34) ly = sy - 40 - line * 1.3; break; } }   // and never on top of your own ship
+    if (r.width && (lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) { ly = y - p.r - 12 - line * 1.4; const [sx, sy] = at(me); if (Math.abs(lx - sx) < hw + 24 && ly + line * 1.3 > sy - 56 && ly - line < sy + 40) ly = sy - 62 - line * 1.3; break; } }   // and never on top of your own ship
+  if (document.body.classList.contains('touch') && innerHeight < 460 && innerWidth > innerHeight && p.owner === me.id) { const [, sy2] = at(me); ly = Math.min(ly, y - p.r - 12 - line * 1.4, sy2 - 62 - line * 1.3); }   // sideways phone: the outpost's words stand ABOVE ship and planet, never on the rim or under the bars
   if (document.body.classList.contains('touch')) for (const id of ['fire', 'laser']) { const r = rc($(id)); // still under a button: up over it
     if ((lx - hw) * zoom < r.right && r.left < (lx + hw) * zoom && (ly - line) * zoom < r.bottom && r.top < (ly + line * 1.3) * zoom) ly = (r.top - 4) / zoom - line * 1.3; }
-  if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.save(); g.fillStyle = 'rgba(13,11,15,.72)'; g.fillRect(lx - hw - 2, ly - line + 3 / zoom, hw * 2 + 4, line * 2.35); g.restore(); g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); }   // a small dark plate behind the words, so they read over rocks
+  if (!covered((lx - hw) * zoom, (ly - line) * zoom, (lx + hw) * zoom, (ly + line * 1.3) * zoom)) { g.save(); if (p.owner === me.id && p.stock > 0 && /bring gems/.test(note)) g.globalAlpha = .3; g.fillStyle = 'rgba(13,11,15,.72)'; g.fillRect(lx - hw - 2, ly - line + 3 / zoom, hw * 2 + 4, line * 2.35); g.restore(); g.save(); if (p.owner === me.id && p.stock > 0 && /bring gems/.test(note)) g.globalAlpha = .3; g.fillText(p.name, lx, ly); g.fillText(note, lx, ly + line); g.restore(); }   // a small dark plate behind the words, so they read over rocks
   (game.labels ||= {})[p.id] = {x: lx * zoom, y: ly * zoom, line: line * zoom, w: hw * 2 * zoom, t: w.t};
 }
 // the mining laser: a hot beam with a bright core, a glow and sparks where it cuts; craters on the rock are drawn with the rock
@@ -1856,7 +1862,7 @@ function steer3() {
 function control() {
   const n = S.STATS.findIndex((_, i) => keys['Digit' + (i + 1)]);
   const next = S.CLASSES[me.cls].next;
-  const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 : 0; // the aim is taken back out of the camera's lean
+  const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 + camDy() * zoom : 0; // the aim is taken back out of the camera's lean
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
   return {...(retreat.on ? retreat.input() : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
