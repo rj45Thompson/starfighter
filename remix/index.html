@@ -1469,6 +1469,7 @@ function upLine(k) {
 const moment = {on: false, t0: 0};
 function shipPose(P0, yaw, size) { const a = yaw + .8, d = size * 3.4 + 20; return {eye: {x: Math.cos(a) * d, y: size * 1.0 + 4, z: Math.sin(a) * d}, look: {x: 0, y: 0, z: 0}, fov: 42}; }
 function newShip(before) {
+  if (gun.want) gun.leave(); // out of the gunner's seat (or on the way into it): it was made for the old hull
   const k = S.CLASSES[me.cls], o = S.CLASSES[before] || k; moment.on = true; moment.t0 = w.t; cams.pose = shipPose; hq.hide();
   const c = $('shipcard'); c.style.display = 'block'; c.innerHTML = `<small>NEW SHIP</small><b>${k.name}</b><span>HULL ${o.hull} \u203a ${k.hull} &nbsp; HOLD ${o.hold} \u203a ${k.hold}</span><span>${k.about}</span>`;
   audio.play('learned', 1); fx.kick && fx.kick(3);
