@@ -1997,14 +1997,16 @@ $('note').addEventListener('click', (e) => { if (e.target.id === 'solo') locatio
 if (q.has('online')) {
   const ws = new WebSocket(arenaUrl()); let id = null;
   net = {ws, joined: false};
+  net.quiet = 0; const gone = () => { net.lost = true; document.body.classList.add('wait'); };
   ws.onmessage = (e) => {
-    const m = JSON.parse(e.data);
+    net.quiet = 0; const m = JSON.parse(e.data);
     if (m.id) { id = m.id; net.fresh = m.fresh; }
     if (m.v > S.PROTO && !$('newver')) { const b = document.createElement('button'); b.id = 'newver'; b.textContent = 'NEW VERSION: TAP TO RELOAD'; b.addEventListener('pointerdown', () => location.reload()); document.body.appendChild(b); }   // (a newer server than this page: offered once)
     if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (!(INTRO3 && intro.start()) && INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
-  ws.onclose = () => { net.lost = true; document.body.classList.add('wait'); };
-  setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
+  ws.onclose = gone;
+  setInterval(() => { if (ws.readyState === 1) { if (net.joined && ++net.quiet > 100) { gone(); ws.close(); return; } // a dead line says nothing: after 5 s it is lost (counted in turns of this timer, so a phone that slept hears what is waiting first)
+    ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
 }
 // the server sends the world 20 times a second; between messages everything is carried on the way it was going
 let spin = {};
