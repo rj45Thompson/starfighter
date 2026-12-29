@@ -23,6 +23,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => k * k * 
 const turnTo = (from, to) => ((to - from + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 const file = (p) => new URL('./3d/' + p, import.meta.url).href;
 
+// online a captain who leaves takes their world along: a planet and its buildings are seen only while their world is there, whatever its place in the list
+export function hideGone(worlds, planets, bld) {
+  const here = new Set(worlds.map((p) => p.id));
+  for (const id in planets) if (!here.has(id)) planets[id].visible = false;
+  for (const id in bld) bld[id].root.visible = planets[id].visible;
+}
+
 export async function make(S, art, before) {
   const canvas = document.createElement('canvas');
   canvas.id = 'c3';
@@ -138,11 +145,11 @@ export async function make(S, art, before) {
   function outline() {
     return ink ||= (() => { const m = new T.MeshBasicMaterial({color: 0x07060c, side: T.BackSide}); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.02;'); }; m.customProgramCacheKey = () => 'ink'; return m; })();
   }
-  const planets = [], PL = makePlanets(T), PLB = makePlanets(T, {block: true}), PMODE = new URLSearchParams(location.search).get('planets') || 'block';   // ?planets=round|block|mixed (mixed: the home world round, the others block)
-  function planet(n, p) {
+  const planets = {}, PL = makePlanets(T), PLB = makePlanets(T, {block: true}), PMODE = new URLSearchParams(location.search).get('planets') || 'block';   // ?planets=round|block|mixed (mixed: the home world round, the others block)
+  function planet(p) {
     const g = (PMODE === 'round' || PMODE === 'mixed' && p.home ? PL : PLB).get(p, art.worldKind(p));
     if (!g.parent) scene.add(g);
-    g.visible = true; planets[n] = g; return g;
+    g.visible = true; planets[p.id] = g; return g;
   }
 
   // how a model stands around its middle, in its own units: the highest point within r of the upright axis, the lowest point, and how far out it reaches
@@ -374,13 +381,13 @@ export async function make(S, art, before) {
     for (const [id, c] of carved) if (c.now !== frameNo) { scene.remove(c.rm.group); c.rm.dispose(); carved.delete(id); }   // a carved rock that is gone or far
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
-      const s = planet(n, p), [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = art.worldKind(p);
+      const s = planet(p), [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = art.worldKind(p);
       s.position.set(dx, -p.r * 1.04, dy); s.scale.setScalar(p.r * 1.02);
       s.rotation.y = w.t * .05 + n; s.rotation.x = .25; if (s.userData.clouds) s.userData.clouds.rotation.y = w.t * .02;
       PL.rim(s, p.owner ? new T.Color(o.colour(p.owner)).lerp(new T.Color(PL.base(s, k)), .35) : PL.base(s, k));
       s.visible = Math.hypot(dx, dy) < FAR; if (s.visible) decorate(s, p, p.owner ? o.colour(p.owner) : '#9aa8c8');
     });
-    for (const id in planets) if (planets[id] && !w.worlds[id]) planets[id].visible = false;
+    hideGone(w.worlds, planets, bld);
     sparks(dt);
     if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
     R.render(scene, cam);
