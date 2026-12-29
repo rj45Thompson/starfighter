@@ -1495,7 +1495,7 @@ const hq = {
     { const bp = S.baseOf(w, me); if (Math.hypot(...delta(me.x, me.y, bp.x, bp.y)) >= bp.r + 70) { news = {text: `Fly to ${bp.name} to build.`, until: w.t + 2.5}; return; } }
     if (S.shop(w, me).every((it) => it.done || it.why)) { news = {text: S.purse(w, me) ? 'Nothing you can buy yet. Mine more gems and bring them here.' : 'Nothing to spend yet. Mine gems, bring them here.', until: w.t + 3.5}; return; }   // no full-screen shop with empty pockets
     hq.lead = hq.best(S.shop(w, me)); hq.open = true; hq.since = w.t; document.body.classList.add('hq'); $('base').querySelector('.box').prepend($('adv')); hq.render(); $('base').style.display = 'flex'; $('base').querySelector('.box').scrollTop = 0;
-    if (mouse) mouse.left = mouse.right = false; fireId = laserId = null;
+    if (mouse) mouse.left = mouse.right = false; fireId = laserId = null; audio.hum(false);
   },
   // the one thing to buy now: the bay, then the first ship upgrade (the lowest one), then whatever stands on the planet
   best(items) {
@@ -1887,7 +1887,7 @@ const EVERYWHERE = ['win', 'defeat', 'claim', 'threat', 'countdown', 'crack', 'g
 let news = {text: '', until: 0};
 function sounds() {
   tut.events();
-  audio.hum(started && !paused && !me.out && me.hp > 0 && (laserId !== null || keys.KeyE || keys.ShiftLeft || keys.ShiftRight));
+  audio.hum(started && !paused && !hq.open && !me.out && me.hp > 0 && (laserId !== null || keys.KeyE || keys.ShiftLeft || keys.ShiftRight));
   for (const e of w.events) {
     const own = e.by === me.id;
     fx.on(e); if (own && e.k === 'shot') firedOnce = true;
@@ -1930,6 +1930,7 @@ let paused = false;
 function pause(on) {
   paused = on; $('menu').style.display = on ? 'flex' : 'none'; ask(false);
   if (!on) return;
+  audio.hum(false); // no step runs now that would end it
   for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false;
   $('menu').classList.remove('showhow'); $('menu').querySelector('h2').textContent = net ? 'The arena will not wait for you' : 'Paused';
   $('restart').style.display = net ? 'none' : ''; $('leave').style.display = net ? '' : 'none';
@@ -1999,7 +2000,7 @@ $('note').addEventListener('click', (e) => { if (e.target.id === 'solo') locatio
 if (q.has('online')) {
   const ws = new WebSocket(arenaUrl()); let id = null;
   net = {ws, joined: false};
-  net.quiet = 0; const gone = () => { net.lost = true; document.body.classList.add('wait'); };
+  net.quiet = 0; const gone = () => { net.lost = true; document.body.classList.add('wait'); audio.hum(false); };
   ws.onmessage = (e) => {
     net.quiet = 0; const m = JSON.parse(e.data);
     if (m.id) { id = m.id; net.fresh = m.fresh; }
