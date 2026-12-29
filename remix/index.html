@@ -1588,12 +1588,15 @@ game.base = hq;
 $('pauseq').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (started && !paused) pause(true); });
 $('place').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tap.place = 1; });
 $('build').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if ($('build').classList.contains('away')) retreat.press(); else hq.show(); });
-let shopAt = null;
+let shopAt = null, tileId = '', tileAt = -1e9;
 $('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); shopAt = [e.clientX, e.clientY]; });
 $('base').addEventListener('click', (e) => {
   if (shopAt && Math.hypot(e.clientX - shopAt[0], e.clientY - shopAt[1]) > 10) return; // a swipe through the list buys nothing
   const t = e.target.closest('.tile');
-  if (t) hq.buy(t.dataset.id);
+  if (t) { // a double tap on a tile buys once
+    const now = performance.now(); if (t.dataset.id === tileId && now - tileAt < 400) return;
+    tileId = t.dataset.id; tileAt = now; hq.buy(tileId);
+  }
   else if (e.target.id === 'basedone' || e.target === $('base')) hq.hide();
 });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && hq.open) { e.stopImmediatePropagation(); hq.hide(); } }, true);

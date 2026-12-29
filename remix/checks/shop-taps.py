@@ -20,7 +20,7 @@ for tag, pg in pages(['phone', 'pt'], query='seed=11&bots=0&intro=0&tut=0&rts=1'
                 x, y = r[0] + r[2] * dx, r[1] + r[3] * dy
                 if not (0 <= x <= pg.viewport_size['width'] and 0 <= y <= pg.viewport_size['height']): continue
                 pg.evaluate("document.getElementById('shopmsg') && (document.getElementById('shopmsg').textContent='')")
-                pg.touchscreen.tap(x, y); pg.wait_for_timeout(160)
+                pg.touchscreen.tap(x, y); pg.wait_for_timeout(420)   # (a second tap on the same tile within 400 ms is a double tap and buys nothing)
                 if pg.evaluate("getComputedStyle(document.getElementById('base')).display") == 'none':
                     if not i.startswith('ship:'): closed.append((i, dx, dy))   # buying a new hull closes the shop on purpose (the new ship flies in)
                     pg.evaluate(OPEN % bank); pg.wait_for_timeout(300); break
