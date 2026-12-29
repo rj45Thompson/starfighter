@@ -400,6 +400,9 @@ import * as art from './art.js';
 art.load().catch(console.error); // sprites; until they are there (or if they never come) the plain shapes are drawn
 const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
 const c = document.getElementById('c'), g = c.getContext('2d'), $ = (id) => document.getElementById(id), keys = {};
+// what this browser remembers (local) and what this tab remembers (session); where storage is blocked or full, a plain object for as long as the page lives
+const safe = (name) => { let s; try { s = window[name]; s.emberTry = '1'; delete s.emberTry; return s; } catch { return {...s}; } };
+const local = safe('localStorage'), session = safe('sessionStorage');
 const q = new URLSearchParams(location.search), seed = +q.get('seed') || Date.now() % 100000;
 // ?test=1&minute=12: a real match of a scripted beginner, saved as it stood (tools/make-run.mjs); only for the grader, never online
 const saved = q.get('test') === '1' && !q.has('online') && +q.get('minute') > 0 ? await fetch(`checks/runs/minute-${+q.get('minute') < 9 ? 6 : 12}.json`).then((r) => r.json()).catch(() => null) : null;
@@ -604,7 +607,7 @@ const cams = {
     return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c)).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => v3 = x));
   },
   set(to, save) {
-    cams.view = to; if (save) localStorage.emberCam = to;
+    cams.view = to; if (save) local.emberCam = to;
     for (const b of $('view').querySelectorAll('b')) b.classList.toggle('on', b.dataset.v === to);
     if (to === 'b') cams.load().then(() => cams.view === 'b' && !v3.loaded(me.cls) && v3.want(me.cls)).catch((e) => { console.error(e); cams.loading = null; cams.set('a', false); news = {text: 'The 3D camera did not load on this device. Staying on the top view.', until: w.t + 5}; });
   },
@@ -785,7 +788,7 @@ const retreat = {
   press() { retreat.on ? retreat.end() : retreat.start(); },
   start() {
     if (q.has('online') || !started || paused || me.out || w.winner || me.hp <= 0 || intro.running()) return;
-    retreat.flashLeft = 0; localStorage.emberRetreat = 1;
+    retreat.flashLeft = 0; local.emberRetreat = 1;
     const p = retreat.to();
     if (p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 60) { news = {text: 'You are already home.', until: w.t + 2.5}; return; }
     Object.assign(retreat, {on: true, took: !gun.on, aimed: false, clear: 0});
@@ -838,9 +841,9 @@ const retreat = {
     }
     const label = retreat.on ? 'TAKE<br>OVER' : 'RETREAT<small>R</small>';
     if (b.dataset.l !== label) { b.dataset.l = label; b.innerHTML = label; }
-    if (live && !retreat.on && me.hp > 0 && !localStorage.emberRetreat && !localStorage.emberRetreatSeen && w.t > 4) {
+    if (live && !retreat.on && me.hp > 0 && !local.emberRetreat && !local.emberRetreatSeen && w.t > 4) {
       const chased = retreat.chasers(330).some((t) => !t.o.repo && t.o.bot && ((t.o.vx - me.vx) * t.dx + (t.o.vy - me.vy) * t.dy) / t.d < -60);
-      if (me.calm < .3 || chased) { localStorage.emberRetreatSeen = 1; retreat.flashLeft = 12; }
+      if (me.calm < .3 || chased) { local.emberRetreatSeen = 1; retreat.flashLeft = 12; }
     }
     if (live) retreat.flashLeft = Math.max(0, retreat.flashLeft - dt);
     const nag = live && !retreat.on && me.hp > 0 && retreat.flashLeft > 0;
@@ -859,10 +862,10 @@ $('retreat').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stop
 addEventListener('keydown', (e) => { if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey && started && !paused) retreat.press(); });
 const coach = {
   aimed: 0, fired: 0, was: null, since: null,
-  did: (k) => !!localStorage['emberGun' + k],
+  did: (k) => !!local['emberGun' + k],
   tick(dt) {
     const b = $('gun'), live = started && !paused && !intro.running() && !me.out && !w.winner && me.hp > 0 && !q.has('online');
-    if (gun.on) localStorage.emberGunSeat = 1;
+    if (gun.on) local.emberGunSeat = 1;
     if (live && coach.since === null) coach.since = 0;
     if (live) coach.since += dt;
     const nag = live && !gun.on && !coach.did('Seat') && coach.since > 6.5; // after the first words about flying have gone
@@ -874,9 +877,9 @@ const coach = {
       t.style.top = (r.bottom + 7) + 'px';
     }
     if (gun.on && live) { // aiming and firing are seen here, however they were done
-      if (coach.was !== null && !coach.did('Aim') && (coach.aimed += Math.min(.2, Math.abs(gun.aim - coach.was))) > .5) localStorage.emberGunAim = 1;
+      if (coach.was !== null && !coach.did('Aim') && (coach.aimed += Math.min(.2, Math.abs(gun.aim - coach.was))) > .5) local.emberGunAim = 1;
       coach.was = gun.aim;
-      if (!coach.did('Fire') && (keys.Space || fireId !== null || mouse?.left) && (coach.fired += dt) > .35) localStorage.emberGunFire = 1;
+      if (!coach.did('Fire') && (keys.Space || fireId !== null || mouse?.left) && (coach.fired += dt) > .35) local.emberGunFire = 1;
     } else coach.was = null;
     const a = !coach.did('Aim'), f = !coach.did('Fire'), on = gun.on && live && (a || f);
     $('coach').style.display = on ? 'flex' : 'none';
@@ -1599,7 +1602,7 @@ addEventListener('keydown', (e) => { if (hq.open && ['KeyW', 'KeyA', 'KeyS', 'Ke
 // the first run is taught by doing: one short line, and it waits until you have done it. SKIP ends it; MENU > Tutorial plays it again.
 const tut = {
   on: false, at: 0, t: 0, m: {}, said: '',
-  wanted: () => !saved && !q.has('online') && w.rts && (sessionStorage.emberTut === '1' || q.get('tut') === '1' || (q.get('tut') !== '0' && !navigator.webdriver && !localStorage.emberTut)),
+  wanted: () => !saved && !q.has('online') && w.rts && (session.emberTut === '1' || q.get('tut') === '1' || (q.get('tut') !== '0' && !navigator.webdriver && !local.emberTut)),
   steps: [
     {say: () => touch ? 'Cut a rock: hold MINE.' : 'Shoot a rock. Click to fire.', done: () => tut.m.broke || (me.broke || 0) > 0},
     {say: () => `Fly into the green gems. ${Math.min(12, me.bar + (me.bank || 0))} / 12`, done: () => me.bar + (me.bank || 0) >= 12},
@@ -1612,8 +1615,8 @@ const tut = {
     {say: () => touch ? 'It flies you home. You have the gun: drag to aim, hold FIRE.' : 'It flies you home. You have the gun: mouse aims, click fires.', done: () => tut.m.gunfire > .35 || tut.t > 12},
     {say: () => 'That is the game. Hold 4 planets to win. Good luck.', done: () => tut.t > 6},
   ],
-  start() { tut.on = true; tut.at = 0; tut.t = 0; tut.m = {}; sessionStorage.removeItem('emberTut'); document.body.classList.add('tut'); },
-  end() { tut.on = false; localStorage.emberTut = 1; document.body.classList.remove('tut'); $('tut').style.display = 'none'; for (const id of ['build', 'retreat']) $(id).classList.remove('tutpoint'); },
+  start() { tut.on = true; tut.at = 0; tut.t = 0; tut.m = {}; delete session.emberTut; document.body.classList.add('tut'); },
+  end() { tut.on = false; local.emberTut = 1; document.body.classList.remove('tut'); $('tut').style.display = 'none'; for (const id of ['build', 'retreat']) $(id).classList.remove('tutpoint'); },
   step() { return tut.on ? tut.steps[tut.at] : null; },
   events() { if (tut.on) for (const e of w.events) if ((e.k === 'break' || e.k === 'carve') && e.by === me.id) tut.m.broke = true; },
   // what the player has already done, read from the game itself (never from a single event that a slow frame could skip): the lesson jumps to the first thing still undone
@@ -1650,9 +1653,9 @@ const tut = {
 };
 // the adviser: progress and the single best next thing, read from the game state every frame
 const adv = {
-  keep: (() => { try { return JSON.parse(localStorage.emberAdv || '{}'); } catch { return {}; } })(),
+  keep: (() => { try { return JSON.parse(local.emberAdv || '{}'); } catch { return {}; } })(),
   got: {}, gotSeed: null,   // a mission done in THIS match stays done, even if the bay is lost later (a news line says so)
-  mark(k) { if (!adv.keep[k]) { adv.keep[k] = 1; try { localStorage.emberAdv = JSON.stringify(adv.keep); } catch { /* private mode */ } } },
+  mark(k) { if (!adv.keep[k]) { adv.keep[k] = 1; try { local.emberAdv = JSON.stringify(adv.keep); } catch { /* private mode */ } } },
   tasks() {
     if (adv.gotSeed !== w.seed) { adv.gotSeed = w.seed; adv.got = {}; adv.bayLost = false; }
     return adv.raw().map((x) => ({...x, done: !!(x.done || adv.got[x.k])}));
@@ -1711,7 +1714,7 @@ const adv = {
 game.adv = adv;
 game.tut = tut;
 $('tutskip').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tut.end(); });
-$('teach').addEventListener('click', () => { sessionStorage.emberTut = '1'; again(); });
+$('teach').addEventListener('click', () => { session.emberTut = '1'; again(); });
 let hudN = 0;
 function hud() {
   if (hudN++ & 1) return;   // the bars and text change slowly: every other frame is enough, and the page is not asked for its layout twice as often
@@ -1871,12 +1874,12 @@ function control() {
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
   return {...(retreat.on ? retreat.input() : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
-const audio = player(); audio.muted = window.__auMute ? __auMute.muted() : localStorage.emberMute === '1';   // one switch for every game of the arcade (mute.js)
+const audio = player(); audio.muted = window.__auMute ? __auMute.muted() : local.emberMute === '1';   // one switch for every game of the arcade (mute.js)
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
 // a button that was used must not keep the keyboard: Space is for firing
 addEventListener('click', (e) => e.target.closest?.('button')?.blur());
 const mute = $('mute'), label = () => mute.textContent = audio.muted ? 'SOUND OFF' : 'SOUND ON'; label();
-mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); if (window.__auMute) { __auMute.set(!audio.muted); return; } audio.muted = !audio.muted; localStorage.emberMute = audio.muted ? '1' : '0'; label(); });
+mute.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); audio.wake(); if (window.__auMute) { __auMute.set(!audio.muted); return; } audio.muted = !audio.muted; local.emberMute = audio.muted ? '1' : '0'; label(); });
 window.__auMute?.on((m) => { audio.muted = m; label(); });   // changed here, in another game or in another tab: the button says what is true
 // your own doings are always heard; the rest fade with distance, and other captains' progress is silent
 const MINE_ONLY = ['carve', 'gem', 'point', 'built', 'learned', 'lost', 'pay', 'threat', 'hopout', 'hop', 'botgot', 'hack', 'handover', 'boing', 'hdown', 'halarm'];
@@ -1956,7 +1959,7 @@ addEventListener('blur', away); document.addEventListener('visibilitychange', ()
 addEventListener('click', (e) => { if (e.target.closest?.('#fsBack') && started && !paused && !w.winner && !me.out) { e.stopImmediatePropagation(); e.preventDefault(); pause(true); } }, true);
 let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
-let started = q.has('online') || !!sessionStorage.emberGo; sessionStorage.removeItem('emberGo');
+let started = q.has('online') || !!session.emberGo; delete session.emberGo;
 $('start').style.display = started ? 'none' : '';
 function begin() { if (started) return; started = true; if (cams.pose === menuPose) cams.pose = null; mouse = null; audio.wake(); $('start').style.display = 'none'; intro.open(); }
 if (started && !q.has('online')) requestAnimationFrame(() => intro.open()); // Play again and Restart are runs too
@@ -1981,7 +1984,7 @@ if (q.get('test') === '1' && !q.has('online')) import('./testhook.js').then((m) 
 if (q.get('clean')) { document.body.classList.add('clean'); setTimeout(() => { if (!started) begin(); const t0 = setInterval(() => { if (!w || !me || intro.running()) return; clearInterval(t0);
   me.safe = 1e9; me.delivered = 1; me.done8 = 1; const G = w.giants[0]; if (G) { me.x = G.x - 640; me.y = G.y + 60; me.vx = me.vy = 0; me.a = 0; }
   setInterval(() => { let best = null, bd = 1e9; for (const o of w.rocks) { const [dx, dy] = delta(me.x, me.y, o.x, o.y), d = Math.hypot(dx, dy) - o.r; if (d < bd) { bd = d; best = [dx, dy]; } } me.energy = 999; me.hp = Math.max(me.hp, 50); if (best) game.inputs = {aim: Math.atan2(best[1], best[0]), turn: 0, thrust: bd > 150 ? 1 : 0, fire: 0, laser: bd < 220 ? 1 : 0}; }, 100); }, 300); }, 300); }
-const again = () => { sessionStorage.emberGo = '1'; location.reload(); };
+const again = () => { session.emberGo = '1'; location.reload(); };
 // ?online=1: the server steps the world; this page sends its controls and draws what comes back
 // ?online=1: the server steps the world; this page sends its controls and draws what comes back (&room=CODE: a private arena)
 // The published page needs the deployed server/worker.js here, e.g. wss://ember-reach-arena.<account>.workers.dev
@@ -2023,7 +2026,7 @@ function frame(now) {
   while (acc >= DT) { step(w, {me: moment.on ? {} : window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
   draw();
 }
-{ const asked = q.get('cam'), ok = asked === 'a' || asked === 'b'; cams.set(ok ? asked : localStorage.emberCam === 'b' || localStorage.emberCam !== 'a' && matchMedia('(pointer: coarse)').matches && !navigator.webdriver ? 'b' : 'a', ok); } // ?cam=a / ?cam=b, else the last one used; a phone that has never chosen starts in 3D (test browsers keep the top view)
+{ const asked = q.get('cam'), ok = asked === 'a' || asked === 'b'; cams.set(ok ? asked : local.emberCam === 'b' || local.emberCam !== 'a' && matchMedia('(pointer: coarse)').matches && !navigator.webdriver ? 'b' : 'a', ok); } // ?cam=a / ?cam=b, else the last one used; a phone that has never chosen starts in 3D (test browsers keep the top view)
 if (!started && cams.view === 'b') cams.pose = menuPose;   // phones and ?cam=b: the title sits over the live scene
 requestAnimationFrame(frame);
 </script></body></html>
