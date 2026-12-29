@@ -594,7 +594,11 @@ function draw() {
 let v3 = null;
 const cams = {
   view: 'a', loading: null,
-  on: () => !!(v3 && v3.loaded(me.cls) && (cams.view === 'b' || cams.pose)),
+  on() {
+    if (!v3 || cams.view !== 'b' && !cams.pose) return false;
+    if (v3.loaded(me.cls)) return true;
+    v3.want(me.cls).catch(() => {}); return false; // a hull bought in play is built now, and the 3D picture is back a frame later
+  },
   pose: null, // a camera move that owns the picture for a while (the intro, the gun)
   load() {
     return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c)).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => v3 = x));
