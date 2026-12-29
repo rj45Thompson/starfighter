@@ -1,4 +1,4 @@
-// NOT RUN YET (written 12-28 while no browser was allowed on the PC): the first run may show faults of this check itself.
+// (12-29: run in Chrome, green at 844x390 and 390x780)
 // node checks/review-1228.mjs <repo root> [844x390 390x780] : four faults of the 12-28 review in a real browser: 3D stays after buying a ship, PLAY with storage blocked,
 // no laser hum in the pause menu or the shop, no broken gunner's seat after buying a ship
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
@@ -6,7 +6,7 @@ const { chromium } = await import('file:///D:/code/Tami/.opus-tools/agi_proto/st
 const [,, ROOT, ...given] = process.argv, sizes = given.length ? given : ['844x390', '390x780'];
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.webmanifest': 'application/json', '.svg': 'image/svg+xml' };
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); r.end(d); } }); }).listen(0);
-const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 const until = (p, f, ms = 30000) => p.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
 // the short loops that are sounding (the laser hum; the music bed is a loop of 16 s)
