@@ -134,6 +134,7 @@ body.cam3.touch #clock{left:360px;right:104px;top:6px;text-align:center;z-index:
 body.cam3.touch #note{position:fixed;left:8px;top:54px;right:auto;bottom:auto;text-align:left;transform:none;width:auto;max-width:calc(100vw - 190px);z-index:3}
 @media (max-width:500px){body.cam3.touch #note{top:112px!important;right:auto!important}body.cam3.touch #build{bottom:200px;min-width:0;width:92px;padding:0 6px;font-size:12px;gap:4px;letter-spacing:.04em}}
 body.cam3 #start{background:linear-gradient(180deg,rgba(4,6,24,.6),rgba(4,6,24,.1) 38%,rgba(4,6,24,.72))!important}body.cam3 #start::before{display:none}
+@media (orientation:portrait){body.cam3 #start{background:linear-gradient(180deg,rgba(4,6,24,.45),rgba(4,6,24,.1) 60%,rgba(4,6,24,.2))!important}}
 body:has(#menu[style*="flex"],#end[style*="flex"]) :is(#hud,#stick,#knob,#fire,#laser,#build,#pauseq,#tray,#traypanel,#view,#gun,#mute,#pause,#colonies,#note,#adv,#clock,#alert,#retreat){visibility:hidden!important}
 body.cam3:has(#menu[style*="flex"],#end[style*="flex"]) #c{opacity:0!important}
 body.hq #base{padding-top:36px}
@@ -625,6 +626,7 @@ const confetti = () => { if (!v3 || cams.pose !== endPose || Math.random() > .5)
 // the start screen sits over the live 3D scene: the ship in front of the home planet
 function menuPose(P0, yaw, size) {
   const hb = (typeof hq !== 'undefined' && hq.base && hq.base()) || w.worlds[0], [dx, dy] = delta(me.x, me.y, hb.x, hb.y), L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, back = size * 3.6 + 40, up = size * 1.6 + 16;
+  if (innerHeight > innerWidth) { const b2 = size * 6 + 40, far = Math.min(L, 400) * .55; return {eye: {x: -ux * b2, y: up, z: -uy * b2}, look: {x: ux * far, y: up + (far + b2) * .015, z: uy * far}, fov: 50}; }   // a phone held upright: the ship flies below the buttons, not behind them
   const sx = -uy * size * (innerWidth > innerHeight ? 3.4 : 1.4), sz = ux * size * (innerWidth > innerHeight ? 3.4 : 1.4);   // the ship stands to the left, clear of the title and buttons
   return {eye: {x: -ux * back + sx, y: up, z: -uy * back + sz}, look: {x: ux * Math.min(L, 400) * .55 + sx, y: -size * .1, z: uy * Math.min(L, 400) * .55 + sz}, fov: 50};
 }
@@ -912,6 +914,7 @@ function draw3(t00, dpr) {
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
   const loose = v3.frame(w, me, {spin: moment.on ? -me.a + (w.t - moment.t0) * 2.6 : undefined, dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra, still: gun.on || null});
+  if (!started && cams.pose === menuPose) { fx.frame(performance.now() - t00); if (fx.ms > 30) v3.lighter(); return; }   // behind the title the flat layer is invisible: no labels, radar or bars to work out
   const P = v3.project, inView = (p, far = 1700) => p.front && p.depth < far && p.x > -250 && p.y > -250 && p.x < vw + 250 && p.y < vh + 250;
   lab3.length = 0; lab3.only = null;
   if (!cams.bare) { let best = 1e9; for (const p of w.worlds) { const q = P(p.x, p.y, p.r * .75 + 14); if (q.front && q.depth < 1500) { const d = Math.hypot(q.x - vw / 2, (q.y - vh * .4) * 1.4); if (d < best) { best = d; lab3.only = p.id; } } } }   // one world label at a time, the one nearest the middle
