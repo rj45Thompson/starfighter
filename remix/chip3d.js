@@ -1,6 +1,7 @@
 // Rocks that come apart block by block. A rock looks like all the others (one shared shape, view3d.js) until something bites it; from then on it has its own grid of blocks:
 // the blocks nearest the bite tear off and fly, what lies under them comes to light (fresh stone, veins of ore), and the fresh cut glows and cools.
 // Drawing only: how far a rock is gone is read from the match (bites, damage), so nothing here can change a game.
+import {delta} from './sim.js';
 const D = 21, D2 = D * D, MID = 10, CELLS = D * D * D, FACE = 1700, AO = [255, 214, 173, 133];   // the grid with an empty rim, so no look past an edge is needed
 const at = (x, y, z) => x + MID + (y + MID) * D + (z + MID) * D2;
 // each side of a block: the way out, its four corners, and for each corner the three blocks that can shade it
@@ -96,4 +97,20 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
   }
   return {draw, end, burst, has: (rk) => live.has(rk), stat: () => [...live.values()].map((c) => ({left: c.cells.length, of: c.f.cells.length})), prime() { for (const s of idle) { s.mesh.geometry.setDrawRange(0, 3); s.mesh.matrix.makeTranslation(0, -9e3, 0); s.mesh.visible = true; } setTimeout(() => { for (const s of idle) s.mesh.visible = false; }, 400); },   // one draw of nothing builds the program
     warm: (kind, model) => { form(kind, model); if (!idle.length) idle.push(slot()); }};
+}
+
+// The shared arena sends the whole world anew 20 times a second, so every rock comes as a new object. The picture remembers a rock by its object (which blocks are gone, chip3d.js):
+// here the rocks of a message are recognised as the ones we already had, and the old objects go on with the new numbers. Page side only: nothing is asked of the arena.
+const full = (o) => o.r0 ?? o.r, NEAR = 40;
+// how far apart two that can be the same rock are; Infinity: they are not the same
+const off = (a, b) => a.id !== undefined || b.id !== undefined ? a.id === b.id ? 0 : Infinity : Math.abs(full(a) - full(b)) < .02 ? Math.hypot(...delta(a.x, a.y, b.x, b.y)) : Infinity;
+export function carryRocks(before, now) {
+  if (!before?.length || !now?.length) return now;
+  let from = 0; const used = new Set();   // both lists are in the same order, with some gone and new ones at the end: the next one is nearly always the right one
+  return now.map((b) => {
+    let k = from; while (k < before.length && (used.has(k) || off(before[k], b) > 3)) k++;
+    if (k < before.length) from = k + 1;
+    else { let d = NEAR; k = -1; before.forEach((a, i) => { if (used.has(i)) return; const q = off(a, b); if (q < d) { d = q; k = i; } }); if (k < 0) return b; }   // pushed hard since the last message, or one of two halves: the nearest
+    used.add(k); const a = before[k]; for (const key in a) if (!(key in b)) delete a[key]; return Object.assign(a, b);
+  });
 }

@@ -8,7 +8,7 @@ import {make as makePlanets} from './planet3d.js';
 import {shipModel} from './ship3d.js';
 import {buildingModel} from './bldg3d.js';
 import {rockModel} from './rock3d.js';
-import {makeChipper} from './chip3d.js';
+import {makeChipper, carryRocks} from './chip3d.js';
 import {makeJuice} from './juice3d.js';
 import {makeFinish} from './finish3d.js';
 import {Vox as VoxB} from './voxel.js';
@@ -252,7 +252,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   }
 
   const kicks = {};
-  const NOCHIP = new URLSearchParams(location.search).get('chip') === '0' || new URLSearchParams(location.search).has('online'), juice = makeJuice(T, S, scene, phone, theme, D && D.at, D && D.cut, FIN), chipper = makeChipper(T, scene, juice, phone, D, theme.ore, theme.stoneGlow, FIN), jo = {size: (c) => SIZE[c] || 20};
+  const NOCHIP = new URLSearchParams(location.search).get('chip') === '0', juice = makeJuice(T, S, scene, phone, theme, D && D.at, D && D.cut, FIN), chipper = makeChipper(T, scene, juice, phone, D, theme.ore, theme.stoneGlow, FIN), jo = {size: (c) => SIZE[c] || 20};
   // buildings stand upright on the rim of the planet that faces you: left shoulder, top, right shoulder, base on the ground, top pointing away from the planet,
   // each on a flat pad with a contact shadow; they face the camera (the planet turns under them), and carry the owner's colour as a lamp and lit windows
   const bld = {}, SLOT = {bay: [-.7, .42], tower: [0, .74], yard: [.7, .42]}, UP3 = new T.Vector3(0, 1, 0);
@@ -505,7 +505,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
     // the desert builds its worms and their shaders behind the title, a piece at a time, so nothing has to be made when the first one rises
     async warm(cls = 'cinder') { if (!D) return; if (!NOCHIP) chipper.prime(); for (const n of ['supper', cls, 'bay', 'tower', 'yard', 'planet', 'harvester', 'bot']) { await new Promise((r) => setTimeout(r, 30)); picture(n); } for (let k = 3; k < 12; k++) { await new Promise((r) => setTimeout(r, 40)); const nm = 'rock' + k, m = await want(nm); if (!m.userData.warm && !NOCHIP) { m.userData.warm = 1; chipper.warm(k, m); } instOf(nm, m, k); } for (const n of ['bell', 'bay', 'tower', 'yard', 'derrick', 'tank', 'dish', 'crates']) { await new Promise((r) => setTimeout(r, 25)); D.thing(n); } for (const n of HULLS) { await new Promise((r) => setTimeout(r, 40)); await want(n); } await R.compileAsync?.(scene, cam); },
     headBox() { const h = D?.head(); if (!h) return null; const q = P4.copy(h[0]).project(cam); if (q.z > 1) return null; const r = h[1] / Math.max(1, cam.position.distanceTo(h[0])) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2, X = (q.x + 1) / 2 * innerWidth, Y = (1 - q.y) / 2 * innerHeight; return [X - r, Y - r, X + r, Y + r]; },   // where a striking worm's head is on the page
-    under, picture, event: (e) => D && D.event(e, juice), desert: D, want, frame, project, canvas, SIZE, stand, cam, burst, juice, chipper: NOCHIP ? null : chipper, fired(id) { kicks[id] = 1; },
+    under, picture, event: (e) => D && D.event(e, juice), desert: D, want, frame, project, canvas, SIZE, stand, cam, burst, juice, carryRocks, chipper: NOCHIP ? null : chipper, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
     loaded: (name) => !!models[name], ready: () => ready, info: () => ({calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, programs: R.info.programs?.length}), carveStat, carvedCount: () => carved.size,

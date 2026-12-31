@@ -2176,7 +2176,7 @@ if (q.has('online')) {
     net.quiet = 0; const m = JSON.parse(e.data);
     if (m.id) { id = m.id; net.fresh = m.fresh; net.v = m.v; }
     if (m.v > S.PROTO && !$('newver')) { const b = document.createElement('button'); b.id = 'newver'; b.textContent = 'NEW VERSION: TAP TO RELOAD'; b.addEventListener('pointerdown', () => location.reload()); document.body.appendChild(b); }   // (a newer server than this page: offered once)
-    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (!(INTRO3 && intro.start()) && INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); plogStep(net.input); } }
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); if (v3 && m.w.seed === w.seed) m.w.rocks = v3.carryRocks(w.rocks, m.w.rocks); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (!(INTRO3 && intro.start()) && INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); plogStep(net.input); } }
   };
   ws.onclose = gone;
   setInterval(() => { if (ws.readyState === 1) { if (net.joined && ++net.quiet > 100) { gone(); ws.close(); return; } // a dead line says nothing: after 5 s it is lost (counted in turns of this timer, so a phone that slept hears what is waiting first)
