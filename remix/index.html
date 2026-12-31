@@ -628,7 +628,7 @@ const cams = {
   },
   pose: null, // a camera move that owns the picture for a while (the intro, the gun)
   load() {
-    return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c, {...THEME, w})).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => { v3 = x; x.warm?.(); return x; }));
+    return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c, {...THEME, w})).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => { v3 = x; x.warm?.(me.cls); desk?.prime(); return x; }));
   },
   set(to, save) { if (THEME.view) { to = THEME.view; save = false; }
     cams.view = to; if (save) local.emberCam = to;
@@ -1052,7 +1052,7 @@ function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, s
   if (w.scraps && w.scraps.length && hq.base() === p) return;   // nothing written over the first fight
   if (deal.on(p)) return;   // the big counter speaks for this world now
   const size = Math.max(14, Math.min(21, 16 * Math.sqrt(top.k / 3)));
-  g.font = `800 ${size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
+  g.font = `800 ${desk ? Math.round(size) : size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   const note = S.worldNote(p, me.id, w.rts), nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name, hw = Math.max(g.measureText(nm).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
   if (top.x < -hw || top.x > innerWidth + hw) return; if (!(lab3.tick-- > 0)) { const b = $('tray').getBoundingClientRect(); lab3.tick = 40; lab3.side = b.width && b.top < innerHeight * .5 ? {x: b.left, y: b.bottom} : null; } const side = lab3.side && Math.max(top.y, size * 2.6 + 64) - size * 2.2 < lab3.side.y ? innerWidth - lab3.side.x : 0, lx = Math.max(hw + 10, Math.min(innerWidth - hw - 10 - side, top.x));   // the words stay whole, 8 px inside the picture (2 more for their dark edge)
   if (covered(lx - hw, top.y - size * 2.2, lx + hw, top.y + size * .3)) return;
@@ -1217,7 +1217,7 @@ function arrows() {
     g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(ax, ay, rr, -1.571, -1.571 + 6.283 * k0); g.stroke();
   }
   { // the ORE arrow: one gold diamond to the biggest deposit left (a giant while there is one), with the way and the gems; HOME is the teal dart
-    const dep = !w.winner && !me.out && w.rts !== false && S.deposits(w)[0];
+    const dep = !w.winner && !me.out && w.rts !== false && (desk?.first(w, me) || S.deposits(w)[0]);
     if (dep) {
       if (ore.id && ore.id !== dep.id) audio.play('arrowswitch', 1); ore.id = dep.id;
       const [x, y] = at(dep), n = base / zoom, dxm = delta(me.x, me.y, dep.x, dep.y), away = Math.round(Math.hypot(dxm[0], dxm[1]) / 10), pulse = 1 + .1 * Math.sin(w.t * 4), lab = `BIGGEST ORE ${away} \u00b7 ${dep.gems} GEMS`;

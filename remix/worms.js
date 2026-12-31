@@ -13,6 +13,7 @@ export const MOODS = {
   ma: {k: 1.35, ring: 1.22, parts: [0, 1, 2, 3, 4, 5, 6, 7, 8], up: 34, every: 3.6, slams: 2, dmg: 1.15, rich: 1.5},
 };
 export const BELL = {wait: 45, last: 42, hp: 2, call: 1.2};   // the supper bell: planted where you stand, the next worm comes up round it and hits the bell first
+export const FULL = 200;   // a tank's tray holds this much glowsap: the rest stays on the sand until you have been home (a player who banks never sees it)
 export const THROAT = 3;   // a slam opens its mouth: every bite and bolt into the head counts this often, and glowsap falls out
 export const TRACKS = {drag: 1.6, grip: 7, turn: 3.2, back: .7, rev: [2.35, 1.5]};   // a tank does not drift: the sideways slide dies, and a pull straight back drives it backwards
 export function rules(S) {
@@ -140,6 +141,7 @@ export function rules(S) {
   function step(w, inputs, dt) {
     calm(w);
     const s = prey(w)[0], loud = s && (s.beam?.hit ? .034 : 0); w.noise = clamp(w.noise + (loud || -.02) * dt, 0, 1);   // half a minute of drilling without a pause wakes a big one
+    if (s) { if (s.bar >= FULL && !s.brim) { s.brim = 1; say(w, 'full', s.x, s.y); } else if (s.bar < FULL * .8) s.brim = 0; }
     w.bells = w.bells.filter((b) => b.hp > 0 && w.t < b.until);
     if (s && !w.worms.length && w.t >= w.wormAt) { const x = rnd(w); spawn(w, bellOf(w) || s, !w.wormN ? 'grump' : x < .4 ? 'grub' : x < .88 ? 'grump' : 'ma'); }
     if (s && w.noise >= 1 && w.worms.length < 2 && !w.worms.some((q) => q.mood === 'ma')) { w.noise = .25; spawn(w, bellOf(w) || s, 'ma'); }
@@ -147,5 +149,5 @@ export function rules(S) {
     for (const q of [...w.worms]) { stepWorm(w, q, dt); if (q.st === 'rise' || q.st === 'up') { shoulder(w, q, dt); wall(w, q, dt); } }
     for (const t of w.tells) if (w.t >= t.at) land(w, t); w.tells = w.tells.filter((t) => w.t < t.at);
   }
-  return {setup, step, drive, drag: TRACKS.drag, spawn, arc};
+  return {full: FULL, lean: 110, setup, step, drive, drag: TRACKS.drag, spawn, arc};
 }

@@ -442,7 +442,7 @@ function stepScraps(w, dt) {
 }
 // the miner bots: hop out one after another while the beam is on, fly to the rock being cut, hack it, take ONE gem each and carry it to the nearest of the harvester, the ship, the home world
 const alive = (s) => s && s.hp > 0 && !s.out;
-function gemHome(w, s, to) { if (to === 'ship') collect(w, s); else if (to === 'home') { s.bank = (s.bank || 0) + 1; s.earned = (s.earned || 0) + 1; } }
+function gemHome(w, s, to) { if (to === 'ship' && !s.bot && s.bar >= (RULES[w.world]?.full || Infinity)) dropGem(w, s.x, s.y); else if (to === 'ship') collect(w, s); else if (to === 'home') { s.bank = (s.bank || 0) + 1; s.earned = (s.earned || 0) + 1; } }
 // each bot has its own spot round the rock it works: its own angle (from the beam line, never on it), a little off the surface
 function workSpot(s, m) {
   const [bx, by] = delta(s.x, s.y, m.tx, m.ty), a0 = Math.atan2(by, bx) + Math.PI, a = a0 + (((m.slot || 0) % 8) - 3.5) * .72, r = (m.tr || 20) + 12;   // behind the rock as seen from the ship, spread to both sides
@@ -534,7 +534,7 @@ function ram(w, s, m) {
     s.x = wrap(s.x + nx * (reach - d), W); s.y = wrap(s.y + ny * (reach - d), H);
     if (into <= 0) continue;
     s.vx += nx * into * 1.5; s.vy += ny * into * 1.5;
-    if (w.rts && !RULES[w.world] && into < 60) continue;   // solo: leaning on a rock is no crash
+    if (w.rts && into < (RULES[w.world]?.lean ?? 60)) continue;   // solo: leaning on a rock is no crash
     if (!s.bump && !o.soft) { hurt(w, s, Math.min(25, 3 + into * .06)); s.bump = .5; }
   }
 }
@@ -910,12 +910,12 @@ function stepMatch(w, dt) {
 }
 function dropGem(w, x, y, vx = 0, vy = 0, src, n = 1) { w.gems.push({x: wrap(x, W), y: wrap(y, H), vx, vy, life: GEM_LIFE, ...(src ? {src} : {}), ...(n > 1 ? {n} : {})}); }   // src 'g': it came out of a giant (kept only to measure the balance)
 function killMiner(w, m) { if (m.gem) dropGem(w, m.x, m.y, (rnd(w) - .5) * 60, (rnd(w) - .5) * 60); m.gem = 0; m.st = 'dead'; m.t = w.t + MINER.rest; say(w, 'boing', m, m.by); }
-function stepGems(w, dt) {
+function stepGems(w, dt) { const full = RULES[w.world]?.full || Infinity;
   for (const q of w.gems) {
     if (w.harvs.length && !q.hv) for (const h of w.harvs) if (dist(q, h) < MINER.reach) { q.hv = h.id; break; }   // the harvester's ring pulls loose gems in
     if (q.hv) { const h = w.harvs.find((x) => x.id === q.hv); if (!h || dist(q, h) > MINER.reach + 40) q.hv = null; else { const [dx, dy] = delta(q.x, q.y, h.x, h.y), d = Math.hypot(dx, dy) || 1; q.vx = dx / d * 190; q.vy = dy / d * 190; q.x = wrap(q.x + q.vx * dt, W); q.y = wrap(q.y + q.vy * dt, H); q.life = (q.life ?? GEM_LIFE) - dt; if (d < 18) { q.life = 0; h.load += q.n || 1; const ow = w.ships.find((x) => x.id === h.by); if (ow) ow.earned = (ow.earned || 0) + (q.n || 1); say(w, 'hscoop', h, h.by); } continue; } }
     let near = null, d = 1e9;
-    for (const s of w.ships) { if (s.hp <= 0) continue; const k = dist(q, s); if (k < Math.max(magnet(s), s.beam ? (s.botsOut ? LASER.pullBots : LASER.pull) : 0) && k < d) { d = k; near = s; } }
+    for (const s of w.ships) { if (s.hp <= 0 || s.bar >= full && !s.bot) continue; const k = dist(q, s); if (k < Math.max(magnet(s), s.beam ? (s.botsOut ? LASER.pullBots : LASER.pull) : 0) && k < d) { d = k; near = s; } }
     if (near) { // pulled straight in, harder the closer it is
       const [dx, dy] = delta(q.x, q.y, near.x, near.y), v = 120 + (Math.max(magnet(near), near.beam ? (near.botsOut ? LASER.pullBots : LASER.pull) : 0) - d) * 4;
       q.vx = dx / (d || 1) * v; q.vy = dy / (d || 1) * v;

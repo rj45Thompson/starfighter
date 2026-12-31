@@ -107,7 +107,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   // models, fetched when first wanted
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = {}, pending = {};
   function want(name) {
-    { const rm = /^rock(\d+)(_hi|_lo)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.rock(+rm[1]) || (D ? D.trim : (m) => m)(rockModel(T, +rm[1], rm[2] === '_lo', theme.stone, theme.ore, theme.stoneGlow)))); }
+    { const rm = /^rock(\d+)(_hi|_lo|_far)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.rock(+rm[1]) || (D ? D.trim : (m) => m)(rockModel(T, +rm[1], rm[2] === '_far' ? 'far' : rm[2] === '_lo', theme.stone, theme.ore, theme.stoneGlow)))); }
     if (VOX.has(name)) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.ship(name) || shipModel(T, name)));
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .3); if (name.startsWith('rock')) { m.color.setRGB(1.6, 1.38, 1.1); m.emissive = new T.Color(0x241a38); } if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
@@ -330,15 +330,15 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   const rockInst = {}, rEul = new T.Euler(), rQ = new T.Quaternion(), rP = new T.Vector3(), rS = new T.Vector3(), rM = new T.Matrix4();
   const roll = new Map();
   // Everything a match can show is made and its shaders are handed to the graphics card while the start screen is up, one thing a frame: built at first sight each was a stop of 150 to 400 ms in play (12-30).
-  const FIRST = ['rock0_lo', 'rock1_lo', 'rock2_lo', 'guard', 'raider', 'cinder', 'laser'], todo = [...FIRST]; let ready = false;
+  const FIRST = ['rock0_lo', 'rock1_lo', 'rock2_lo', ...(D && phone ? ['rock0_far', 'rock1_far', 'rock2_far'] : []), 'guard', 'raider', 'cinder', 'laser'], todo = [...FIRST]; let ready = false;
   function rehearse() {
     const n = todo.shift(); if (ready) return;
     if (n && n !== 'laser') { want(n).catch(() => {}); return; }
     if (n) { if (!NOCHIP) for (const k of [0, 1, 2]) if (models['rock' + k] && !models['rock' + k].userData.warm) { models['rock' + k].userData.warm = 1; chipper.warm(k, models['rock' + k]); } return; }
-    if (!FIRST.slice(0, 6).every((k) => models[k])) return; ready = true;
+    if (!FIRST.slice(0, -1).every((k) => models[k])) return; ready = true;
     const own = '#fff', made = [take('cinder', own), take('raider', '#ff4a3a', .6), take('guard', '#ff4a3a', 1.1)], tmp = new T.Group(), white = new T.Color(0xffffff); guardParts(); for (const m of [pim, lampMesh, gd?.lamp]) if (m && !m.instanceColor) m.setColorAt(0, white);
     for (const k in BUILDINGS) { const m = (models['b_' + k] ||= buildingModel(T, k)).clone(true); tmp.add(m); } tmp.add(new T.Mesh(padGeo, padMat), new T.Mesh(padGeo, shadowMat), new T.Mesh(hvGeo, new T.MeshLambertMaterial({vertexColors: true})), new T.Mesh(gemMesh.geometry, new T.MeshBasicMaterial({toneMapped: false})));
-    for (const k of [0, 1, 2]) for (const e of ['', '_lo']) instOf('rock' + k + e, models['rock' + k + e], k);
+    for (const k of [0, 1, 2]) for (const e of D && phone ? ['', '_lo', '_far'] : ['', '_lo']) instOf('rock' + k + e, models['rock' + k + e], k);
     scene.add(tmp); R.compile(scene, cam); scene.remove(tmp); for (const m of made) if (m) m.visible = false;
   }
   let frameNo = 0, yaw = null, speedK = 0, W0 = 0, H0 = 0, last = null;
@@ -352,7 +352,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   }
   const P0 = {eye: new T.Vector3(), look: new T.Vector3(), fov: 50};
 
-  function instOf(nm, src, kd) { let inst = rockInst[nm]; if (!inst) { const mat = src.children[0].material; if (D && !mat.userData.cut) { mat.userData.cut = 1; if (kd < 3) D.cut(mat); } inst = rockInst[nm] = {mesh: new T.InstancedMesh(src.children[0].geometry, mat, 160), gems: new T.InstancedMesh(src.userData.gems, blockGem, 160), n: 0}; for (const k of [inst.mesh, inst.gems]) { k.frustumCulled = false; k.count = 0; scene.add(k); } inst.mesh.receiveShadow = !!D; inst.mesh.castShadow = !!D && !nm.endsWith('_lo'); } return inst; }
+  function instOf(nm, src, kd) { let inst = rockInst[nm]; if (!inst) { const mat = src.children[0].material; if (D && !mat.userData.cut) { mat.userData.cut = 1; if (kd < 3) D.cut(mat); } inst = rockInst[nm] = {mesh: new T.InstancedMesh(src.children[0].geometry, mat, 160), gems: new T.InstancedMesh(src.userData.gems, blockGem, 160), n: 0}; for (const k of [inst.mesh, inst.gems]) { k.frustumCulled = false; k.count = 0; scene.add(k); } inst.mesh.receiveShadow = !!D; inst.mesh.castShadow = !!D && !/_(lo|far)$/.test(nm); inst.mesh.name = nm; inst.gems.name = nm + '_gems'; } return inst; }
   function frame(w, me, o) {
     const dt = o.dt || .016;
     if (W0 !== innerWidth || H0 !== innerHeight) { W0 = innerWidth; H0 = innerHeight; R.setPixelRatio(ratio); R.setSize(W0, H0, false); }
@@ -395,12 +395,13 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
       m.userData.inner.rotation.y = Math.PI / 2; // the hulls' noses point +Z (Tripo): turn them onto the arena's +x
     }
     for (const d of w.drones) {
-      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
+      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR || D && !D.sees(dx, dy, 90)) continue;
       if (!d.repo) {
         if (inFace(dx, dy, SIZE.guard)) continue; gP.set(dx, D ? gy(dx, dy) + 26 : -4, dy);
         if (d.born !== undefined && w.t - d.born < 1) { const y = yardAt(d.home); if (y) gP.lerpVectors(y, tmpV.set(dx, -4, dy), smooth(Math.max(0, w.t - d.born))); }   // it lifts off the shipyard's roof
         guardAt(gP, d.a || 0, SIZE.guard * (d.big ? 2.3 : 1), o.colour(d.by)); continue;
       }
+      if (D) { if (inFace(dx, dy, SIZE.guard)) continue; gP.set(dx, gy(dx, dy) + 26, dy); if (d.born !== undefined && w.t - d.born < 1) { const y = yardAt(d.home); if (y) gP.lerpVectors(y, tmpV.copy(gP), smooth(Math.max(0, w.t - d.born))); } guardAt(gP, d.a || 0, SIZE.guard * (d.big ? 2.3 : 1.35), '#ff3a2a'); continue; }   // the rent men of a block world are block drones with red lamps, all in one draw call
       const m = take('raider', '#ff4a3a', .6); if (!m) continue;
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
       m.position.set(dx, D ? gy(dx, dy) + 24 : -4, dy);
@@ -427,7 +428,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
         carveStat.ms += performance.now() - t0; continue;
       }
       if (D && !D.sees(dx, dy, rk.r * 2 + 30)) continue;
-      const L = art.rockLook(rk, w.t), kd = D?.kindOf(rk) ?? L.kind, full = rk.r0 ?? rk.r, whole = models['rock' + kd], cutUp = !NOCHIP && whole && (rk.bites || rk.cut > .02 || rk.hp !== undefined), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + kd + (de > (D && phone ? 210 : 380) + rk.r * 2 && kd < 3 ? '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
+      const L = art.rockLook(rk, w.t), kd = D?.kindOf(rk) ?? L.kind, full = rk.r0 ?? rk.r, whole = models['rock' + kd], cutUp = !NOCHIP && whole && (rk.bites || rk.cut > .02 || rk.hp !== undefined), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + kd + (de > (D && phone ? 170 : 380) + rk.r * 2 && kd < 3 ? D && phone && de > 430 + rk.r * 3 ? '_far' : '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
       if (!src) { want(nm).catch((e) => { if (D) console.error(e); }); continue; }
       if (!NOCHIP && whole && !whole.userData.warm) { whole.userData.warm = 1; chipper.warm(kd, whole); }
       if (de < rk.r * 1.25 + (D && o.pose && !rk.worm ? 90 : 8)) continue;   // never look out from inside a rock
@@ -490,7 +491,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
 
   return {
     // the desert builds its worms and their shaders behind the title, a piece at a time, so nothing has to be made when the first one rises
-    async warm() { if (!D) return; for (let k = 3; k < 12; k++) { await new Promise((r) => setTimeout(r, 40)); const nm = 'rock' + k, m = await want(nm); if (!m.userData.warm && !NOCHIP) { m.userData.warm = 1; chipper.warm(k, m); } instOf(nm, m, k); } for (const n of ['bell', 'bay', 'tower', 'yard', 'derrick', 'tank', 'dish', 'crates']) { await new Promise((r) => setTimeout(r, 25)); D.thing(n); } for (const n of HULLS) { await new Promise((r) => setTimeout(r, 40)); await want(n); } await R.compileAsync?.(scene, cam); },
+    async warm(cls = 'cinder') { if (!D) return; if (!NOCHIP) chipper.prime(); for (const n of ['supper', cls]) { await new Promise((r) => setTimeout(r, 30)); picture(n); } for (let k = 3; k < 12; k++) { await new Promise((r) => setTimeout(r, 40)); const nm = 'rock' + k, m = await want(nm); if (!m.userData.warm && !NOCHIP) { m.userData.warm = 1; chipper.warm(k, m); } instOf(nm, m, k); } for (const n of ['bell', 'bay', 'tower', 'yard', 'derrick', 'tank', 'dish', 'crates']) { await new Promise((r) => setTimeout(r, 25)); D.thing(n); } for (const n of HULLS) { await new Promise((r) => setTimeout(r, 40)); await want(n); } await R.compileAsync?.(scene, cam); },
     headBox() { const h = D?.head(); if (!h) return null; const q = P4.copy(h[0]).project(cam); if (q.z > 1) return null; const r = h[1] / Math.max(1, cam.position.distanceTo(h[0])) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2, X = (q.x + 1) / 2 * innerWidth, Y = (1 - q.y) / 2 * innerHeight; return [X - r, Y - r, X + r, Y + r]; },   // where a striking worm's head is on the page
     under, picture, event: (e) => D && D.event(e, juice), desert: D, want, frame, project, canvas, SIZE, stand, cam, burst, juice, chipper: NOCHIP ? null : chipper, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },

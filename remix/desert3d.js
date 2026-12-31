@@ -14,10 +14,10 @@ function shut(...sets) {
 class V2 extends Vox {
   box(a, b, c, d, e, f, k) { return super.box(Math.min(a, d), Math.min(b, e), Math.min(c, f), Math.max(a, d), Math.max(b, e), Math.max(c, f), k); }
   // the same blocks with far fewer triangles: neighbours of one colour that lie open become one slab of up to max x max blocks; blocks in a corner keep their own shade
-  geometry(T, {size = .125, jitter = .05, seed = 1, center = 'bottom', max = 4} = {}) {
+  geometry(T, {size = .125, jitter = .05, seed = 1, center = 'bottom', max = 4, flat = false} = {}) {
     const b = this.bounds(), hide = shut(this), r = seeded(seed * 7919 + 13), pos = [], nor = [], col = [], idx = [], AO = [1, .84, .68, .52], cells = [...this.m].map(([k, c]) => [k.split(',').map(Number), c]);
     const off = [center ? -(b.min[0] + b.max[0] + 1) / 2 : 0, center === 'bottom' ? -b.min[1] : center ? -(b.min[1] + b.max[1] + 1) / 2 : 0, center ? -(b.min[2] + b.max[2] + 1) / 2 : 0];
-    for (let ax = 0; ax < 3; ax++) for (const sg of [1, -1]) {
+    for (let ax = 0; ax < 3; ax++) for (const sg of [1, -1]) { if (flat && ax === 1 && sg < 0) continue;   // what lies on the ground needs no underside
       const u = (ax + 1) % 3, w = (ax + 2) % 3, open = new Map(); for (const [p, c] of cells) {
         const q = [...p]; q[ax] += sg; if (hide(...q)) continue; const h = (a, d) => { const e = [...q]; e[u] += a; e[w] += d; return this.has(...e) ? 1 : 0; }, U0 = h(-1, 0), U1 = h(1, 0), W0 = h(0, -1), W1 = h(0, 1), f = (a, d, e) => a && d ? 3 : a + d + e;
         open.set(p.join(), {p, c, o: [f(U0, W0, h(-1, -1)), f(U1, W0, h(1, -1)), f(U1, W1, h(1, 1)), f(U0, W1, h(-1, 1))]});
@@ -173,7 +173,7 @@ export function make(T, S, w0, theme, {phone}) {
     spires = [11, 29, 53].flatMap((s) => { const [near, far] = spireGeo(s); return [inst(near, cut(lam()), 8), inst(far, lam(), 8, false)]; });
     { const v = new V2(), r = seeded(5); for (let k = 0; k < 5; k++) { const x = Math.round((r() - .5) * 9), z = Math.round((r() - .5) * 9), n = 1 + Math.floor(r() * 2); v.box(x, 0, z, x + n, n - 1 + Math.floor(r() * 2), z + n, k % 2 ? 0x8a4a34 : 0x6e3a30); } scat = inst(vg(v, 1), lam(), phone ? 70 : 130, !phone); }
     // worm: paddle feet, jaws, the soft joints between the plates, and the glowing cord that is left where a plate is gone
-    { const v = new V2(); for (let k = 0; k <= 22; k++) { const t = k / 22, wide = 1.5 + 3.4 * t * (1.25 - t * .55), y = Math.round(3 * Math.sin(t * 2.6) - 5 * t * t), z0 = 2.5 * t * t; for (let z = Math.round(z0 - wide); z <= Math.round(z0 + wide); z++) v.box(-k, y, z, -k, y + (t < .5 ? 2 : 1), z, t > .86 || z >= Math.round(z0 + wide) && t > .3 ? 0xe2cfa2 : (k + z) % 5 ? 0x614b78 : 0x54406a); }   // a paddle: thick at the root, broad and edged with bone
+    { const v = new V2(); for (let k = 0; k <= 22; k++) { const t = k / 22, wide = 1.5 + 3.4 * t * (1.25 - t * .55), y = Math.round(3 * Math.sin(t * 2.6) - 5 * t * t), z0 = 2.5 * t * t; for (let z = Math.round(z0 - wide); z <= Math.round(z0 + wide); z++) v.box(-k, y, z, -k, y + (t < .5 ? 2 : 1), z, t > .86 || z >= Math.round(z0 + wide) && t > .3 ? 0xe2cfa2 : (phone ? k : k + z) % 5 ? 0x614b78 : 0x54406a); }   // a paddle: thick at the root, broad and edged with bone
       foot = inst(vg(v, 1 / 21), cut(lam({side: T.DoubleSide})), 40, !phone); }
     {   // the lower jaw: a bone trough with teeth on its rim, two tusks at its corners, hinged at the back of the mouth
       const v = new V2(); for (let z = -2; z <= 22; z++) { const t = Math.max(0, z) / 22, wide = Math.round(15 * (1 - .42 * t * t)), deep = Math.round(7 - 3 * t); for (let x = -wide; x <= wide; x++) { const e = Math.abs(x) / wide, y0 = -deep + Math.round(4 * e * e); for (let y = y0; y <= (e > .82 ? 1 : y0 + 1); y++) v.set(x, y, z, e > .82 && y > -1 ? 0xf0e0ba : y === y0 + 1 ? 0x7a4a62 : z % 4 === 0 ? 0x443056 : 0x54406a); }
@@ -182,10 +182,10 @@ export function make(T, S, w0, theme, {phone}) {
       for (const s of [-1, 1]) for (let k = 0; k < 13; k++) { const w = k < 5 ? 2 : k < 9 ? 1 : 0, x = s * (13 + Math.round(3.2 * Math.sin(k / 12 * 2.6))), y = k - 1, z = 13 + Math.round(k * .75); v.box(x - w, y, z - w, x + w, y, z + w, k % 4 === 3 ? 0xcdb68c : 0xf4e8cc); }
       jaws = inst(vg(v, 1 / 21), cut(lam({side: T.DoubleSide})), 4); }
     {   // the frill: six bone-edged plates round the neck; it opens when the worm is angry
-      const v = new V2(); for (let k = 0; k <= 15; k++) { const w = Math.round(1 + 4.4 * Math.sin(k / 15 * 2.5)), z = -Math.round(k * k * .045); for (let x = -w; x <= w; x++) v.box(x, k, z, x, k, z - 1, k > 13 || Math.abs(x) === w ? 0xe2cfa2 : k % 4 === 1 ? 0x22f0c0 : k & 1 ? 0x614b78 : 0x54406a); }
+      const v = new V2(); for (let k = 0; k <= 15; k++) { const w = Math.round(1 + 4.4 * Math.sin(k / 15 * 2.5)), z = -Math.round(k * k * .045); for (let x = -w; x <= w; x++) v.box(x, k, z, x, k, z - 1, k > 13 || Math.abs(x) === w ? 0xe2cfa2 : k % 4 === 1 ? 0x22f0c0 : (phone ? k & 2 : k & 1) ? 0x614b78 : 0x54406a); }
       frill = inst(vg(v, 1 / 21), cut(lam({side: T.DoubleSide})), 28, !phone); }
     const ball = (n, c, c2) => { const v = new V2(); for (let x = -n; x <= n; x++) for (let y = -n; y <= n; y++) for (let z = -n; z <= n; z++) if (Math.hypot(x, y * 1.15, z) < n + .4) v.set(x, y, z, (x * 3 + y * 5 + z * 7) % 4 === 0 ? c2 : c); const g = v.geometry(T, {size: 1 / n, jitter: .08, seed: 2, center: false}); g.translate(-.5 / n, -.5 / n, -.5 / n); return g; };
-    joints = inst(ball(5, 0x5e3d58, 0x6e4864), cut(lam()), 20, !phone); spine = inst(ball(3, SAP[0], SAP[1]), cut(glow()), 60, false); blobs = inst(ball(3, SAP[0], SAP[1]), cut(glow(), 60), 12, false);
+    joints = inst(ball(phone ? 4 : 5, 0x5e3d58, 0x6e4864), cut(lam()), 20, !phone); spine = inst(ball(3, SAP[0], SAP[1]), cut(glow()), 60, false); blobs = inst(ball(3, SAP[0], SAP[1]), cut(glow(), 60), 12, false);
     // dust: soft clouds lit by the sun
     const D = phone ? 110 : 240, quad = new T.PlaneGeometry(2, 2), pg = new T.InstancedBufferGeometry(); pg.index = quad.index; pg.setAttribute('position', quad.attributes.position); pg.instanceCount = 0;
     const a = new T.InstancedBufferAttribute(new Float32Array(D * 4), 4).setUsage(T.DynamicDrawUsage), b = new T.InstancedBufferAttribute(new Float32Array(D * 4), 4).setUsage(T.DynamicDrawUsage); pg.setAttribute('aP', a); pg.setAttribute('aS', b);
@@ -310,7 +310,7 @@ export function make(T, S, w0, theme, {phone}) {
   const puff = (x, y, up, size, life, o = {}) => { if (puffs.list.length >= puffs.max) puffs.list.shift(); puffs.list.push({x, y, up, size, life, t: 0, vx: 0, vy: 0, vh: 6, grow: 1.6, a: .5, rot: Math.random() * 6.28, seed: Math.random(), tone: 0, ...o}); };
   const kept = new Map();
   const lie = (dx, dy, yaw, out) => { const e = 9, nx = -(at(dx + e, dy) - at(dx - e, dy)) / (2 * e), nz = -(at(dx, dy + e) - at(dx, dy - e)) / (2 * e); out.setFromUnitVectors(UP, v3.set(nx, 1, nz).normalize()); return out.multiply(q4.setFromAxisAngle(UP, yaw)); };
-  function pose(s, m, dx, dy, dt, w) {   // the hull lies on the slope and heels when it pulls away; the turret keeps to the aim
+  function pose(s, m, dx, dy, dt, w) { if (phone) casts(m, Math.hypot(dx, dy) < 230);   // the hull lies on the slope and heels when it pulls away; the turret keeps to the aim
     let k = kept.get(s.id); if (!k) kept.set(s.id, k = {run: 0, nose: 0, side: 0, f: 0, gap: 0, dust: 0}); const hull = s.hull ?? s.a, c = Math.cos(hull), n = Math.sin(hull), f = s.vx * c + s.vy * n, inn = m.userData.inner, link = inn.getObjectByName('links'), hover = !link;
     if (dt > 0) { k.nose += (clamp((f - k.f) / dt * .00045, -.09, .09) - k.nose) * (1 - Math.exp(-dt * 7)); k.f = f; const d = hull - (k.h ?? hull), tr = Math.atan2(Math.sin(d), Math.cos(d)) / dt; k.h = hull; k.side += (clamp(tr * .03, -.07, .07) - k.side) * (1 - Math.exp(-dt * 6)); }
     lie(dx, dy, -hull, qa); if (!k.q) k.q = qa.clone(); else k.q.slerp(qa, 1 - Math.exp(-dt * 9)); m.quaternion.copy(k.q).multiply(q4.setFromEuler(e3.set(k.side, 0, k.nose + (hover ? 0 : Math.sin(w.t * 23) * .0035 * Math.min(1, Math.abs(f) / 60)), 'XYZ')));
@@ -351,7 +351,7 @@ export function make(T, S, w0, theme, {phone}) {
         if (under0) return;
         const nx = at0[k + 1]; if (nx) { const g = Math.min(r, nx.p.r0); if (!p.dead && !nx.p.dead) { if (nj < 20) { m4.compose(p3.set((dx + nx.dx) / 2, (y + nx.y) / 2 - g * .06, (dy + nx.dy) / 2), q4.setFromAxisAngle(UP, -p.ang), s3.setScalar(g * .68)); joints.setColorAt(nj, tint); joints.setMatrixAt(nj++, m4); } }
           else for (let i = 0; i < 4 && ns < 60; i++) { const t = (i + .5) / 4; m4.compose(p3.set(lerp(dx, nx.dx, t), lerp(y, nx.y, t) - g * .2, lerp(dy, nx.dy, t)), q4.setFromAxisAngle(UP, i + w.t), s3.setScalar(g * (.2 + .03 * Math.sin(w.t * 5 + i + k)))); spine.setMatrixAt(ns++, m4); } }
-        if (p.dead) return;
+        if (p.dead || !sees(dx, dy, r * 2.5)) return;
         if (k) for (const e of [-1, 1]) { if (nf >= 40) break; const st = Math.sin(w.t * 5 - k * 1.1 + (e > 0 ? 0 : 1.4)); face(p); p3.set(e * r * .86, -r * .22, 0).applyQuaternion(qa); p3.x += dx; p3.y += y; p3.z += dy; qa.multiply(q4.setFromEuler(e3.set(0, st * .45, (st * .3 - .25) * e, 'XYZ'))); m4.compose(p3, qa, s3.set(-e * r * .92, r * .92, r * .92)); foot.setColorAt(nf, tint); foot.setMatrixAt(nf++, m4); }
         else {   // the head: the jaw drops with q.gape, the frill stands up with the temper
           const g = q.gape || 0, open = .10 + .05 * Math.sin(w.t * 2.6) + g * .8, mad = clamp((q.atk ? 1 : .35) + g * .3 + (q.mood === 'ma' ? .15 : 0), 0, 1);
@@ -377,13 +377,16 @@ export function make(T, S, w0, theme, {phone}) {
     }
   }
   // the picture climbs over a worm that lies between it and the tank
-  let lift = 0, tip = 0;
+  let lift = 0, tip = 0, swing = 0, away = 0;
   function clear(eye, look, w, dt) {
     const L = Math.hypot(eye.x, eye.z) || 1, cx = eye.x / L, cz = eye.z / L; let need = 0;
     for (const o of w.rocks) if (o.worm && o.u > .15) { const [dx, dy] = S.delta(O.x, O.y, o.x, o.y), along = dx * cx + dy * cz, off = Math.abs(dy * cx - dx * cz), r = o.r0 * 1.15; if (off > r || along < -r * .4 || along > L + r) continue; const t = clamp((along + r * .5) / L, .3, 1), side = Math.sqrt(1 - (off / r) ** 2), top = at(dx, dy) + (o.z || 0) + r * side + 12; need = Math.max(need, (top - 14 * (1 - t)) / t - eye.y); }
     lift += (clamp(need, 0, L * .55) - lift) * (1 - Math.exp(-dt * (need > lift ? 7 : 2))); eye.y += lift; look.y -= lift * .5; const s = 1 - .25 * Math.min(1, lift / L); eye.x *= s; eye.z *= s;
-    let up = 0; if (cam.aspect < 1) { const q = (w.worms || []).find((q) => q.atk?.k === 'slam'), h = q?.parts[0]; if (h && !h.dead) { const [dx, dy] = S.delta(O.x, O.y, h.x, h.y), far = Math.hypot(dx - eye.x, dy - eye.z), a = Math.atan2(at(dx, dy) + h.z + h.r0 * .9 - eye.y, far), b = Math.atan2(look.y - eye.y, Math.hypot(look.x - eye.x, look.z - eye.z)); up = clamp(a - b - cam.fov * Math.PI / 360 * .52, 0, .2); } }   // upright phone: a rearing head stays under the bars and the map
+    let up = 0, side = 0, back = 0; { const q = (w.worms || []).find((q) => q.atk?.k === 'slam'), h = q?.parts[0]; if (h && !h.dead) { const [dx, dy] = S.delta(O.x, O.y, h.x, h.y), far = Math.hypot(dx - eye.x, dy - eye.z), a = Math.atan2(at(dx, dy) + h.z + h.r0 * .9 - eye.y, far), b = Math.atan2(look.y - eye.y, Math.hypot(look.x - eye.x, look.z - eye.z)); const v = cam.fov * Math.PI / 360, wide = Math.atan(Math.tan(v) * cam.aspect), R = Math.atan(h.r0 / far), upR = cam.aspect < 1 ? .52 : .5, turn = Math.atan2(dy - eye.z, dx - eye.x) - Math.atan2(look.z - eye.z, look.x - eye.x), off = Math.atan2(Math.sin(turn), Math.cos(turn)), over = Math.abs(off) + R * .9 - wide * (cam.aspect < 1 ? .92 : .7), high = a - b - v * upR;
+      if (Math.abs(off) < 2.2) { up = clamp(high, 0, cam.aspect < 1 ? .24 : .3); side = Math.sign(off) * clamp(over, 0, .6); back = clamp(Math.max(high - .16, 0) * 1.2 + Math.max(over - .3, 0) * .6, 0, .4); } } }   // a rearing head stays in the picture, under the bars and beside the map: the camera tips and turns to it and, for the rest, steps back
     tip += (up - tip) * (1 - Math.exp(-dt * 6)); if (tip > .001) look.y += Math.tan(tip) * Math.hypot(look.x - eye.x, look.z - eye.z) * 1.15;
+    swing += (side - swing) * (1 - Math.exp(-dt * 6)); if (Math.abs(swing) > .001) { const x = look.x - eye.x, z = look.z - eye.z, c = Math.cos(swing), n = Math.sin(swing); look.x = eye.x + x * c - z * n; look.z = eye.z + x * n + z * c; }
+    away += (back - away) * (1 - Math.exp(-dt * 5)); if (away > .001) { eye.x *= 1 + away; eye.y *= 1 + away * .6; eye.z *= 1 + away; }
   }
   function centre(me) { O.x = me.x; O.y = me.y; O.h = h(me.x, me.y); U.uO.value.set(me.x, me.y, O.h); }   // before anything of a frame is placed
   function boom(x, y, r, n, up = 60) { n = Math.round(n * (phone ? .55 : 1)); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + RND(-.2, .2), v = RND(.5, 1.3) * r * 1.5; puff(x + Math.cos(a) * r * RND(.1, .6), y + Math.sin(a) * r * RND(.1, .6), RND(0, 6), r * RND(.2, .38), RND(1.1, 2.4), {vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: RND(.1, 1) * up, a: .46, grow: 1.7, tone: RND(-.1, .15)}); } }
@@ -427,22 +430,24 @@ export function make(T, S, w0, theme, {phone}) {
     const [dx, dy] = S.delta(O.x, O.y, b.x, b.y), age = w.t - b.t0, drop = age < .4 ? (1 - age / .4) ** 2 * 60 : 0, hit = b.hit ? Math.exp(-(w.t - b.hit) * 2.5) : 0; bells.visible = true; bells.position.set(dx, at(dx, dy) + drop - .5, dy); bells.scale.setScalar(42); bells.rotation.set(hit * .3 * Math.sin(w.t * 18), .6, (b.hp < 2 ? .14 : 0)); bells.getObjectByName('c').rotation.x = Math.sin(w.t * 5.2) * (.45 + hit * .5);
   }
   // ---- a base: a paved pad you drive onto, posts with the owner's lamps, buildings round the rim
-  const bases = new Map(); let padGeo;
-  const paved = () => {
-    const v = new V2(); for (let x = -20; x <= 20; x++) for (let z = -20; z <= 20; z++) { const d = Math.max(Math.abs(x), Math.abs(z), (Math.abs(x) + Math.abs(z)) * .72); if (d > 20) continue; const edge = d > 18.4; v.set(x, 0, z, edge ? ((x + z) >> 1) & 1 ? C.tape : C.darker : d > 14 && d < 15.2 ? C.cream : x % 7 === 0 || z % 7 === 0 ? 0x5b5557 : (x * 13 + z * 7) % 11 === 0 ? 0x857a72 : 0x736a66); if (edge) for (let y = 1; y < 5; y++) v.set(x, -y, z, 0x4b4346); }
-    for (const [x, z] of [[14, 14], [-14, 14], [-14, -14], [14, -14]]) { v.box(x - 1, 1, z - 1, x, 9, z, C.dark); v.box(x - 1, 5, z - 1, x, 5, z, C.tape); } return vg(v, 1 / 17, {max: 7});
+  const bases = new Map(); let padGeo, padFar;
+  const paved = (plain) => {
+    const v = new V2(); for (let x = -20; x <= 20; x++) for (let z = -20; z <= 20; z++) { const d = Math.max(Math.abs(x), Math.abs(z), (Math.abs(x) + Math.abs(z)) * .72); if (d > 20) continue; const edge = d > 18.4; v.set(x, 0, z, edge ? plain ? 0x8a733e : ((x + z) >> 1) & 1 ? C.tape : C.darker : plain ? 0x6e6562 : d > 14 && d < 15.2 ? C.cream : x % 7 === 0 || z % 7 === 0 ? 0x5b5557 : (x * 13 + z * 7) % 31 === 0 ? 0x857a72 : 0x736a66); if (edge && !plain) for (let y = 1; y < 5; y++) v.set(x, -y, z, 0x4b4346); }
+    for (const [x, z] of [[14, 14], [-14, 14], [-14, -14], [14, -14]]) { v.box(x - 1, 1, z - 1, x, 9, z, C.dark); v.box(x - 1, 5, z - 1, x, 5, z, C.tape); } return vg(v, 1 / 17, {max: plain ? 40 : 9, flat: true});
   };
+  const casts = (m, on) => { if (m.userData.cast === on) return; m.userData.cast = on; m.traverse((o) => { if (o.isMesh && !o.material.isMeshBasicMaterial && !o.userData.low) o.castShadow = on; }); };   // on a phone only what is near throws a shadow: each one is drawn a second time for it
   const shady = (m) => { m.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = !o.material.isMeshBasicMaterial; }); return m; };
   function base(p, dx, dy, colour, building, on) {
     let b = bases.get(p.id); if (!b) {
-      b = new T.Group(); b.add(shady(new T.Mesh(padGeo ||= paved(), cut(lam(), 60)))); b.userData.has = {}; scene.add(b); bases.set(p.id, b);
+      b = new T.Group(); { const pad = new T.Mesh(padGeo ||= paved(), cut(lam(), 60)); pad.receiveShadow = true; pad.userData.low = 1; b.add(pad); b.userData.pad = pad; } b.userData.has = {}; scene.add(b); bases.set(p.id, b);
       b.userData.lamps = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const l = new T.Mesh(new T.BoxGeometry(.13, .13, .13), new T.MeshBasicMaterial({toneMapped: false})); l.position.set(x * .82, .62, z * .82); b.add(l); return l; });
     }
-    if (!b.userData.dressed) { b.userData.dressed = 1; const n = String(p.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0), set = {mine: ['derrick', 'tank'], gun: ['crates', 'tank'], dock: ['tank', 'crates'], school: ['dish', 'crates']}[S.giftOf(p)] || [['derrick', 'crates'], ['tank', 'dish'], ['crates', 'tank']][n % 3]; set.forEach((k, i) => { const m = shady(thing(k).clone(true)), a = 4 + i * .62; m.scale.setScalar({derrick: 1.05, tank: .72, dish: .7, crates: .34}[k]); m.position.set(Math.cos(a) * 1.34, 0, Math.sin(a) * 1.34); m.rotation.y = n + i; b.add(m); }); }
+    if (!b.userData.dressed) { b.userData.dressed = 1; const n = String(p.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0), set = {mine: ['derrick', 'tank'], gun: ['crates', 'tank'], dock: ['tank', 'crates'], school: ['dish', 'crates']}[S.giftOf(p)] || [['derrick', 'crates'], ['tank', 'dish'], ['crates', 'tank']][n % 3]; set.forEach((k, i) => { const m = shady(thing(k).clone(true)), a = 4 + i * .62; m.scale.setScalar({derrick: 1.05, tank: .72, dish: .7, crates: .34}[k]); if (k !== 'derrick') (b.userData.small ||= []).push(m); m.position.set(Math.cos(a) * 1.34, 0, Math.sin(a) * 1.34); m.rotation.y = n + i; b.add(m); }); }
     b.visible = on && sees(dx, dy, p.r * 3.4 + 40); if (!b.visible) return; b.position.set(dx, at(dx, dy) - .2, dy); b.scale.setScalar(p.r * 1.12); col.setStyle(colour); for (const l of b.userData.lamps) l.material.color.copy(col);
-    const need = {bay: !!p.levels.bay, tower: (p.levels.battery || 0) > 0, yard: (p.levels.yard || 0) > 0}, has = b.userData.has, A = {bay: 2.5, tower: .9, yard: -.6};
+    if (phone) { const tiny = Math.hypot(dx, dy) > 650; b.userData.pad.geometry = tiny ? padFar ||= paved(true) : padGeo; for (const m of b.userData.small || []) m.visible = !tiny; }   // far off a base is a plain slab with its big buildings
+    const close = !phone || Math.hypot(dx, dy) < p.r + 230; if (b.userData.cast !== close) casts(b, close); const need = {bay: !!p.levels.bay, tower: (p.levels.battery || 0) > 0, yard: (p.levels.yard || 0) > 0}, has = b.userData.has, A = {bay: 2.5, tower: .9, yard: -.6};
     for (const k in need) {
-      if (need[k] && !has[k]) { const m = has[k] = shady(thing(k).clone(true)); m.position.set(Math.cos(A[k]) * 1.3, 0, Math.sin(A[k]) * 1.3); m.rotation.y = -A[k] + 1.57; b.add(m); } else if (!need[k] && has[k]) { b.remove(has[k]); has[k] = null; }
+      if (need[k] && !has[k]) { const m = has[k] = shady(thing(k).clone(true)); m.position.set(Math.cos(A[k]) * 1.3, 0, Math.sin(A[k]) * 1.3); m.rotation.y = -A[k] + 1.57; b.add(m); b.userData.cast = null; } else if (!need[k] && has[k]) { b.remove(has[k]); has[k] = null; }
       if (has[k]) has[k].scale.setScalar(.6 * (1 + .12 * (((k === 'tower' ? p.levels.battery : k === 'yard' ? p.levels.yard : 1) || 1) - 1)));
     }
   }
