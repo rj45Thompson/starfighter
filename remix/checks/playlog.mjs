@@ -16,8 +16,8 @@ const has = (log, re) => log.lines.some((l) => re.test(l));
 { // RJ's match: over a rival's world with the gems in the bank, then paying a part of it
   const log = createPlayLog({S, store: {}}), g = start(7, log), {w, me} = g, p = w.worlds.find((q) => !q.home); p.owner = 'bot1'; p.pop = 3; w.rocks = []; w.refill = 1e9; me.bank = 240; me.scrapDone = 1;
   const sit = () => { me.x = p.x; me.y = p.y; me.vx = me.vy = 0; me.safe = 9; return {}; }, away = () => { me.x = S.wrap(p.x + 500, S.W); return {}; };
-  run(g, log, .1, away); run(g, log, 4, sit); run(g, log, 2, away); const free = p.owner === 'me'; ok(free || has(log, /WARNING CANT-PAY over \w[\w ]* \(Vesk\).*bank 240/), 'over a rival\'s world with 240 in the bank and nothing paid: a warning');
-  me.bank = 0; if (!free) { me.bar = 5; run(g, log, 4, sit); run(g, log, 3, away); ok(has(log, /PAY YOU -> .*\+5 gems, 5\/\d+ paid.*no gems aboard/) && has(log, /WARNING NOT-TAKEN/), 'a part payment says how much, how much is needed and why it stopped');
+  run(g, log, .1, away); run(g, log, 4, sit); run(g, log, 2, away); const free = p.owner === 'me'; ok(free || me.bank < 240 && has(log, /PAY YOU -> /), 'over a rival\'s world with 240 in the bank and an empty hold: the bank pays, and the log says so');
+  me.bank = 0; if (!free) { p.claim = {}; me.bar = 5; run(g, log, 4, sit); run(g, log, 3, away); ok(has(log, /PAY YOU -> .*\+5 gems, \d+\/\d+ paid.*no gems aboard/) && has(log, /WARNING NOT-TAKEN/), 'a part payment says how much, how much is needed and why it stopped');
     me.bar = 60; run(g, log, 12, sit); ok(p.owner === 'me' && has(log, /PAY YOU.*TAKEN/) && has(log, /WORLD .*: Vesk -> YOU/), 'taking the world is told'); }
 }
 { // the other warnings, each made to happen

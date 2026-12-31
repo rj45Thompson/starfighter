@@ -111,7 +111,12 @@ function dealWorlds(w) {
   }
   return out;
 }
-export const need = (w, s, p) => Math.ceil(price(p) * (s.bot && w.gentle ? GENTLE_CLAIM : 1)); // the solo captains are slower to pay for a world
+export const need = (w, s, p) => w.rts && !s.bot ? asks(p, s.id, true) : Math.ceil(price(p) * (s.bot && w.gentle ? GENTLE_CLAIM : 1)); // the solo captains are slower to pay for a world
+// solo, your side: the price stands still from your first gem until the world is yours, and it is never more than TAKE_MAX
+export const TAKE_MAX = 40, BANK_WAIT = 1, BACK = 45;   // BANK_WAIT: over a world with an empty hold, so long until your bank goes on paying; BACK: seconds a world taken from the leader puts on his countdown
+export const asks = (p, me, rts = false) => rts ? p.fixed?.[me] ?? Math.min(TAKE_MAX, price(p)) : price(p);
+export const heldBy = (w, id) => w.worlds.filter((p) => p.owner === id && !p.home).length;
+const solo = (w, s) => !!w.rts && !!s && !s.bot;
 export const GENTLE_CLAIM = 1.6, GENTLE_HOLD = 2;
 export const price = (p) => CLAIM + 4 * Math.floor(p.pop) + (has(p, 'charter') ? 10 : 0);
 export const BUILDS = {
@@ -148,20 +153,22 @@ export const UP = [6, 10, 16, 24], HULL = {2: 40, 3: 90}, GUARD_BACK = 25;
 export const baseOf = (w, s) => homeOf(w, s) || w.worlds.find((p) => p.owner === s.id) || null;
 export const stage = (p) => p?.levels.stage || 1;
 // what you can spend at home: the gems still aboard and the bank are one purse, so docking and buying at once is no trap
-export const atBase = (w, s) => { const p = baseOf(w, s); return !!p && dist(p, s) < p.r + 70; };
+// solo: you build on the world of yours you are parked at; away from them all, the shop is your home's
+export const siteOf = (w, s) => (w.rts && w.worlds.filter((p) => p.owner === s.id && dist(p, s) < p.r + 70).sort((a, b) => dist(a, s) - dist(b, s))[0]) || baseOf(w, s);
+export const atBase = (w, s) => { const p = siteOf(w, s); return !!p && dist(p, s) < p.r + 70; };
 export const purse = (w, s) => (s.bank || 0) + (atBase(w, s) ? s.bar || 0 : 0);
 // what is for sale right now, in the order it is shown; why says what is in the way (null: it can be bought)
-export function shop(w, s) {
-  const p = baseOf(w, s), out = [], bank = purse(w, s);
+export function shop(w, s, p = siteOf(w, s)) {
+  const home = baseOf(w, s), out = [], bank = purse(w, s);
   if (!p) return out;
-  const L = p.levels, st = stage(p), add = (id, o) => out.push({id, ...o, why: o.done ? 'done' : o.lock || (bank < o.cost ? `${o.cost - bank} more gems` : null)});
-  const have = (k) => k === 'bay' ? L.bay || 0 : L[BASE[k].key] || 0;
-  for (const k of ['bay', 'tower', 'yard']) {
+  const L = home.levels, st = stage(home), add = (id, o) => out.push({id, ...o, why: o.done ? 'done' : o.lock || (bank < o.cost ? `${o.cost - bank} more gems` : null)});
+  const have = (k) => k === 'bay' ? L.bay || 0 : p.levels[BASE[k].key] || 0;   // a tower and a yard belong to the world they stand on; the bay and the planet's stage are read from home
+  for (const k of p === home ? ['bay', 'tower', 'yard'] : ['tower', 'yard']) {
     const b = BASE[k], n = have(k), top = b.price.length, done = n >= top;
     add(k, {group: 'build', name: b.name, about: b.about, level: n, top, done, cost: b.price[Math.min(n, top - 1)],
       lock: b.needs && !L.bay ? 'build the Engineering Bay first' : !done && n >= st ? `needs a ${STAGES[n]}` : null});
   }
-  add('planet', {group: 'build', name: st < 3 ? `Grow into a ${STAGES[st]}` : STAGES[2], about: BASE.planet.about, level: st, top: 3, done: st >= 3, cost: BASE.planet.price[Math.min(st - 1, 1)],
+  if (p === home) add('planet', {group: 'build', name: st < 3 ? `Grow into a ${STAGES[st]}` : STAGES[2], about: BASE.planet.about, level: st, top: 3, done: st >= 3, cost: BASE.planet.price[Math.min(st - 1, 1)],
     lock: !L.bay ? 'build the Engineering Bay first' : st === 2 && !L.yard ? 'build a Shipyard first' : null});
   for (const k of STATS) {
     const n = s.stat[k], top = cap(s);
@@ -176,7 +183,7 @@ export function shop(w, s) {
   return out;
 }
 export function buy(w, s, id) {
-  const it = shop(w, s).find((q) => q.id === id), p = baseOf(w, s);
+  const p = siteOf(w, s), it = shop(w, s, p).find((q) => q.id === id);
   if (!it || it.why || s.hp <= 0) return false;
   { const hand = atBase(w, s) ? Math.min(s.bar || 0, it.cost) : 0; if (hand) { s.bar -= hand; s.delivered = 1; } s.bank = (s.bank || 0) - (it.cost - hand); }   // from the hand first, then from the bank
   if (id.startsWith('up:')) s.stat[id.slice(3)]++;
@@ -310,7 +317,7 @@ export function step(w, inputs = {}, dt = DT) {
     s.gun = Number.isFinite(i.gun) ? i.gun : null; // the gunner's seat: bolts leave along the gun, not the nose
     if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);
     s.beam = null; if (i.laser && s.energy > 6) beam(w, s, m, dt);
-    const drag = rule && !(s.at && (s.bar || s.points)) ? rule.drag : !i.thrust && s.at && (s.bar || s.points) ? 4.5 : .5; // letting go over a world you can pay settles you there
+    const drag = !i.thrust && solo(w, s) ? Math.max(brake(w, s), rule ? rule.drag : 0) : rule && !(s.at && (s.bar || s.points)) ? rule.drag : !i.thrust && s.at && (s.bar || s.points) ? 4.5 : .5; // letting go over a world you can pay settles you there
     s.vx *= 1 - drag * dt; s.vy *= 1 - drag * dt; s.x = wrap(s.x + s.vx * dt, W); s.y = wrap(s.y + s.vy * dt, H);
     ram(w, s, m);
   }
@@ -577,6 +584,13 @@ function steer(w, b, dt) {
 /** how far a ship's bolts reach, and how close it likes to be */
 export const reach = (cls) => { const k = CLASSES[cls]; return Math.min(460, k.guns[0][3] * (k.life || 1.2) * .92); };
 export const DWELL = 1; // passing over is not paying with points
+// solo: let go near a world you can pay and the ship stops ON it, however fast its engine is (a fully upgraded ship used to slide right across)
+function brake(w, s) {
+  if (s.at && (s.bar || s.points || s.bank && w.worlds.find((q) => q.id === s.at)?.owner !== s.id)) return Math.min(50, Math.max(4.5, Math.hypot(s.vx, s.vy) / 16));
+  const v = Math.hypot(s.vx, s.vy);
+  if (v > 130 && (s.bar || s.points || s.bank) && w.worlds.some((p) => { if (p.owner === s.id) return false; const [dx, dy] = delta(s.x, s.y, p.x, p.y), d = Math.hypot(dx, dy); return d < (p.r + REACH) * 1.6 && (dx * s.vx + dy * s.vy) > .7 * d * v; })) return v / 40;
+  return .5;
+}
 // a ship in reach of a world that is not its own unloads its bar there, gem by gem, until the claim is paid
 function stepWorlds(w, dt) {
   for (const s of w.ships) {
@@ -585,19 +599,25 @@ function stepWorlds(w, dt) {
       const h = homeOf(w, s); if (h) { const d = dist(h, s), near = (h.r + REACH) * 1.5; if (d < near && d > .5) { const [dx, dy] = delta(s.x, s.y, h.x, h.y), k = 150 * dt / d; if (Math.hypot(s.vx, s.vy) < 160) { s.vx += dx * k; s.vy += dy * k; } } }
     }
     s.over = p && p.id === s.at ? s.over + dt : 0; s.at = p ? p.id : null; s.unload = Math.max(0, (s.unload || 0) - dt);
+    if (s.paying && s.paying !== s.at) { const q = w.worlds.find((x) => x.id === s.paying), n = q && q.owner !== s.id && q.claim[s.id]; s.paying = null; if (n && s.hp > 0) w.events.push({k: 'left', x: q.x, y: q.y, by: s.id, text: `Not yours yet: ${need(w, s, q) - n} more gems. Your ${n} are kept.`}); }
+    if (solo(w, s) && (!p || p.owner === s.id || s.bar || s.points)) s.dip = 0;
     if (!p || s.unload || s.over < DWELL) continue; // crossing a world costs nothing
     if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = w.rts ? .06 : .1; if (w.rts && !s.bot) { s.bank = (s.bank || 0) + 1; s.delivered = 1; } else p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
     if (!s.bar && homeless(w, s) && s.bank > 0) { s.bank--; s.bar = 1; }   // nowhere to spend the bank: it pays for a world to live on
     if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
+    if (!s.bar && s.bank > 0 && solo(w, s) && (s.dip = (s.dip || 0) + dt) >= BANK_WAIT) { s.bank--; s.bar = 1; }   // the hold is empty: after a clear beat the bank goes on paying
     if (!s.bar) continue;
-    s.bar--; s.unload = s.bot && w.gentle ? .2 : .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
+    if (solo(w, s)) { (p.fixed ||= {})[s.id] ??= asks(p, s.id, true); s.paying = p.id; }
+    s.bar--; s.unload = s.bot && w.gentle ? .2 : solo(w, s) ? .06 : .1; p.claim[s.id] = (p.claim[s.id] || 0) + 1; (p.paid ||= {})[s.id] = w.t;
     say(w, 'pay', p, s.id);
     if (p.owner && p.claim[s.id] === 1) say(w, 'threat', p, p.owner); // the owner hears that someone has started
     if (p.claim[s.id] >= need(w, s, p)) {
       say(w, 'claim', p, s.id);
-      for (const [id, n] of Object.entries(p.claim)) if (id !== s.id && n) w.events.push({k: 'lost', x: p.x, y: p.y, by: id, text: `${s.name || 'A captain'} claimed ${p.name}: the ${n} gems you paid are lost`});
+      for (const [id, n] of Object.entries(p.claim)) if (id !== s.id && n && !solo(w, w.ships.find((q) => q.id === id))) w.events.push({k: 'lost', x: p.x, y: p.y, by: id, text: `${s.name || 'A captain'} claimed ${p.name}: the ${n} gems you paid are lost`});
       if (p.owner) w.events.push({k: 'lost', x: p.x, y: p.y, by: p.owner, text: `${s.name || 'A captain'} took ${p.name}`});
-      take(p, s); if (s.lostHome) { if (s.lostHome === p.id) { p.home = s.id; p.gifted = 1; } s.lostHome = null; }   // your old home is your home again
+      if (solo(w, s) && w.lead && w.lead.id === p.owner && !p.home) { const left = Math.min(HOLD_RIVAL, w.lead.left + BACK); w.events.push({k: 'respite', x: p.x, y: p.y, by: s.id, n: Math.round(left - w.lead.left)}); w.lead.left = left; }   // every world taken from the leader pushes his countdown back
+      { const kept = w.rts ? Object.entries(p.claim).filter(([id, n]) => id !== s.id && n && solo(w, w.ships.find((q) => q.id === id))) : []; take(p, s); if (p.fixed) delete p.fixed[s.id]; for (const [id, n] of kept) p.claim[id] = n; }   // what you paid stays paid, whoever holds the world by then
+      if (s.paying) s.paying = null; if (s.lostHome) { if (s.lostHome === p.id) { p.home = s.id; p.gifted = 1; } s.lostHome = null; }   // your old home is your home again
     }
   }
   for (const p of w.worlds) { fade(w, p); if (p.owner) colony(w, p, dt); }
@@ -609,9 +629,9 @@ const idle = (w, p, id) => w.t - (p.paid?.[id] ?? w.t);
 function fade(w, p) {
   for (const id in p.claim) {
     const s = w.ships.find((q) => q.id === id);
-    if (!s || s.out) { delete p.claim[id]; continue; }
+    if (!s || s.out) { delete p.claim[id]; if (p.fixed) delete p.fixed[id]; continue; }
     const at = ((p.paid ||= {})[id] ??= w.t);
-    if (w.t - at < KEPT) continue;
+    if (w.t - at < KEPT || solo(w, s)) continue;   // solo: what you paid is kept for the whole match, so a world can be paid in as many trips as you like
     p.paid[id] = at + DRAIN; if (--p.claim[id] <= 0) delete p.claim[id];
   }
 }
@@ -691,11 +711,12 @@ export function wanted(w, me) {
 }
 // the line under a world: what it costs you before you have paid anything
 export function worldNote(p, me, rts = false) {
+  if (rts && p.owner !== me && p.claim[me]) return `${asks(p, me, true) - p.claim[me]} more gems to ${p.owner ? 'take' : 'claim'} it`;
   if (rts && p.owner === me) return p.home === me ? `your ${STAGES[stage(p)-1].toLowerCase()}: bring gems here` : `yours: +${(INCOME * (giftOf(p) === 'mine' ? 2 : 1) * 60).toFixed(0)} a minute, ${GIFTS[giftOf(p)].name}`;
   if (p.owner === me) return p.home !== me ? '' : full(p) ? 'your home: all built' : `your home: gems here build ${BUILDS[(p.levels[p.build] || 0) < MAX_LEVEL ? p.build : nextBuild(p).split(':')[1]].name}`;
   const paid = p.claim[me] || 0;
   const gf = rts && giftOf(p) ? ` \u00b7 ${GIFTS[giftOf(p)].name}` : '';
-  return paid ? `${paid}/${price(p)} gems paid${gf}` : `${price(p)} gems to ${p.owner ? 'take' : 'claim'}${gf}`;
+  return paid ? `${paid}/${price(p)} gems paid${gf}` : `${asks(p, me, rts)} gems to ${p.owner ? 'take' : 'claim'}${gf}`;
 }
 // a world card's two lines: what it is building, and what a tap would switch to
 export function cardText(p) {
@@ -848,8 +869,9 @@ function stepMatch(w, dt) {
   const holdFor = (id) => !human || id === human.id ? HOLD : HOLD_RIVAL, lastFor = (id) => !human || id === human.id ? LAST : LAST_RIVAL;   // the long reaction time is for a human; matches of computer captains only keep the old pace
   const before = [w.lead?.id, w.alone?.id];
   if (open) {
-    const top = held[w.lead?.id] >= MOST ? w.lead.id : Object.keys(held).find((id) => held[id] >= MOST);
+    const was = w.lead, top = held[w.lead?.id] >= MOST ? w.lead.id : Object.keys(held).find((id) => held[id] >= MOST);
     w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : holdFor(top)) - dt} : null;
+    if (was && !w.lead && solo(w, human) && was.id !== human.id) w.events.push({k: 'stopped', x: human.x, y: human.y, by: human.id, text: 'Countdown stopped'});
     const ids = Object.keys(any), rivals = w.ships.filter((s) => s.founded).length > 1;
     w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : lastFor(ids[0])) - dt} : null;
     for (const c of [w.lead, w.alone]) if (c && !before.includes(c.id)) say(w, 'countdown', {x: 0, y: 0}, c.id);

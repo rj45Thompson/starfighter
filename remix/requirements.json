@@ -1202,6 +1202,12 @@
    "state": "done"
   },
   {
+   "id": "take-world",
+   "title": "Solo: stay over any world and cargo, then the bank, takes it at a fixed price of at most 40; payments are kept; a leader losing worlds loses his countdown; you can build on every planet you own",
+   "check": "node checks/take-world.mjs",
+   "state": "done"
+  },
+  {
    "id": "upgrade-steps",
    "title": "Every ship upgrade step changes its value by at least 6% at every mark (tier 1: 11-18%); the tile says was > now",
    "check": "node checks/upgrade-steps.mjs",
