@@ -863,6 +863,7 @@ const fight = {
 };
 // the picture holds a few things and no more: five while somebody new plays his first minute, six in a fight. What matters most now is let in first, the rest waits outside until it is over. (a card is one thing, whichever it is: oneCard picks it)
 const few = {
+  rent: () => !!(w.rent?.at && (w.rent.live || w.rent.in <= S.RENT.warn)),
   limit: 0, at: -1e9, sig: '', arrow: null, radar: true, names: true, all: [], n: 0,
   seen(e) { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && r.height > 4 && s.display !== 'none' && s.visibility !== 'hidden' && (e.classList.contains('few') || +s.opacity > .2); },
   foe(far) { return retreat.chasers(far).length > 0 || (w.scraps || []).some((d) => Math.hypot(...delta(me.x, me.y, d.x, d.y)) < far); },
@@ -873,11 +874,11 @@ const few = {
     if (!few.all.length || !few.all[0].isConnected) few.all = ['stick', 'laser', 'fire', 'pauseq', 'build', 'vitals', 'barrow', 'deal', 'tray', 'bell', 'retreat', 'retreathint', 'gunhint', 'colonies', 'mute', 'pause', 'view', 'gun', 'place', 'tag', 'note', 'banner', 'rentplate', 'alert', 'coach', 'adv', 'clock', 'tut'].map((id) => $(id)).filter(Boolean);
     const show = new Set(), low = me.hp < S.stats(me).hull * .35, home = b.contains('loaded') || !!hq.due(), near = !$('build').classList.contains('away'), point = few.all.find((e) => e.classList.contains('tutpoint'))?.id; few.arrow = few.radar = few.names = null; let n = 0;
     if (!limit) { few.radar = few.names = true; for (const e of few.all) e.classList.remove('few'); few.n = 0; return; }
-    const cards = ['note', 'banner', 'rentplate', 'alert', 'coach', 'tut', 'clock', 'adv'], want = fight.on ? ['stick', 'fire', 'laser', low || near && $('build').matches('.can') ? 'build' : 'pauseq', 'pause', 'card', 'vitals', 'deal', '>foe', 'build', 'pauseq', 'retreat', '#radar'] : ['stick', 'laser', 'pauseq', 'pause', ...(near && $('build').matches('.can') ? ['build', 'card'] : []), ...(gun.on || few.foe(600) ? ['fire'] : []), 'deal', ...(near ? ['card', 'build'] : home ? ['build', '>home', 'card'] : ['card', '>ore']), '>home', 'vitals', 'barrow', '#radar', '#names'];
+    const cards = ['note', 'banner', 'rentplate', 'alert', 'coach', 'tut', 'clock', 'adv'], want = fight.on ? ['stick', 'fire', 'laser', low || near && $('build').matches('.can') ? 'build' : 'pauseq', 'pause', 'card', ...(me.hp > S.stats(me).hullMax * .6 ? ['>rent'] : []), 'vitals', 'deal', '>foe', '>rent', 'build', 'pauseq', 'retreat', '#radar'] : ['stick', 'laser', 'pauseq', 'pause', ...(near && $('build').matches('.can') ? ['build', 'card'] : []), ...(gun.on || few.foe(600) ? ['fire'] : []), 'deal', ...(near ? ['card', 'build'] : few.rent() ? ['card', '>rent'] : home ? ['build', '>home', 'card'] : ['card', '>ore']), '>home', 'vitals', 'barrow', '#radar', '#names'];
     if (point) want.unshift(point);   // what the lesson points at is always there
     for (const k of want) {
       if (n >= limit) break; if (show.has(k)) continue;
-      if (k[0] === '>') { if (!few.arrow && (k !== '>foe' || few.foe(900))) { few.arrow = k.slice(1); n++; } }
+      if (k[0] === '>') { if (!few.arrow && (k !== '>foe' || few.foe(900)) && (k !== '>rent' || few.rent())) { few.arrow = k.slice(1); n++; } }
       else if (k[0] === '#') { few[k.slice(1)] = true; n++; }
       else if (k === 'card') { const c = cards.map((id) => $(id)).find((e) => few.seen(e) && (e.id === 'adv' || (e.textContent || '').trim())); if (c) { show.add(c.id); n++; } }
       else if (few.seen($(k))) { show.add(k); n++; }
@@ -1287,7 +1288,7 @@ function arrows() {
     } else if (!cams.on()) { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
   }
 
-  const rp = (!lim || w.rent?.at && (w.rent.live || w.rent.in <= S.RENT.warn) && !game.edges.length) && w.rent?.at && !me.out && !w.winner && (w.rent.live || w.rent.in <= S.RENT.warn) && w.worlds.find((p) => p.id === w.rent.at);
+  const rp = (!lim || few.arrow === 'rent') && w.rent?.at && !me.out && !w.winner && (w.rent.live || w.rent.in <= S.RENT.warn) && w.worlds.find((p) => p.id === w.rent.at);
   if (rp) {
     const [x, y] = at(rp), k0 = w.rent.live ? 1 : 1 - w.rent.in / S.RENT.warn, label = w.rent.live ? 'DEFEND' : `${Math.ceil(w.rent.in)}`, n = base / zoom;
     let ax = x, ay = y, rr = rp.r + 16;
