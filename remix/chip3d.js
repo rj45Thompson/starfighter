@@ -28,9 +28,9 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
     const veins = []; for (let k = 0; k < 7; k++) { const a = rr() * 6.283, b = rr() * 2 - 1, r = 1.5 + rr() * 3.6, q = Math.sqrt(1 - b * b) * r; veins.push([Math.cos(a) * q, b * r, Math.sin(a) * q, k % 3, .9 + rr() * .7]); }
     for (const i of cells) if (!gem[i] && SIDES.every((s) => on[i + s.no])) {   // a block nobody has seen yet: paler, warmer stone, or ore
       const x = i % D - MID, y = (i / D | 0) % D - MID, z = (i / D2 | 0) - MID, vein = veins.find((q) => Math.hypot(x - q[0], y - q[1], z - q[2]) < q[4]), c = vein ? ORE[(vein[3] + kind) % 3] : null, j = .86 + rr() * .3;
-      if (c) { gem[i] = 1; col.set([c >> 16 & 255, c >> 8 & 255, c & 255], i * 3); } else { const t = Math.hypot(x, y, z) / 7; col.set([Math.min(255, (col[i * 3] * .82 + 44 - 16 * t) * j), Math.min(255, (col[i * 3 + 1] * .82 + 36 - 12 * t) * j), Math.min(255, (col[i * 3 + 2] * .82 + 32 - 8 * t) * j)], i * 3); }
+      if (c) { gem[i] = 1; col.set([c >> 16 & 255, c >> 8 & 255, c & 255], i * 3); } else if (land) { const deep = kind > 2 ? .62 : .80; for (let q = 0; q < 3; q++) col[i * 3 + q] *= deep * j; } else { const t = Math.hypot(x, y, z) / 7; col.set([Math.min(255, (col[i * 3] * .82 + 44 - 16 * t) * j), Math.min(255, (col[i * 3 + 1] * .82 + 36 - 12 * t) * j), Math.min(255, (col[i * 3 + 2] * .82 + 32 - 8 * t) * j)], i * 3); }
     }
-    if (land) for (const i of cells) if (gem[i]) for (let k = 0; k < 3; k++) col[i * 3 + k] = 235 * (col[i * 3 + k] / 255) ** 2;   // glowsap laid open stays blue-green in the desert sun and does not burn out to white
+    if (land) for (const i of cells) if (gem[i]) { const e = i * 3, m = Math.max(col[e], col[e + 1], col[e + 2]) || 1, deep = .62 + .2 * ((i * 7 % 5) / 4); for (let k = 0; k < 3; k++) col[e + k] = 235 * deep * (col[e + k] / m) ** 3; }   // glowsap laid open stays blue-green in the desert sun and does not burn out to white
     return forms[kind] = {on, col, gem, cells, size};
   }
   function slot() {
@@ -46,7 +46,7 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
       for (let k = 0; k < 6; k++) { const s = SIDES[k]; if (on[i + s.no] || f >= FACE) continue;
         for (let q = 0; q < 4; q++) { const e = s.c[q], o1 = on[i + e.s1], o2 = on[i + e.s2], sh = gem[i] ? 255 : AO[o1 && o2 ? 3 : o1 + o2 + on[i + e.s3]], v = (f * 4 + q) * 3, w = (f * 4 + q) * 2;
           P[v] = (x + e.p[0]) * size; P[v + 1] = (y + e.p[1]) * size; P[v + 2] = (z + e.p[2]) * size; N[v] = s.n[0] * 127; N[v + 1] = s.n[1] * 127; N[v + 2] = s.n[2] * 127;
-          C[v] = col[i * 3] * sh / 255; C[v + 1] = col[i * 3 + 1] * sh / 255; C[v + 2] = col[i * 3 + 2] * sh / 255; G[w] = gem[i] ? 255 : 0; G[w + 1] = h * h * 255; }
+          C[v] = col[i * 3] * sh / 255; C[v + 1] = col[i * 3 + 1] * sh / 255; C[v + 2] = col[i * 3 + 2] * sh / 255; G[w] = gem[i] ? 255 : 0; G[w + 1] = h * h * 255 * (land ? gem[i] ? .12 : .5 : 1); }
         f++; }
     }
     c.s.mesh.geometry.setDrawRange(0, f * 6); for (const k in A) { A[k].clearUpdateRanges(); A[k].addUpdateRange(0, f * 4 * A[k].itemSize); A[k].needsUpdate = true; } c.hot = hot; c.built = now;
@@ -63,7 +63,7 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
     const gone = new Set(), cube = size * r, hd = Math.hypot(hx, hy) || 1, show = Math.max(1, Math.ceil(list.length / (phone ? 5 : 10) / (land ? 2.2 : 1)));
     list.forEach(([, i, x, y, z], k) => { on[i] = 0; gone.add(i); if (k % show && !(gem[i] && k % 2)) return;
       wp.set(x, y, z).multiplyScalar(size).applyMatrix4(c.s.mesh.matrix); const ox = wp.x - c.dx, oy = wp.z - c.dy, ol = Math.hypot(ox, wp.y, oy) || 1, R = () => Math.random() - .5, fast = 30 + Math.random() * 65;
-      juice.block({x: rk.x + ox, y: rk.y + oy, h: land ? wp.y - land.at(wp.x, wp.z) : wp.y, vx: ox / ol * fast + hx / hd * 45 + R() * 46, vy: oy / ol * fast + hy / hd * 45 + R() * 46, vh: wp.y / ol * fast + 14 + R() * 40, g: 0, z: (land ? Math.min(cube, 3.6) : cube) * (show > 3 ? 1.35 : 1.1) * (.8 + Math.random() * .4), life: .6 + Math.random() * .8, t: 0, hot: gem[i], c: (col[i * 3] << 16) | (col[i * 3 + 1] << 8) | col[i * 3 + 2], w: R() * 12}); });
+      juice.block({x: rk.x + ox, y: rk.y + oy, h: land ? wp.y - land.at(wp.x, wp.z) : wp.y, vx: ox / ol * fast + hx / hd * 45 + R() * 46, vy: oy / ol * fast + hy / hd * 45 + R() * 46, vh: wp.y / ol * fast + 14 + R() * 40, g: 0, z: (land ? Math.min(cube, 3.6) : cube) * (show > 3 ? 1.35 : 1.1) * (.8 + Math.random() * .4), life: .6 + Math.random() * .8, t: 0, hot: gem[i], c: land && gem[i] ? ORE[i % 3] : (col[i * 3] << 16) | (col[i * 3 + 1] << 8) | col[i * 3 + 2], w: R() * 12}); });
     c.cells = stay; if (hotCut) for (const i of gone) for (const s of SIDES) if (on[i + s.no]) heat[i + s.no] = now - Math.random() * .25;
     c.dirty = true;
   }

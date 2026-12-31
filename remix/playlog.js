@@ -72,7 +72,7 @@ export function createPlayLog({S, store = {}}) {
       const lost = st.hp + st.shield - me.hp - me.shield;
       if (st.hurt && lost > .01) {
         const b = st.shots.filter((q) => q.life === 0 && q.by !== me.id && S.dist(q, me) < 70).sort((q, r) => S.dist(q, me) - S.dist(r, me))[0];
-        const by = b ? b.by === 'scrap' ? 'the drone' : `${name(w, me, b.by)} ${!b.auto ? 'gun' : Math.abs(Math.hypot(b.vx, b.vy) - 420) < 5 ? 'TOWER' : 'guard ship'}` : !w.rts && me.lastBy ? name(w, me, me.lastBy) : 'a rock';
+        const by = b ? b.by === 'scrap' ? 'the drone' : `${name(w, me, b.by)} ${!b.auto ? 'gun' : Math.abs(Math.hypot(b.vx, b.vy) - 420) < 5 ? 'TOWER' : 'guard ship'}` : !w.rts && me.lastBy ? name(w, me, me.lastBy) : w.t - me.struck < .3 ? me.striker : 'a rock';
         const h = st.hits[by] ||= {n: 0, d: 0}; h.n++; h.d += lost; st.hitAt = w.t; st.hitFrom ??= w.t; st.took += lost; st.lossAt = w.t; st.nearN = 0; st.least = Math.min(st.least, me.hp / m.hullMax);
       }
       st.hurt = 0; st.hp = me.hp; st.shield = me.shield;
@@ -84,7 +84,7 @@ export function createPlayLog({S, store = {}}) {
       // wrecks, kills, new ships
       for (const s of w.ships) {
         const d = s.deaths || 0, was = st.deaths.get(s.id);
-        if (was !== undefined && d > was) { put(`WRECK ${name(w, me, s.id)} by ${s.lastBy ? name(w, me, s.lastBy) : 'a rock'}${s.id === me.id ? `, ${st.bar} gems aboard lost` : ''}, ${place(w, me, s)}`); if (s.id === me.id) st.wrecks++; for (const r of st.runs.values()) if (r.s === s.id) r.wreck = 1; }
+        if (was !== undefined && d > was) { put(`WRECK ${name(w, me, s.id)} by ${w.t - s.struck < .3 ? s.striker : s.lastBy ? name(w, me, s.lastBy) : 'a rock'}${s.id === me.id ? `, ${st.bar} gems aboard lost` : ''}, ${place(w, me, s)}`); if (s.id === me.id) st.wrecks++; for (const r of st.runs.values()) if (r.s === s.id) r.wreck = 1; }
         st.deaths.set(s.id, d); if (st.cls.get(s.id) !== s.cls) { if (st.cls.has(s.id)) put(`SHIP ${name(w, me, s.id)} flies a ${ship(s)}`); st.cls.set(s.id, s.cls); }
         if (s.bot && s.hp > 0 && !s.out) { const o = st.spot.get(s.id); if (!o || S.dist(o, s) > 20) st.spot.set(s.id, {x: s.x, y: s.y, t: w.t}); else if (w.t - o.t > 20) { warn('FROZEN', `${name(w, me, s.id)} has not moved for 20 s, ${place(w, me, s)}, aboard ${s.bar}`); o.t = w.t + 40; } } else st.spot.delete(s.id);
       }

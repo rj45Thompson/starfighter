@@ -26,13 +26,13 @@ export class Vox {
   get count() { return this.m.size; }
   bounds() { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const k of this.m.keys()) { const p = k.split(',').map(Number); for (let i = 0; i < 3; i++) { a[i] = Math.min(a[i], p[i]); b[i] = Math.max(b[i], p[i]); } } return { min: a, max: b }; }
   /** merged geometry arrays; only faces with an empty neighbour are made; AO per corner: 0..3 occluders -> 1, .84, .68, .52 */
-  arrays({ size = 0.125, jitter = 0.05, seed = 1, center = 'bottom' } = {}) {
+  arrays({ size = 0.125, jitter = 0.05, seed = 1, center = 'bottom', hide = null } = {}) {   // hide(x, y, z): a cell that is filled by something else (no face is made against it)
     const r = rng(seed * 7919 + 13), pos = [], nor = [], col = [], idx = [], AO = [1, 0.84, 0.68, 0.52], b = this.bounds();
     const ox = center ? -(b.min[0] + b.max[0] + 1) / 2 : 0, oy = center === 'bottom' ? -b.min[1] : center ? -(b.min[1] + b.max[1] + 1) / 2 : 0, oz = center ? -(b.min[2] + b.max[2] + 1) / 2 : 0;
     for (const [k, c] of this.m) {
       const [x, y, z] = k.split(',').map(Number); const j = 1 + (r() - 0.5) * 2 * jitter, cr = ((c >> 16) & 255) / 255 * j, cg = ((c >> 8) & 255) / 255 * j, cb = (c & 255) / 255 * j;
       for (const F of FACES) {
-        if (this.has(x + F.n[0], y + F.n[1], z + F.n[2])) continue; const base = pos.length / 3;
+        if (this.has(x + F.n[0], y + F.n[1], z + F.n[2]) || hide && hide(x + F.n[0], y + F.n[1], z + F.n[2])) continue; const base = pos.length / 3;
         for (const q of F.c) {
           // the corner sits on the +/- side of each in-plane axis: look at the two side cells and the diagonal cell one step out along the normal
           const su = (q[0] * 2 - 1) * Math.abs(F.u[0]) + (q[1] * 2 - 1) * Math.abs(F.u[1]) + (q[2] * 2 - 1) * Math.abs(F.u[2]), sv = (q[0] * 2 - 1) * Math.abs(F.v[0]) + (q[1] * 2 - 1) * Math.abs(F.v[1]) + (q[2] * 2 - 1) * Math.abs(F.v[2]);

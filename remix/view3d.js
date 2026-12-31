@@ -107,7 +107,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   // models, fetched when first wanted
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = {}, pending = {};
   function want(name) {
-    { const rm = /^rock(\d+)(_hi|_lo)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.rock(+rm[1]) || rockModel(T, +rm[1], rm[2] === '_lo', theme.stone, theme.ore, theme.stoneGlow))); }
+    { const rm = /^rock(\d+)(_hi|_lo)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.rock(+rm[1]) || (D ? D.trim : (m) => m)(rockModel(T, +rm[1], rm[2] === '_lo', theme.stone, theme.ore, theme.stoneGlow)))); }
     if (VOX.has(name)) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.ship(name) || shipModel(T, name)));
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .3); if (name.startsWith('rock')) { m.color.setRGB(1.6, 1.38, 1.1); m.emissive = new T.Color(0x241a38); } if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
@@ -368,7 +368,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
     if (D) eye.y = Math.max(eye.y, gy(eye.x, eye.z) + 9, gy(eye.x * .5, eye.z * .5) + 7);   // never under a dune
     cam.position.copy(eye); cam.up.set(...up); cam.lookAt(look);
     if (o.shake) { cam.position.x += o.shake.x * .35; cam.position.y += o.shake.y * .35; }
-    cam.fov = fov; cam.aspect = W0 / H0; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    cam.fov = fov; cam.aspect = W0 / H0; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); if (D) D.look();
     sky.position.copy(cam.position);
 
     frameNo++; for (const k in used) used[k] = 0;
@@ -426,7 +426,8 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
           else if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) g3.visible = false; } }
         carveStat.ms += performance.now() - t0; continue;
       }
-      const L = art.rockLook(rk, w.t), kd = D?.kindOf(rk) ?? L.kind, full = rk.r0 ?? rk.r, whole = models['rock' + kd], cutUp = !NOCHIP && whole && (rk.bites || rk.cut > .02 || rk.hp !== undefined), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + kd + (de > 380 + rk.r * 2 && kd < 3 ? '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
+      if (D && !D.sees(dx, dy, rk.r * 2 + 30)) continue;
+      const L = art.rockLook(rk, w.t), kd = D?.kindOf(rk) ?? L.kind, full = rk.r0 ?? rk.r, whole = models['rock' + kd], cutUp = !NOCHIP && whole && (rk.bites || rk.cut > .02 || rk.hp !== undefined), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + kd + (de > (D && phone ? 210 : 380) + rk.r * 2 && kd < 3 ? '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
       if (!src) { want(nm).catch((e) => { if (D) console.error(e); }); continue; }
       if (!NOCHIP && whole && !whole.userData.warm) { whole.userData.warm = 1; chipper.warm(kd, whole); }
       if (de < rk.r * 1.25 + (D && o.pose && !rk.worm ? 90 : 8)) continue;   // never look out from inside a rock
@@ -480,8 +481,8 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   // the arena point (from you) under a point of the screen, on the flat your gun shoots over; null above the horizon
   function under(px, py) { v.set(px / W0 * 2 - 1, 1 - py / H0 * 2, .5).unproject(cam).sub(cam.position); if (v.y > -.02 * v.length()) return [v.x, v.z]; const k = ((theme.muzzle || 0) - cam.position.y) / v.y; return [cam.position.x + v.x * k, cam.position.z + v.z * k]; }
   // a small picture of a hull for the shop, taken from the model itself
-  const shots = {}; function picture(name) {
-    if (!D) return null; if (shots[name]) return shots[name]; const small = HULLS.has(name) ? null : D.thing(name); if (!small && !HULLS.has(name)) return null; if (!small && !models[name]) { want(name).catch(() => {}); return null; }
+  const P4 = new T.Vector3(), shots = {}; function picture(name) {
+    if (!D) return null; if (shots[name]) return shots[name]; const small = HULLS.has(name) ? null : D.thing(name); if (!small && !HULLS.has(name)) return null; if (!small && !models[name]) { models[name] = D.ship(name); pending[name] ||= Promise.resolve(models[name]); }
     const N = 176, sc = new T.Scene(), oc = new T.OrthographicCamera(-1.12, 1.12, 1.12, -1.12, .1, 20), rt = new T.WebGLRenderTarget(N, N, {samples: 4}), px = new Uint8Array(N * N * 4), m = (small || models[name]).clone(true), sun = new T.DirectionalLight(0xffe0b8, 3.6), a0 = R.getClearAlpha(), c0 = R.getClearColor(new T.Color());
     sun.position.set(3, 5, 2); sc.add(m, sun, new T.HemisphereLight(0xc8d0ff, 0xc08050, 1.8)); oc.position.set(4, 3.2, 5); oc.lookAt(0, .42, 0); if (!small && name === 'disco') { m.scale.multiplyScalar(.84); } if (small) { m.rotation.y = -.25; const s = new T.Box3().setFromObject(m).getSize(new T.Vector3()), q = 1.62 / Math.max(1, (s.x + s.z) * .56); m.scale.setScalar(q); m.position.y = .42 - q * .5; } const hole = D.hole.value; D.hole.value = 0; R.setClearColor(0, 0); R.setRenderTarget(rt); R.clear(); R.render(sc, oc); D.hole.value = hole; R.readRenderTargetPixels(rt, 0, 0, N, N, px); R.setRenderTarget(null); R.setClearColor(c0, a0); rt.dispose();
     const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4, j = ((N - 1 - y) * N + x) * 4; for (let k = 0; k < 3; k++) im.data[i + k] = 255 * Math.pow(px[j + k] / 255, 1 / 2.2); im.data[i + 3] = px[j + 3]; } g.putImageData(im, 0, 0); return shots[name] = cv.toDataURL();
@@ -490,6 +491,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   return {
     // the desert builds its worms and their shaders behind the title, a piece at a time, so nothing has to be made when the first one rises
     async warm() { if (!D) return; for (let k = 3; k < 12; k++) { await new Promise((r) => setTimeout(r, 40)); const nm = 'rock' + k, m = await want(nm); if (!m.userData.warm && !NOCHIP) { m.userData.warm = 1; chipper.warm(k, m); } instOf(nm, m, k); } for (const n of ['bell', 'bay', 'tower', 'yard', 'derrick', 'tank', 'dish', 'crates']) { await new Promise((r) => setTimeout(r, 25)); D.thing(n); } for (const n of HULLS) { await new Promise((r) => setTimeout(r, 40)); await want(n); } await R.compileAsync?.(scene, cam); },
+    headBox() { const h = D?.head(); if (!h) return null; const q = P4.copy(h[0]).project(cam); if (q.z > 1) return null; const r = h[1] / Math.max(1, cam.position.distanceTo(h[0])) / Math.tan(cam.fov * Math.PI / 360) * innerHeight / 2, X = (q.x + 1) / 2 * innerWidth, Y = (1 - q.y) / 2 * innerHeight; return [X - r, Y - r, X + r, Y + r]; },   // where a striking worm's head is on the page
     under, picture, event: (e) => D && D.event(e, juice), desert: D, want, frame, project, canvas, SIZE, stand, cam, burst, juice, chipper: NOCHIP ? null : chipper, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },

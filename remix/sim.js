@@ -951,7 +951,7 @@ export function botInput(w, s) {
   const prey = w.hunt?.ids.includes(s.id) && w.t > w.hunt.go ? w.ships.find((o) => !o.bot && o.hp > 0 && !(o.safe > 0)) : null, meek = w.rts && w.t - (s.wrecked ?? -1e9) < MERCY / 2 && !(s.calm < 3);   // (solo: a rival that just came back starts nothing)
   const foe = prey || meek ? prey : w.t > (w.gentle ? PEACE * 5 : PEACE) ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && (w.gentle && !o.bot ? s.lastBy === o.id || w.worlds.some((p) => p.owner === s.id && p.id === o.at) : power(o) >= .6 * power(s) || s.lastBy === o.id || w.worlds.some((p) => p.owner === s.id && p.id === o.at)) && !(w.rts ? spared(w, o, s.id) : w.t - (o.wrecked ?? -1e9) < MERCY && s.lastBy !== o.id) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
   const weak = (s.hp + s.shield) < .6 * (m.hullMax + m.shieldMax);
-  const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
+  const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000, (o) => !o.spire);
   let goal = null, keep = 0, shoot = false, run = false;
   const trained = CLASSES[s.cls].tier > 1 || settler(w, s); // some settle early, the rest arm first
   // they call on free worlds first, and go against a defended one only when whole and already refitted

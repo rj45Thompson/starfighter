@@ -423,7 +423,7 @@ let me = saved ? w.ships.find((s) => s.id === 'me') : addShip(w, 'me');
 for (let i = saved ? 99 : 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
 // another world: its ground rules hang on the shared ones, its hulls get their own names, its page its own words
 if (THEME.rules) { const r = S.RULES[THEME.id] = (await import(THEME.rules)).rules(S); r.setup(w); for (const k in THEME.names) [S.CLASSES[k].name, S.CLASSES[k].about] = THEME.names[k]; }
-const desk = THEME.play ? (await import(THEME.play)).make({S, W, H, theme: THEME, ground: (x, y) => v3 && v3.under(x, y), picture: (n) => v3 && v3.picture(n)}) : null, hullPic = (n) => THEME.icons && v3 && v3.picture(n) || art.url(n);
+const desk = THEME.play ? (await import(THEME.play)).make({S, W, H, theme: THEME, ground: (x, y) => v3 && v3.under(x, y), picture: (n) => v3 && v3.picture(n), head: () => v3 && v3.headBox?.()}) : null, hullPic = (n) => THEME.icons && v3 && v3.picture(n) || art.url(n);
 if (desk) { document.title = THEME.page; document.querySelector('#start .title').textContent = THEME.title; document.querySelector('#start .sub').textContent = THEME.sub; document.body.classList.add('world-' + THEME.id); desk.words(g); desk.paint(); }
 window.game = {build: 'astro-1224-a', get hq() { return hq; }, get v3() { return v3; }, get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
 // the play log (playlog.js): it only watches. Page errors are noted from here on
@@ -1279,7 +1279,7 @@ function aside(x, y, half) {
 const LAND = [['#2f6f8f', '#14364f'], ['#7a5a9e', '#33224d'], ['#9a6a43', '#48281a'], ['#4d8a5b', '#1d3f2a']];
 // a name that would be written through the radar or the title is left out until it has drifted clear (all in screen px)
 function covered(left, top, right, bottom) {
-  const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base), e = 8 * zoom, hit = (l, t, r, b) => left < r && l < right && top < b && t < bottom;
+  const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base), e = 8 * zoom, hit = (l, t, r, b) => left < r && l < right && top < b && t < bottom; if (desk && desk.hides(left, top, right, bottom)) return true;
   if (!cams.bare && hit(innerWidth - R - e - 4, 0, innerWidth, R + e + 4)) return true;
   const t = rc($('tag'));
   if (t.width > 0 && hit(t.left - 4, t.top - 4, t.right + 4, t.bottom + 4)) return true;
@@ -1722,7 +1722,7 @@ const adv = {
       {k: 'up', done: S.STATS.some((k) => me.stat[k] > 0), text: S.purse(w, me) < upCost ? (held >= upCost ? `Fly ${me.bar} gems home for an upgrade` : `Bank ${upCost - held} more gems for an upgrade`) : adv.gain(hq.homeShop().find((it) => it.id === hq.best(hq.homeShop())), away)},
       {k: 'rent', done: (w.rent && w.rent.n > 0 && !w.rent.live) || adv.keep.rent, text: w.rent?.live ? 'Repo men! Shoot them before they land' : 'Rent day is coming: keep a gun near home'},
       {k: 'retreat', done: tut.m.retreated || adv.keep.retreat, text: touch ? 'Far from home? Tap the house button' : 'Far from home? Press R to retreat'},
-      {k: 'gun', done: (tut.m.gunfire || 0) > .35 || adv.keep.gun, text: 'Try the gunner seat: GUNNER'},
+      desk ? {k: 'bell', done: w.bellN > 0 || adv.keep.bell, text: touch ? 'Call a worm: tap BELL' : 'Call a worm: press Q for the bell'} : {k: 'gun', done: (tut.m.gunfire || 0) > .35 || adv.keep.gun, text: 'Try the gunner seat: GUNNER'},
     ];
   },
   // what the upgrade does and where to get it
@@ -1757,7 +1757,7 @@ const adv = {
     document.body.classList.toggle('adv', on);
     if (on && !me.done8 && adv.tasks().every((t) => t.done)) me.done8 = 1;   // the eight missions are done: from now on a countdown may start (after minute 10)
     if (!on) return;
-    const t = adv.tasks(); for (const x of t) if (x.done && ['rent', 'retreat', 'gun'].includes(x.k)) adv.mark(x.k);
+    const t = adv.tasks(); for (const x of t) if (x.done && ['rent', 'retreat', 'gun', 'bell'].includes(x.k)) adv.mark(x.k);
     for (const x of adv.raw()) if (x.done) adv.got[x.k] = 1;
     { const bayNow = !!hq.base()?.levels.bay; if (adv.got.bay && !bayNow && !adv.bayLost) { adv.bayLost = true; news = {text: 'Your bay was destroyed. Rebuild it: BUILD', until: w.t + 8}; } if (bayNow) adv.bayLost = false; }
     put($('advn'), 'textContent', `${t.filter((x) => x.done).length}/${t.length}`);

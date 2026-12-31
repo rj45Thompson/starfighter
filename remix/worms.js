@@ -3,7 +3,7 @@
 // Under the sand its parts are out of w.rocks and nothing can touch it. Everything it does to you is first a circle on the sand (w.tells) that lasts at least TELL seconds.
 export const TELL = .7;
 export const WORM = {
-  radii: [50, 46, 48, 46, 43, 39, 34, 28, 21], gap: 1.5, ring: 225, dive: 150, crawl: 20, first: 7, back: 16, next: 34, bites: 24, head: 46,
+  radii: [50, 46, 48, 46, 43, 39, 34, 28, 21], gap: 1.5, ring: 225, dive: 150, crawl: 20, first: 7, back: 16, dull: 3, next: 34, bites: 24, head: 46,
   slam: {tell: 1.35, r: 70, dmg: 14, shove: 190, reach: 175, stun: 2.6}, spit: {wind: .45, tell: 1.25, r: 32, dmg: 6, shove: 40}, rise: {tell: 1.35, r: 74, dmg: 8, shove: 210}, mine: {tell: 1.5, r: 58, dmg: 10, shove: 230},
 };
 // three tempers. A grub is small and shy: one weak strike now and then, and it digs off early. A grump is the usual one. Old Ma is huge, strikes often, slams twice, and pays for it.
@@ -99,11 +99,12 @@ export function rules(S) {
       if (head.open && (gone > 0 || lost > .01)) { const A = q.atk, left = Math.max(0, .34 - (A.got || 0)), more = Math.min(gone * (THROAT - 1), left * head.bitesN), hurt = lost > .01 ? Math.min(lost * (THROAT - 1), left * q.hp0) : 0; A.got = (A.got || 0) + Math.max(more / head.bitesN, hurt / q.hp0); head.bites = Math.min(head.bitesN - 1, b + more); head.hp -= hurt;   // one open mouth gives at most a third of the head
         q.sap = (q.sap || 0) + gone * .5 + lost * .12; while (q.sap >= 1) { q.sap--; const a = rnd(w) * 6.283; w.gems.push({x: head.x, y: head.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, life: S.GEM_LIFE, src: 'g', n: 2}); } if (!(w.t < q.ouch)) { q.ouch = w.t + .35; say(w, 'throat', head.x, head.y); } }
       q.b0 = head.bites || 0; q.h0 = head.hp; }
+    if (q.st === 'gone' && (M.shy && q.parts.length - alive(q).length >= M.shy || q.dull >= WORM.dull)) { w.worms.splice(w.worms.indexOf(q), 1); w.wormAt = w.t + WORM.next; return; }   // a grub that ran, or one nobody bit for some rises, is off for good and leaves room for the next
     if (q.st === 'gone') { if (q.t > WORM.back && s) { arc(w, q, s); say(w, 'wormcome', q.trail.at(-1)[0], q.trail.at(-1)[1], {}); } else return; }
     else if (q.st === 'travel') { crawl(q, WORM.dive * dt); if (q.way * (q.goal - q.th) <= 0) { q.st = 'rise'; q.t = 0; const [x, y] = q.trail.at(-1); tell(w, 'rise', x, y); say(w, 'wormtell', x, y); } }
     else if (q.st === 'rise') { if (q.t >= WORM.rise.tell) { q.st = 'up'; q.t = 0; say(w, 'wormup', ...q.trail.at(-1), {r: 60 * q.k, mood: q.mood}); } }
     else if (q.st === 'up') { q.lift = Math.min(3, q.lift + dt * 1.5); if (!q.atk) crawl(q, WORM.crawl * dt); strike(w, q, s, dt); if (!q.atk && (q.t > M.up || M.shy && q.parts.length - alive(q).length >= M.shy || s && dist(s, q.parts[0]) > 900)) { q.st = 'down'; q.t = 0; say(w, 'wormdown', ...q.trail.at(-1), {mood: q.mood}); } }
-    else if (q.st === 'down') { q.lift -= dt * 1.6; crawl(q, 60 * dt); if (q.lift <= 0) { q.st = 'gone'; q.t = 0; q.lift = 0; } }
+    else if (q.st === 'down') { q.lift -= dt * 1.6; crawl(q, 60 * dt); if (q.lift <= 0) { q.st = 'gone'; q.t = 0; q.lift = 0; const left = alive(q).length; q.dull = left < (q.left ?? q.parts.length) ? 0 : (q.dull || 0) + 1; q.left = left; } }
     const L = q.atk?.k === 'slam' ? lunge(q.atk) : [0, 0], n = q.parts.length, spitUp = q.atk?.k === 'spit' ? Math.sin(clamp(q.atk.t / 1.1, 0, 1) * Math.PI) : 0;
     for (const p of q.parts) {
       const k = p.seg, u = ease(q.st === 'rise' ? .12 * q.t / WORM.rise.tell : q.lift - k * .17), [bx, by] = along(q, p.d + (q.run ? -q.run : 0)), f = [1, .7, .4, .16][k] || 0, up = [1, .62, .26, .05][k] || 0, r = p.r0;
@@ -133,7 +134,7 @@ export function rules(S) {
     for (const b of w.bells) if (b.hp > 0 && t.k !== 'rise' && dist(b, t) < t.r + 12) { b.hp--; b.hit = w.t; say(w, b.hp > 0 ? 'bellhit' : 'belldown', b.x, b.y); }
     for (const s of w.ships) {
       if (s.hp <= 0 || s.out) continue; const [dx, dy] = delta(t.x, t.y, s.x, s.y), d = Math.hypot(dx, dy) || 1; if (d > t.r + S.CLASSES[s.cls].r * .3) continue;
-      const tame = w.wormN < 2 ? Math.max(0, s.hp + s.shield - 12) : 1e9; t.hit.push(s.id); hurt(w, s, Math.min(t.dmg, tame)); s.vx += dx / d * t.shove; s.vy += dy / d * t.shove;   // the first worm bruises, it never wrecks
+      const tame = w.wormN < 2 ? Math.max(0, s.hp + s.shield - 12) : 1e9; t.hit.push(s.id); s.struck = w.t; s.striker = w.worms.some((q) => q.mood === 'ma' && q.st !== 'gone') ? 'Old Ma' : 'a lodeworm'; hurt(w, s, Math.min(t.dmg, tame)); s.vx += dx / d * t.shove; s.vy += dy / d * t.shove;   // the first worm bruises, it never wrecks
     }
   }
   function step(w, inputs, dt) {
