@@ -142,7 +142,7 @@ body.hq #base{padding-top:36px}
 @media (max-height:460px){#base .tile{min-height:50px;padding:0}#base .tile small{font-size:10px;line-height:11px}#base .tile b{font-size:12px;line-height:13px}#base .grid.ship .tile{min-height:46px}#base h3{margin:4px 0 2px}#base .tile svg,#base .tile img{height:24px}}
 body.hq #adv{top:6px!important;bottom:auto!important;left:52px!important;right:8px!important;width:auto!important;margin:0!important}
 body.cam3 #end #holds{display:none}body.cam3 #end .box{background:rgba(6,10,30,.72)!important;border:3px solid #3cc8cc!important;border-image:none!important;border-radius:0}
-body.cam3 #menu{background:rgba(5,7,24,.16)!important}body.cam3 #end{background:transparent!important}
+body.cam3 #end .row .sendlog{flex:1 1 100%}#menu .sendlog{min-width:196px}body .row .sendlog:is(:hover,:active){border-image-source:url(ui/block-teal.svg)!important}body.cam3 #menu{background:rgba(5,7,24,.16)!important}body.cam3 #end{background:transparent!important}
 body.cam3 .row{flex-wrap:wrap;justify-content:center;gap:10px}body.cam3 .row .big{min-width:130px!important;flex:1 1 130px;font-size:14px;padding:2px 10px}
 body:has(#start:not([style*="none"])) :is(#hud,#stick,#knob,#fire,#laser,#colonies,#tray,#traypanel,#note,#adv,#clock,#alert,#view,#gun,#pauseq,#mute,#pause,#build,#retreat,#tut){visibility:hidden!important}
 body:has(#start:not([style*="none"])) #c{opacity:0!important}
@@ -397,6 +397,7 @@ body.hq #adv{z-index:9}
 <script type="module">
 import * as S from './sim.js';
 import {player} from './sound.js';
+import {createPlayLog, sendLog} from './playlog.js';
 import * as art from './art.js';
 art.load().catch(console.error); // sprites; until they are there (or if they never come) the plain shapes are drawn
 const {newWorld, addShip, addBot, step, delta, DT, W, H, REACH: REACH_DRAW} = S;
@@ -414,6 +415,15 @@ w.raids = !q.has('online') && q.get('raids') !== '0'; // rent day: repo ships co
 let me = saved ? w.ships.find((s) => s.id === 'me') : addShip(w, 'me');
 for (let i = saved ? 99 : 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
 window.game = {build: 'astro-1224-a', get hq() { return hq; }, get v3() { return v3; }, get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
+// the play log (playlog.js): it only watches. Page errors are noted from here on
+const plog = createPlayLog({S, store: local}); window.game.log = plog;
+addEventListener('error', (e) => plog.error(e.message + ' ' + String(e.filename || '').split('/').pop() + ':' + e.lineno)); addEventListener('unhandledrejection', (e) => plog.error('promise: ' + (e.reason?.message || e.reason)));
+const plogHead = () => { const u = navigator.userAgent, os = /iPhone|iPad|Android|Windows|Mac|Linux/.exec(u)?.[0] || 'other', br = /(CriOS|FxiOS|Edg|Firefox|Chrome|Version)\/\d+/.exec(u)?.[0] || ''; return `${new Date().toLocaleString('sv')} | page of ${new Date(document.lastModified).toLocaleString('sv')} ${window.game.build} proto ${S.PROTO} | ${innerWidth}x${innerHeight} at ${devicePixelRatio} ${touch ? 'touch' : 'keys'} ${cams.view === 'b' ? '3D' : 'top view'} | ${os} ${br} | ${net ? 'online' : 'solo'} seed ${w.seed}${saved ? ' (saved start)' : ''}${q.get('demo') ? ' demo=' + q.get('demo') : ''}`; };
+const plogStep = (input) => { if (!plog.live) plog.begin(plogHead(), w, me); plog.step(w, me, input, {mission: $('advt').textContent.replace(/\d+/g, '#')}); };
+const plogSig = () => [document.body.className, hq.open, paused, retreat.on, gun.on, cams.view, audio.muted, w.harvs?.length, w.keep].join('|');
+let plogAt = 0; const plogFrame = () => { const n = performance.now(), d = plogAt ? n - plogAt : 16; plogAt = n; if (plog.live) plog.frame(d, {runs: started && !paused && !hq.open && !intro.running() && !w.winner && !me.out && !document.hidden, pushed: !!stick && Math.hypot(stick.x, stick.y) > .5, edges: window.game.edges, w: innerWidth, h: innerHeight, sig: plogSig()}); };
+addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button'); if (!b || b.classList.contains('tile') || b.classList.contains('sendlog')) return; const id = b.id || b.textContent.slice(0, 20), why = me.hp <= 0 ? 'wrecked' : moment.on ? 'the new ship is being shown' : id === 'fire' && me.energy < S.stats(me).cost || id === 'laser' && me.energy <= 6 ? 'no energy' : ''; plog.press(id === 'build' && b.classList.contains('away') ? 'build (HOME)' : id, plogSig(), ['fire', 'laser', 'build', 'pauseq', 'resume', 'tray', 'mute', 'view', 'gun', 'retreat', 'place', 'keep'].includes(id), why, id === 'fire' || id === 'laser' ? '' : plog.live ? plog.where(w, me) : ''); }, true);
+for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => plog.save());
 addEventListener('keydown', (e) => keys[e.code] = 1); addEventListener('keyup', (e) => keys[e.code] = 0);
 addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false; });
 const still = matchMedia('(prefers-reduced-motion: reduce)'); // someone who asked for less motion gets no roll, shake, punch, slow motion or streaks
@@ -1513,8 +1523,8 @@ const hq = {
   buy(id) {
     w.events = [];
     const it = S.shop(w, me).find((q) => q.id === id), name = it?.name || 'That';
-    const before = me.cls;
-    if (S.buy(w, me, id)) { sounds(); w.events = []; hq.render(); hq.mark(id, 'got'); hq.say(`${name}: bought`, true); if (id.startsWith('ship:')) newShip(before); if (id === 'yard') lookAtGuard(); }
+    const before = me.cls, bought = S.buy(w, me, id); plog.bought(id, bought, it ? (it.done ? 'already built' : it.why || 'not possible') : 'not for sale', it?.cost, S.purse(w, me), plog.where(w, me));
+    if (bought) { sounds(); w.events = []; hq.render(); hq.mark(id, 'got'); hq.say(`${name}: bought`, true); if (id.startsWith('ship:')) newShip(before); if (id === 'yard') lookAtGuard(); }
     else { hq.render(); hq.mark(id, 'shake'); hq.say(it ? (it.done ? `${name}: already built` : `${name}: ${it.why || 'not possible yet'}`) : 'Not possible', false); }
   },
   mark(id, cls) { const t = $('base').querySelector(`.tile[data-id="${id}"]`); if (t) { t.classList.add(cls); setTimeout(() => t.classList.remove(cls), 650); } },
@@ -1923,9 +1933,9 @@ function sounds() {
   }
 }
 // the menu freezes a solo match; a shared arena cannot stop for one player
-let paused = false;
+let paused = false, pausedAt = -1e9;
 function pause(on) {
-  paused = on; $('menu').style.display = on ? 'flex' : 'none'; ask(false);
+  if (on && !paused) pausedAt = performance.now(); paused = on; $('menu').style.display = on ? 'flex' : 'none'; ask(false);
   if (!on) return;
   audio.hum(false); // no step runs now that would end it
   for (const k in keys) keys[k] = 0; if (mouse) mouse.left = mouse.right = false;
@@ -1956,7 +1966,14 @@ $('yes').addEventListener('click', () => { if (performance.now() - askedAt > 500
 const away = () => { if (started && !net && !paused && !w.winner && !me.out) pause(true); };
 addEventListener('blur', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); $('leave').addEventListener('click', () => { location.search = ''; });
 // BACK in the middle of a run pauses it; BACK again, from the pause card, leaves
+// (BACK appears where the pause button was: the same tap's click must not land on it and leave the game, so for a moment it does nothing)
+addEventListener('click', (e) => { if (e.target.closest?.('#fsBack') && paused && performance.now() - pausedAt < 600) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
 addEventListener('click', (e) => { if (e.target.closest?.('#fsBack') && started && !paused && !w.winner && !me.out) { e.stopImmediatePropagation(); e.preventDefault(); pause(true); } }, true);
+// SEND MY GAME LOG: under the buttons of the pause menu and the end screen. The phone's share sheet, else the clipboard; the button says what happened
+for (const row of [$('menu').querySelector('.row'), $('end').querySelector('.row')]) {
+  const b = document.createElement('button'), text = 'Send my game log'; b.className = 'big quiet sendlog'; b.textContent = text; row.appendChild(b); let t = 0;
+  b.addEventListener('click', async () => { const how = await sendLog(plog.text(), {sheet: coarse}); b.textContent = {shared: 'Sent', copied: 'Copied', closed: text, failed: 'Could not copy'}[how]; clearTimeout(t); t = setTimeout(() => { b.textContent = text; }, 2500); });
+}
 let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!session.emberGo; delete session.emberGo;
@@ -2002,11 +2019,11 @@ if (q.has('online')) {
     net.quiet = 0; const m = JSON.parse(e.data);
     if (m.id) { id = m.id; net.fresh = m.fresh; net.v = m.v; }
     if (m.v > S.PROTO && !$('newver')) { const b = document.createElement('button'); b.id = 'newver'; b.textContent = 'NEW VERSION: TAP TO RELOAD'; b.addEventListener('pointerdown', () => location.reload()); document.body.appendChild(b); }   // (a newer server than this page: offered once)
-    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (!(INTRO3 && intro.start()) && INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
+    if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (!(INTRO3 && intro.start()) && INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); plogStep(net.input); } }
   };
   ws.onclose = gone;
   setInterval(() => { if (ws.readyState === 1) { if (net.joined && ++net.quiet > 100) { gone(); ws.close(); return; } // a dead line says nothing: after 5 s it is lost (counted in turns of this timer, so a phone that slept hears what is waiting first)
-    ws.send(JSON.stringify(window.game.inputs || control())); tap = {}; } }, 50);
+    ws.send(JSON.stringify(net.input = window.game.inputs || control())); tap = {}; } }, 50);
 }
 // the server sends the world 20 times a second; between messages everything is carried on the way it was going
 let spin = {};
@@ -2023,9 +2040,10 @@ function coast(dt) {
   for (const s of w.ships) if (s.hp > 0) { const eased = (s.lag || 0) * Math.min(1, 15 * dt); s.a += (spin[s.id] || 0) * dt - eased; s.lag = (s.lag || 0) - eased; }
 }
 function frame(now) {
+  plogFrame();
   if (net) { requestAnimationFrame(frame); if (net.joined) coast((now - last) / 1000); last = now; if (net.joined) draw(); if (net.lost || !net.joined || now < net.hint) html($('note'), net.lost ? `<span class="pill">Connection lost<small>The arena did not answer. Typical.${net.joined ? ' RETRY starts you over with a new ship.' : ''}</small><button id="retry">RETRY</button><button id="solo">PLAY SOLO</button></span>` : !net.joined ? '<span class="pill">Finding other broke people...<small>The first connection can take a few seconds.</small></span>' : `<span class="pill" style="color:#e6dcc4;border-color:#8a6a2c">${net.fresh ? 'The other match was nearly over, so this one is new. Everyone starts broke.' : touch ? 'Left thumb flies, FIRE shoots, MINE digs. Gems pay for worlds.' : 'Mouse aims, click shoots, W thrusts, E digs. Gems pay for worlds.'}</span>`); return; }
   requestAnimationFrame(frame); acc = paused || !started || intro.running() || hq.open ? 0 : Math.min(.25, acc + (now - last) / 1000 * fx.pace()); last = now;
-  while (acc >= DT) { step(w, {me: moment.on ? {} : window.game.inputs || control()}); sounds(); tap = {}; acc -= DT; }
+  while (acc >= DT) { const input = moment.on ? {} : window.game.inputs || control(); step(w, {me: input}); sounds(); plogStep(input); tap = {}; acc -= DT; }
   draw();
 }
 { const asked = q.get('cam'), ok = asked === 'a' || asked === 'b'; cams.set(ok ? asked : local.emberCam === 'b' || local.emberCam !== 'a' && matchMedia('(pointer: coarse)').matches && !navigator.webdriver ? 'b' : 'a', ok); } // ?cam=a / ?cam=b, else the last one used; a phone that has never chosen starts in 3D (test browsers keep the top view)
