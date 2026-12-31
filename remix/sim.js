@@ -896,7 +896,7 @@ export const settler = (w, s) => (+s.id.slice(3) + w.seed * 7 + (w.seed >> 2)) %
 export function botInput(w, s) {
   const out = {}, m = stats(s), beat = Math.floor(w.t * 10) % 2;
   if (s.points && beat) { const low = STATS.filter((k) => s.stat[k] < cap(s)).sort((a, b) => s.stat[a] - s.stat[b])[0]; if (low) out.spend = low; }
-  if (maxed(s) && beat) { const next = CLASSES[s.cls].next; if (next.length) out.evolve = next[(+s.id.slice(3) + (w.seed || 0)) % next.length];   // another mix of ships every match }
+  if (maxed(s) && beat) { const next = CLASSES[s.cls].next; if (next.length) out.evolve = next[(+s.id.slice(3) + (w.seed || 0)) % next.length]; /* another mix of ships every match */  }
   // they pick a fight only up close, or with whoever is unloading at one of their worlds; hurt, they break off
   const mine = beat && w.worlds.find((p) => p.owner === s.id && p.build !== wish(p));
   if (mine) out.build = mine.id + ':' + wish(mine);
