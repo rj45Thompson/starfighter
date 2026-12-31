@@ -533,7 +533,9 @@ function drawStreaks(dpr) {
   }
   g.restore();
 }
-const meter = (id, f, text) => { const e = $(id); e.firstElementChild.style.width = Math.max(0, Math.min(1, f)) * 100 + '%'; e.lastElementChild.textContent = text; };
+// the page is touched only where something is different: every write, even of the same words, makes the browser work out its styles again
+const put = (e, k, v) => { const was = e.was ||= {}; if (was[k] !== v) { was[k] = v; e[k] = v; } };
+const meter = (id, f, text) => { const e = $(id), wd = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%', b = e.firstElementChild; if (b.wd !== wd) { b.wd = wd; b.style.width = wd; } put(e.lastElementChild, 'textContent', text); };
 
 let cam = null, vw = 0, vh = 0, zoom = 1, base = 1;
 // screen place of a world point, taking the short way round the wrapping arena
@@ -913,7 +915,7 @@ function draw3(t00, dpr) {
   if (gun.on) gun.tick(dt);
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
-  const loose = v3.frame(w, me, {spin: moment.on ? -me.a + (w.t - moment.t0) * 2.6 : undefined, dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra, still: gun.on || null});
+  const loose = v3.frame(w, me, {spin: moment.on ? -me.a + (w.t - moment.t0) * 2.6 : undefined, dt, colour, shake: fx.off, pose: cams.pose, extra: cams.extra, still: gun.on || null, calm: still.matches});
   if (!started && cams.pose === menuPose) { fx.frame(performance.now() - t00); if (fx.ms > 30) v3.lighter(); return; }   // behind the title the flat layer is invisible: no labels, radar or bars to work out
   const P = v3.project, inView = (p, far = 1700) => p.front && p.depth < far && p.x > -250 && p.y > -250 && p.x < vw + 250 && p.y < vh + 250;
   lab3.length = 0; lab3.only = null;
@@ -930,24 +932,10 @@ function draw3(t00, dpr) {
     }
     g.restore();
   }
-  for (const q of w.gems) {
-    const p = P(q.x, q.y); if (!inView(p, 1400)) continue;
-    const k = Math.min(p.k, 3.2) * (q.n > 1 ? 1.5 : 1);   // (a gem close to the lens never fills the picture with its glow)   // a rich gem (worth 5) is drawn bigger
-    g.save(); g.translate(p.x, p.y); g.scale(k, k);
-    { const pulse = .8 + .2 * Math.sin(w.t * 5 + q.x), f = g.createRadialGradient(0, 0, 0, 0, 0, 34 * pulse); f.addColorStop(0, 'rgba(120,255,170,.85)'); f.addColorStop(.3, 'rgba(60,230,130,.35)'); f.addColorStop(1, 'rgba(40,200,110,0)'); g.globalCompositeOperation = 'lighter'; g.fillStyle = f; g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over'; }   // a gem glows: you can see it across the field
-    if (q.n > 1) { g.rotate(w.t * 2 + q.x); g.fillStyle = '#7dff6a'; g.fillRect(-8, -8, 16, 16); g.fillStyle = '#f2ffe0'; g.fillRect(-4, -4, 8, 8); }   // a rich gem (worth 5): a bright block, not a dark sprite
-    else art.drawGem(g, q, w.t, {x: 0, y: 0});
-    g.restore();
-  }
-  for (const b of w.shots) {
-    const p = P(b.x, b.y), z = P(S.wrap(b.x + b.vx * .01, W), S.wrap(b.y + b.vy * .01, H)); if (!inView(p) || !z.front) continue;
-    const k = Math.min(p.k, 2.8);
-    const ang = Math.atan2(z.y - p.y, z.x - p.x);   // a bolt is a short square block of light: a pale core in the shooter's colour, pixel-hard edges
-    g.save(); g.translate(p.x, p.y); g.rotate(ang); g.scale(k, k);
-    if (b.by !== me.id) { for (let i = 4; i >= 1; i--) { g.fillStyle = `rgba(255,${90 + i * 14},40,${.1 + .07 * (5 - i)})`; g.fillRect(-9 - i * 14, -4.5 + i * .5, 16, 9 - i); } g.fillStyle = 'rgba(255,110,40,.35)'; g.fillRect(-15, -10, 30, 20); g.fillStyle = '#ff5a22'; g.fillRect(-9, -5, 18, 10); g.fillStyle = '#ffe2b0'; g.fillRect(-5, -2.5, 10, 5); }   // a rival's bolt is hot red-orange with a glow and a trail: you can see it coming
-    else { g.fillStyle = colour(b.by); g.fillRect(-9, -5, 18, 10); g.fillStyle = '#fff6d6'; g.fillRect(-6, -2.5, 12, 5); }
-    g.restore();
-  }
+  g.save(); for (const q of w.gems) {   // the gems themselves are blocks in the scene (juice3d.js): here only a small glow on the far ones, so they are found
+    const p = P(q.x, q.y); if (p.depth < 240 || !inView(p, 1400)) continue;
+    const k = Math.min(p.k, 1.6) * (q.n > 1 ? 1.5 : 1), r = 13 * k; g.globalAlpha = .34 + .1 * Math.sin(w.t * 5 + q.x); g.fillStyle = '#4dff96'; g.beginPath(); g.arc(p.x, p.y, Math.max(2.5, Math.min(6, r)), 0, 7); g.fill();
+  } g.restore();
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   for (const s of w.ships) {
     if (!s.beam || s.hp <= 0 || (s !== me && !s.beam.hit)) continue;   // a rival's beam shows only while it bites a rock
@@ -959,7 +947,6 @@ function draw3(t00, dpr) {
     g.setLineDash([]);
     if (s.beam.hit) { const r = Math.min(9, 8 * f * z.k); g.fillStyle = 'rgba(255,236,170,.95)'; g.fillRect(z.x - r / 2, z.y - r / 2, r, r); g.fillStyle = 'rgba(255,140,50,.7)'; g.fillRect(z.x - r * .9, z.y - r * .2, r * 1.8, r * .4); g.fillRect(z.x - r * .2, z.y - r * .9, r * .4, r * 1.8); }
   }
-  for (const s of w.ships) if (s !== me) fx.flame(s);
   if (me.thr && me.hp > 0 && !me.out) { // your own drive: a glow at the nozzles (a trail would fly into the lens)
     const n = (v3.SIZE[me.cls] || 20) * .8, p = P(S.wrap(me.x - Math.cos(me.a) * n, W), S.wrap(me.y - Math.sin(me.a) * n, H));
     if (p.front) { const r = 17 * p.k * (.9 + .1 * Math.sin(fx.now * 40)), f = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r); f.addColorStop(0, 'rgba(255,240,210,.85)'); f.addColorStop(.3, 'rgba(255,150,60,.45)'); f.addColorStop(1, 'rgba(120,170,255,0)'); g.fillStyle = f; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); }
@@ -997,7 +984,7 @@ function draw3(t00, dpr) {
     const p = P(S.wrap(me.x + Math.cos(me.a) * 300, W), S.wrap(me.y + Math.sin(me.a) * 300, H));
     if (p.front) { g.strokeStyle = 'rgba(127,231,255,.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x, p.y, 13, 0, 7); for (const [x, y] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { g.moveTo(p.x + x * 8, p.y + y * 8); g.lineTo(p.x + x * 21, p.y + y * 21); } g.stroke(); }
   }
-  bursts = bursts.filter((b) => w.t >= b.t && w.t - b.t < BURST);
+  bursts = bursts.filter((b) => !b.three && w.t >= b.t && w.t - b.t < BURST);
   for (const b of bursts) { const p = P(b.x, b.y); if (inView(p)) fireball(g, p.x, p.y, b.r * Math.min(p.k, 5), (w.t - b.t) / BURST, Math.abs(b.x * 7.3 + b.y) % 200 + 1); }
   if (!cams.bare) {
     radar();
@@ -1042,7 +1029,7 @@ function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, s
   const size = Math.max(14, Math.min(21, 16 * Math.sqrt(top.k / 3)));
   g.font = `800 ${size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   const note = S.worldNote(p, me.id, w.rts), nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name, hw = Math.max(g.measureText(nm).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
-  if (top.x < -hw || top.x > innerWidth + hw) return; const lx = Math.max(hw + 10, Math.min(innerWidth - hw - 10, top.x));   // the words stay whole, 8 px inside the picture (2 more for their dark edge)
+  if (top.x < -hw || top.x > innerWidth + hw) return; if (!(lab3.tick-- > 0)) { const b = $('tray').getBoundingClientRect(); lab3.tick = 40; lab3.side = b.width && b.top < innerHeight * .5 ? {x: b.left, y: b.bottom} : null; } const side = lab3.side && Math.max(top.y, size * 2.6 + 64) - size * 2.2 < lab3.side.y ? innerWidth - lab3.side.x : 0, lx = Math.max(hw + 10, Math.min(innerWidth - hw - 10 - side, top.x));   // the words stay whole, 8 px inside the picture (2 more for their dark edge)
   if (covered(lx - hw, top.y - size * 2.2, lx + hw, top.y + size * .3)) return;
   { const r = {x0: lx - hw, x1: lx + hw, y0: top.y - size * 2.2, y1: top.y + size * .3}; if (lab3.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) return; lab3.push(r); }
   g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const ty = Math.max(top.y, size * 2.6 + 64); (game.labels ||= {})[p.id] = {x: lx, y: ty - size * 1.2, line: size * 1.2, w: hw * 2, t: w.t};   // never above the top edge (the bars own the first 60 px)
@@ -1127,6 +1114,7 @@ function arrows() {
   const out = (o, kind, size) => {
     const [x, y] = at(o), dx = x - cx, dy = y - cy; if (seen(x, y, -6) || Math.hypot(dx, dy) > 900) return;
     const k = edge(dx, dy), [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 14), n = size / zoom;
+    if (kind === 'drone' && game.edges.some((e) => Math.hypot(e.x - ax, e.y - ay) < 26)) return;   // a flock from one side is one arrow, not a pile of them
     poly(ax / zoom, ay / zoom, [[n, 0], [-.6 * n, .75 * n], [-.2 * n, 0], [-.6 * n, -.75 * n]], colour(o.by || o.id), Math.atan2(dy, dx), 'rgba(255,255,255,.85)');
     game.edges.push({kind, x: ax, y: ay});
   };
@@ -1366,14 +1354,14 @@ function colonies() {
     if (w.rts) {
       const L = p.levels, got = [L.bay && 'Bay', L.battery && `Tower ${L.battery}`, L.yard && `Yard ${L.yard}`].filter(Boolean);
       html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${p === S.baseOf(w, me) ? S.STAGES[S.stage(p) - 1] : 'yours'}</span><span class="more">${got.join(' \u00b7 ') || 'nothing built yet'}</span><em class="tap">${touch ? 'tap' : 'click'}</em>`);
-      cards[n].title = 'Open the base';
+      put(cards[n], 'title', 'Open the base');
       return;
     }
     const done = (p.levels[p.build] || 0) >= S.MAX_LEVEL, built = Object.entries(p.levels).filter(([, l]) => l > 0).map(([k, l]) => S.BUILDS[k].name + ' ' + l).join(', ');
     const text = S.cardText(p), [now] = text.now.split(' (');
     const share = done ? 100 : Math.floor(100 * p.stock / S.cost(p));
     html(cards[n].lastChild, `${p.name} ${Math.floor(p.pop)}/${S.maxPop(p)}<span>${done ? 'all built' : `${now} ${share}%`}</span><span class="bar" style="--f:${share}%"></span>${done ? '' : `<span class="more">next: ${text.next.split(' (')[0]}</span>`}${built ? `<span class="more">${built.replaceAll(', ', ' \u00b7 ')}</span>` : ''}${done ? '' : `<em class="tap">${touch ? 'tap' : 'click'}</em>`}`);
-    cards[n].title = done ? 'All built' : `Now ${text.now}. Tap for ${text.next}`; // the long words, on hover and in the news after a tap
+    put(cards[n], 'title', done ? 'All built' : `Now ${text.now}. Tap for ${text.next}`); // the long words, on hover and in the news after a tap
   });
 }
 const nextTech = () => { const o = S.open(me); return o[(o.indexOf(me.studying) + 1) % o.length]; };
@@ -1399,7 +1387,7 @@ function match() {
   { const bn = $('banner'), end2 = S.LIMIT - w.t; let t = '', mine = false, left = 0;
     if (!w.winner && c) { const mineC = c.id === me.id; mine = mineC; left = c.left; t = c === l ? (mineC ? `YOU HOLD ${S.MOST} WORLDS. DEFEND THEM` : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} HOLDS ${S.MOST} WORLDS. TAKE ONE BACK`) : (mineC ? 'YOU ARE THE LAST WITH A WORLD. HOLD ON' : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} IS THE LAST WITH A WORLD. TAKE ONE`); }
     else if (!w.winner && !w.raids && end2 < 300) { t = 'TIME IS UP IN'; left = Math.max(0, end2); mine = true; }
-    bn.style.display = t ? 'block' : 'none'; bn.className = mine ? 'mine' : ''; if (t) bn.innerHTML = `${t} <b>${mmss(Math.max(0, left))}</b>`;
+    bn.style.display = t ? 'block' : 'none'; put(bn, 'className', mine ? 'mine' : ''); if (t) bn.innerHTML = `${t} <b>${mmss(Math.max(0, left))}</b>`;
     if (c && !w.winner && c.left <= 30 && Math.floor(c.left / 2) !== match.tick) { match.tick = Math.floor(c.left / 2); audio.play('countdown', 1); } }
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
   { const on = !!(w.winner || me.out) && cams.view === 'b' && started; if (on && !cams.pose) cams.pose = endPose; else if (!on && cams.pose === endPose) cams.pose = null; confetti(); }
@@ -1542,8 +1530,8 @@ const hq = {
     b.classList.toggle('has', !!p);
     if (p) {   // BUILD only at a planet you own; anywhere else the same place says HOME, with the way and the distance (a tap flies you home)
       const d = Math.hypot(...delta(me.x, me.y, p.x, p.y)), near = d < p.r + 70;
-      b.classList.toggle('away', !near); b.dataset.near = near ? '1' : '';
-      if (!near) { b.classList.toggle('can', !!hq.due()); html(b, touch && cams.on() ? `<i class="house"></i>${Math.round(d / 10)}` : `HOME <i class="arr"></i> ${Math.round(d / 10)}`); b.title = `Fly HOME to ${p.name}`; b.ariaLabel = `HOME ${Math.round(d / 10)}`; }
+      b.classList.toggle('away', !near); if (b.dataset.near !== (near ? '1' : '')) b.dataset.near = near ? '1' : '';
+      if (!near) { b.classList.toggle('can', !!hq.due()); html(b, touch && cams.on() ? `<i class="house"></i>${Math.round(d / 10)}` : `HOME <i class="arr"></i> ${Math.round(d / 10)}`); put(b, 'title', `Fly HOME to ${p.name}`); put(b, 'ariaLabel', `HOME ${Math.round(d / 10)}`); }
     }
     $('place').style.display = me.carryHarv && !hq.open && !me.out && started && !paused && !w.winner ? 'block' : 'none';
     if (hq.open && (!p || paused)) hq.hide();
@@ -1551,7 +1539,7 @@ const hq = {
     if (!p) return;
     const items = S.shop(w, me), ready = items.filter((it) => !it.why);
     b.classList.toggle('can', ready.some((it) => it.group !== 'ship') || (ready.length > 0 && !!p.levels.bay));
-    if (b.dataset.near) b.ariaLabel = 'BUILD';
+    if (b.dataset.near) put(b, 'ariaLabel', 'BUILD');
     if (b.dataset.near) html(b, `${touch || innerWidth < 500 ? '' : `<small>${p.name}</small>`}BUILD <i></i> ${S.purse(w, me)}`);
   },
   // what stands on the planet: the bay, gun towers and the yard on its rim, city lights as it grows
@@ -1714,7 +1702,7 @@ const adv = {
     const t = adv.tasks(); for (const x of t) if (x.done && ['rent', 'retreat', 'gun'].includes(x.k)) adv.mark(x.k);
     for (const x of adv.raw()) if (x.done) adv.got[x.k] = 1;
     { const bayNow = !!hq.base()?.levels.bay; if (adv.got.bay && !bayNow && !adv.bayLost) { adv.bayLost = true; news = {text: 'Your bay was destroyed. Rebuild it: BUILD', until: w.t + 8}; } if (bayNow) adv.bayLost = false; }
-    $('advn').textContent = `${t.filter((x) => x.done).length}/${t.length}`;
+    put($('advn'), 'textContent', `${t.filter((x) => x.done).length}/${t.length}`);
     const txt = adv.next(t); if ($('advt').textContent !== txt) $('advt').textContent = txt; $('adv').classList.toggle('hot', !hq.open && !!adv.urgent());
   },
 };
@@ -1749,7 +1737,7 @@ function hud() {
   const ship = $('ship'); if (ship.dataset.cls !== me.cls) { ship.dataset.cls = me.cls; ship.firstElementChild.src = art.url(me.cls); }
   html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
   $('bar').firstElementChild.style.width = Math.min(100, 100 * me.bar / (w.rts ? 25 : S.hold(me))) + '%';
-  $('bar').querySelector('b span').textContent = w.rts ? ((me.bar ? `CARGO ${me.bar} \u00b7 ${touch ? 'FLY HOME' : 'FLY IT HOME'}` : 'CARGO 0') + (S.incomeOf(w, me.id) && !(me.bar && innerWidth < 500) ? ` \u00b7 +${Math.round(S.incomeOf(w, me.id) * 60)} A MIN` : '')) : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : '');
+  put($('bar').querySelector('b span'), 'textContent', w.rts ? ((me.bar ? `CARGO ${me.bar} \u00b7 ${touch ? 'FLY HOME' : 'FLY IT HOME'}` : 'CARGO 0') + (S.incomeOf(w, me.id) && !(me.bar && innerWidth < 500) ? ` \u00b7 +${Math.round(S.incomeOf(w, me.id) * 60)} A MIN` : '')) : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
   const away = pocket();
   html($('prompt'), me.hp <= 0 || away ? '' : can.length ? '<span>Pick a new ship (upgrades start over, like everything else)</span>' : me.points && !S.maxed(me) ? `<span>${tuck.can ? (touch ? 'Tap an upgrade' : 'Upgrade: press 1-6') : `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}`}</span>` : '');
   for (const b of $('stats').children) {
@@ -1920,7 +1908,8 @@ function sounds() {
     else if (own && e.k === 'armor') news = {text: e.lock > 0 && !e.n ? `CORE SEALED: opens in ${e.lock} s` : `BREAK THE SHELL FIRST: ${e.n} more of the 6 rocks round the core`, until: w.t + 5};
     if (own) fx.kick({hurt: 8, wreck: 14, break: 2.4, carve: 1.2, shot: .5, pop: 2}[e.k] || 0);
     if (own && e.k === 'pay' && w.worlds.some((p) => p.owner === me.id && Math.hypot(...delta(p.x, p.y, me.x, me.y)) < p.r + REACH_DRAW + 2)) fx.punch = Math.min(.06, fx.punch + .02); // cargo comes home
-    if (e.k === 'wreck' || e.k === 'pop') bursts.push({x: e.x, y: e.y, r: e.r, t: w.t});
+    if (e.k === 'wreck' || e.k === 'pop') { const three = !!(v3 && cams.on()); if (three) v3.juice.wreck(e.x, e.y, e.r * 1.9); bursts.push({x: e.x, y: e.y, r: e.r, t: w.t, three}); }
+    if (own && e.k === 'pay' && v3 && cams.on()) v3.juice.bank(me, e, w.worlds.find((p) => p.x === e.x && p.y === e.y)?.r || 60);
     if (MINE_ONLY.includes(e.k) && !own) continue;
     if (e.k === 'lost' || e.k === 'built' || e.k === 'raid' || e.k === 'rent' || e.k === 'paid' || (e.k === 'due' && !/^Rent in/.test(e.text))) news = {text: e.text, until: w.t + (e.k === 'built' ? 3.5 : 5)};
     if (e.k === 'countdown' && own) continue; // your own countdown is on the clock

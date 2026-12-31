@@ -8,6 +8,7 @@ import {make as makePlanets} from './planet3d.js';
 import {shipModel} from './ship3d.js';
 import {buildingModel} from './bldg3d.js';
 import {rockModel} from './rock3d.js';
+import {makeJuice} from './juice3d.js';
 import {Vox as VoxB} from './voxel.js';
 import {makeRock} from './carve/carve.js';
 import {RockMesh, Chips, rockMaterial} from './carve/three.js';   // B1b: core/carve (anchor-demo 9958dda4), one cut-for-real section per giant
@@ -48,9 +49,10 @@ export async function make(S, art, before) {
 
   // the sky: the repo's own nebula and galaxy pictures, far off, and the arena's stars
   const tex = new T.TextureLoader();
-  const shifted = (name, deg, bright) => {   // the repo's own nebula pictures, turned from orange to blue-violet
+  let skyWait = 0, baked = false;   // nebula pictures still on their way; when all are in, the whole sky becomes one picture (bakeSky)
+  const shifted = (name, deg, bright) => { skyWait++;   // the repo's own nebula pictures, turned from orange to blue-violet
     const c = document.createElement('canvas'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; c.width = c.height = 4;
-    const im = new Image(); im.onload = () => { c.width = c.height = 1024; const g = c.getContext('2d'); g.filter = `hue-rotate(${deg}deg) saturate(1.6) brightness(${bright})`; g.drawImage(im, 0, 0, 1024, 1024); t.needsUpdate = true; }; im.src = file(`sky-${name}.webp`); return t;
+    const im = new Image(); im.onload = () => { c.width = c.height = 1024; const g = c.getContext('2d'); g.filter = `hue-rotate(${deg}deg) saturate(1.6) brightness(${bright})`; g.drawImage(im, 0, 0, 1024, 1024); t.needsUpdate = true; skyWait--; }; im.src = file(`sky-${name}.webp`); return t;
   };
   const hang = (name, yaw, lift, size, strength, deg = 215, bright = 1.7) => {
     const s = new T.Sprite(new T.SpriteMaterial({map: shifted(name, deg, bright), blending: T.AdditiveBlending, depthWrite: false, depthTest: false, opacity: strength, toneMapped: false}));
@@ -78,6 +80,26 @@ export async function make(S, art, before) {
       const g2 = new T.BufferGeometry(); g2.setAttribute('position', new T.BufferAttribute(at2, 3));
       sky.add(new T.Points(g2, new T.PointsMaterial({color: col, size: sz, sizeAttenuation: false, map: dot, alphaTest: .02, transparent: true, opacity: .95, depthWrite: false, toneMapped: false})));
     }
+  }
+
+  // The clouds and nebulae are some thirty big see-through sheets, a lot of painting for a phone every frame, and they never change: once their
+  // pictures are in, they are drawn once in six directions and hung as one cube round the scene. The stars stay points, so they stay sharp.
+  function bakeSky() {
+    baked = true; const N = Math.min(1024, R.capabilities.maxCubemapSize || 1024), hid = scene.children.filter((o) => o.visible && o !== sky && !o.isLight), stars = sky.children.filter((o) => o.isPoints), at = sky.position.clone();
+    for (const o of [...hid, ...stars]) o.visible = false; sky.position.set(0, 0, 0);
+    // a sprite turns with whoever looks, so it would not meet itself where two of the six pictures join: for the pictures each one is a flat sheet facing the middle
+    const flat = new T.PlaneGeometry(1, 1), sheets = sky.children.filter((o) => o.isSprite).map((o) => {
+      const u = o.material, m = new T.Mesh(flat, new T.MeshBasicMaterial({map: u.map, color: u.color, transparent: true, opacity: u.opacity, blending: u.blending, depthWrite: false, depthTest: u.depthTest, fog: false, toneMapped: u.toneMapped, side: T.DoubleSide}));
+      m.position.copy(o.position); m.scale.copy(o.scale); m.renderOrder = o.renderOrder; m.lookAt(0, 0, 0); m.rotateZ(u.rotation); o.visible = false; return m;
+    }); for (const m of sheets) sky.add(m);
+    const q = new T.PerspectiveCamera(90, 1, 1, 9000), size = R.getSize(new T.Vector2()), pr = R.getPixelRatio(), faces = []; R.setPixelRatio(1); R.setSize(N, N, false);
+    for (const [to, up] of [[[-1, 0, 0], [0, 1, 0]], [[1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, -1]], [[0, -1, 0], [0, 0, 1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]]) {   // a cube picture is seen from the inside: x is mirrored
+      q.up.set(...up); q.lookAt(...to); R.render(scene, q); const c = document.createElement('canvas'); c.width = c.height = N; c.getContext('2d').drawImage(R.domElement, 0, 0); faces.push(c);
+    }
+    const t = new T.CubeTexture(faces); t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; scene.background = t;
+    for (const m of sheets) { sky.remove(m); m.material.dispose(); } flat.dispose();
+    for (const o of [...sky.children]) if (o.isSprite) { sky.remove(o); o.material.map?.dispose(); o.material.dispose(); }
+    for (const o of [...hid, ...stars]) o.visible = true; sky.position.copy(at); R.setPixelRatio(pr); R.setSize(size.x, size.y, false);
   }
 
   // models, fetched when first wanted
@@ -141,6 +163,29 @@ export async function make(S, art, before) {
     }
     o.visible = true; return o;
   }
+  // the guard ships: up to a few dozen at once, so all of them together are three draw calls (hull, flames, lamps), the owner's colour on the rim and in the lamps
+  const GN = 72; let gd = null, gn = 0;
+  function guardParts() {
+    if (gd) return gd; const src = models.guard; if (!src) { want('guard').catch(() => {}); return null; }
+    src.updateMatrixWorld(true); const inv = src.matrixWorld.clone().invert(), hull = {p: [], n: [], c: []}, fire = {p: [], n: [], c: []}, lamp = {p: [], n: [], c: []}, a = new T.Vector3(), nm = new T.Matrix3(), mw = new T.Matrix4();
+    const walk = (o, kind) => { if (!o.visible) return; const k = o.name === 'flames' ? fire : o.name === 'lamps' ? lamp : kind;
+      if (o.isMesh) { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, mc = o.material.color; mw.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(mw);
+        for (let i = 0; i < P.count; i++) { a.fromBufferAttribute(P, i).applyMatrix4(mw); k.p.push(a.x, a.y, a.z); a.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); k.n.push(a.x, a.y, a.z); if (k === lamp) k.c.push(1, 1, 1); else k.c.push(mc.r * (C ? C.getX(i) : 1), mc.g * (C ? C.getY(i) : 1), mc.b * (C ? C.getZ(i) : 1)); } }
+      for (const q of o.children) walk(q, k); };
+    walk(src, hull);
+    const make = (k, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(k.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(k.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(k.c, 3)); const m = new T.InstancedMesh(g, mat, GN); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); return m; };
+    const hm = new T.MeshLambertMaterial({vertexColors: true}); hm.onBeforeCompile = (sh) => {
+      sh.vertexShader = 'attribute vec3 aRim; varying vec3 vRim;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRim = aRim;');
+      sh.fragmentShader = 'varying vec3 vRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vRim * pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.5);'); };
+    gd = {hull: make(hull, hm), fire: make(fire, new T.MeshBasicMaterial({vertexColors: true, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false})), lamp: make(lamp, new T.MeshBasicMaterial({vertexColors: true, toneMapped: false}))};
+    gd.rim = new T.InstancedBufferAttribute(new Float32Array(GN * 3), 3).setUsage(T.DynamicDrawUsage); gd.hull.geometry.setAttribute('aRim', gd.rim); return gd;
+  }
+  const gM = new T.Matrix4(), gQ = new T.Quaternion(), gS = new T.Vector3(), gC = new T.Color(), gP = new T.Vector3(), gUp = new T.Vector3(0, 1, 0);
+  function guardAt(pos, a, k, colour) {
+    if (!guardParts() || gn >= GN) return; gQ.setFromAxisAngle(gUp, Math.PI / 2 - a); gM.compose(pos, gQ, gS.setScalar(k)); for (const m of [gd.hull, gd.fire, gd.lamp]) m.setMatrixAt(gn, gM);
+    gC.setStyle(colour); gd.lamp.setColorAt(gn, gC); gd.rim.setXYZ(gn, gC.r * 1.3, gC.g * 1.3, gC.b * 1.3); gn++;
+  }
+  function guardsDone() { if (gd) { for (const m of [gd.hull, gd.fire, gd.lamp]) { m.count = gn; m.instanceMatrix.needsUpdate = true; } gd.rim.needsUpdate = true; if (gd.lamp.instanceColor) gd.lamp.instanceColor.needsUpdate = true; } gn = 0; }
   let ink = null;
   function outline() {
     return ink ||= (() => { const m = new T.MeshBasicMaterial({color: 0x07060c, side: T.BackSide}); m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed += normalize(normal) * 0.02;'); }; m.customProgramCacheKey = () => 'ink'; return m; })();
@@ -203,7 +248,7 @@ export async function make(S, art, before) {
   }
 
   const kicks = {};
-  let bubble = null;
+  const juice = makeJuice(T, S, scene, phone), jo = {size: (c) => SIZE[c] || 20};
   // buildings stand upright on the rim of the planet that faces you: left shoulder, top, right shoulder, base on the ground, top pointing away from the planet,
   // each on a flat pad with a contact shadow; they face the camera (the planet turns under them), and carry the owner's colour as a lamp and lit windows
   const bld = {}, SLOT = {bay: [-.7, .42], tower: [0, .74], yard: [.7, .42]}, UP3 = new T.Vector3(0, 1, 0);
@@ -211,7 +256,7 @@ export async function make(S, art, before) {
   function decorate(s, p, col) {
     const B = bld[p.id] ||= {root: new T.Group()}, need = {bay: !!p.levels.bay, tower: (p.levels.battery || 0) > 0, yard: (p.levels.yard || 0) > 0};
     if (!B.root.parent) scene.add(B.root);
-    B.root.position.copy(s.position); B.root.scale.copy(s.scale);
+    B.root.position.copy(s.position); B.root.scale.copy(s.scale); const far = s.position.distanceTo(cam.position), fine = far < 700; B.root.visible = far < 1700; if (!B.root.visible) return;   // too far to make out: the pads and lamps go first, then the lot
     const e = cam.matrixWorld.elements, R = v.set(e[0], e[1], e[2]).clone().normalize(), U = new T.Vector3(e[4], e[5], e[6]).normalize(), F = new T.Vector3(e[8], e[9], e[10]).normalize();
     for (const k in need) {
       if (need[k] && !B[k]) {
@@ -220,13 +265,14 @@ export async function make(S, art, before) {
         pad.scale.setScalar(.5); sh.scale.setScalar(.75); pad.position.y = .004; sh.position.y = .002; o.add(sh, pad, inner);
         
         const lamp = new T.Mesh(new T.SphereGeometry(.07, 10, 8), new T.MeshBasicMaterial({color: new T.Color(col), toneMapped: false})); lamp.position.y = 1.08; lamp.name = 'lamp'; inner.add(lamp);   // a lamp on top in the owner's colour
-        o.userData = {inner, lamp}; B[k] = o; B.root.add(o);
+        o.userData = {inner, lamp, pads: [sh, pad]}; B[k] = o; B.root.add(o);
       } else if (!need[k] && B[k]) { B.root.remove(B[k]); B[k] = null; }
       if (B[k]) {
         const [a, b] = SLOT[k], d = F.clone().multiplyScalar(.6).addScaledVector(U, a < 0 ? .0 : 0).addScaledVector(R, a).addScaledVector(U, b).normalize(), lvl = k === 'tower' ? p.levels.battery : k === 'yard' ? p.levels.yard : 1;
         B[k].position.copy(d).multiplyScalar(.99); B[k].quaternion.setFromUnitVectors(UP3, d);
         B[k].userData.inner.scale.setScalar(.4 * (1 + .12 * ((lvl || 1) - 1)));
         if (k === 'tower') { const tt = B[k].userData.inner.getObjectByName('turret'); if (tt) tt.rotation.y = Math.sin(performance.now() / 1500 + p.x) * 1.2; }
+        B[k].userData.lamp.visible = fine; for (const q of B[k].userData.pads) q.visible = fine;
         B[k].userData.lamp.material.color.set(col).multiplyScalar(.7 + .3 * Math.sin(performance.now() / 300));
       }
     }
@@ -331,18 +377,20 @@ export async function make(S, art, before) {
       { const fl = m.userData.inner.getObjectByName('flames'); if (fl) fl.scale.set(1, 1, (.45 + speedK * 1.1 + .12 * Math.sin(w.t * 38 + dx)) * (1 + .35 * (s.stat?.speed || 0))); }   // the speed upgrades are a longer flame, for good
       m.userData.inner.rotation.y = Math.PI / 2; // the hulls' noses point +Z (Tripo): turn them onto the arena's +x
     }
-    {   // shield upgrades: a bubble round your ship, thicker with every step
-      if (!bubble) { bubble = new T.Mesh(new T.SphereGeometry(1, 28, 18), new T.MeshBasicMaterial({color: 0x6fe0ff, transparent: true, opacity: .1, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false})); scene.add(bubble); }
-      const lv = me.stat?.shield || 0; bubble.visible = lv > 0 && me.hp > 0; if (bubble.visible) { bubble.position.set(0, 0, 0); bubble.scale.setScalar((SIZE[me.cls] || 20) * (1.05 + .1 * lv)); bubble.material.opacity = (.05 + .05 * lv) * (.85 + .15 * Math.sin(w.t * 3)); }
-    }
     for (const d of w.drones) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
-      const m = d.repo ? take('raider', '#ff4a3a', .6) : take('guard', o.colour(d.by)); if (!m) continue;
+      if (!d.repo) {
+        if (inFace(dx, dy, SIZE.guard)) continue; gP.set(dx, -4, dy);
+        if (d.born !== undefined && w.t - d.born < 1) { const y = yardAt(d.home); if (y) gP.lerpVectors(y, tmpV.set(dx, -4, dy), smooth(Math.max(0, w.t - d.born))); }   // it lifts off the shipyard's roof
+        guardAt(gP, d.a || 0, SIZE.guard * (d.big ? 2.3 : 1), o.colour(d.by)); continue;
+      }
+      const m = take('raider', '#ff4a3a', .6); if (!m) continue;
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
       m.position.set(dx, -4, dy);
       if (d.born !== undefined && w.t - d.born < 1) { const y = yardAt(d.home); if (y) m.position.lerpVectors(y, m.position.clone(), smooth(Math.max(0, w.t - d.born))); }   // it lifts off the shipyard's roof
  m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = Math.PI / 2; // the guard's front is +Z; the gunner's cannon (drone.glb) still points +x
     }
+    guardsDone();
     for (const d of w.scraps || []) {   // the newcomer's scrap drone: the block drone with red lamps, glowing up before it fires
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
       const m = take('guard', '#ff4a3a', 1.1); if (!m) continue;
@@ -388,7 +436,8 @@ export async function make(S, art, before) {
       s.visible = Math.hypot(dx, dy) < FAR; if (s.visible) decorate(s, p, p.owner ? o.colour(p.owner) : '#9aa8c8');
     });
     hideGone(w.worlds, planets, bld);
-    sparks(dt);
+    sparks(dt); jo.calm = o.calm; jo.still = o.still != null; juice.update(w, me, O, jo, dt, SIZE[me.cls] || 20);
+    if (!baked && !skyWait) { bakeSky(); W0 = innerWidth; H0 = innerHeight; }
     if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
     R.render(scene, cam);
     return loose;
@@ -405,7 +454,7 @@ export async function make(S, art, before) {
   }
 
   return {
-    want, frame, project, canvas, SIZE, stand, cam, burst, fired(id) { kicks[id] = 1; },
+    want, frame, project, canvas, SIZE, stand, cam, burst, juice, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
     loaded: (name) => !!models[name], info: () => ({calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, programs: R.info.programs?.length}), carveStat, carvedCount: () => carved.size,
