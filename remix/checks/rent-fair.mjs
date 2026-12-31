@@ -13,7 +13,7 @@ const mine = (w) => w.worlds.some((p) => p.owner === w.me.id);
   ok(!lost.length, `a beginner who only mines keeps the home for 6 minutes (lost: ${lost.join(', ') || 'none'})`);
   ok(due && told === due, `each rent day was announced twice before the ships came (${told} of ${due})`); ok(paid > 0, `the bank paid by itself (${paid} times)`);
 }
-const quiet = (bank) => { const w = S.newWorld(5); w.gentle = w.rts = w.raids = true; const me = w.me = S.addShip(w, 'me'); me.bot = false; me.delivered = 1; me.bank = bank; w.rocks = []; w.refill = 1e9; me.scrapDone = 1; w.seen = []; return w; };
+const quiet = (bank) => { const w = S.newWorld(5); w.gentle = w.rts = w.raids = true; const me = w.me = S.addShip(w, 'me'); me.bot = false; me.delivered = 1; me.brought = 1e4; w.keep = 1; me.bank = bank; w.rocks = []; w.refill = 1e9; me.scrapDone = 1; w.seen = []; return w; };
 const run = (w, secs, until = () => false) => { for (let k = 0; k < secs * 60 && !until(); k++) { const me = w.me; me.safe = 1e9; me.hp = 60; w.gems = []; S.step(w, {}); w.rocks = []; w.seen.push(...w.events.map((e) => ({...e, t: w.t}))); } };
 { const w = quiet(135), me = w.me, home = S.homeOf(w, me); run(w, 100); const v = S.wave(1);
   ok(me.bank === 135 - S.rentDue(1) && home.pop >= 2, `135 in the bank: rent day 1 takes ${S.rentDue(1)} gems and nobody leaves (bank ${me.bank}, people ${home.pop.toFixed(1)})`);

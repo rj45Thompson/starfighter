@@ -817,10 +817,13 @@ function stepDrones(w, dt) {
 export const LOAD = 12;   // the first load: the price of the first building. No rent day before it is home
 export const RENT = {first: 80, every: 65, show: 45, warn: 20, from: 800, loot: 3, bigLoot: 14, most: 9, bonus: 4, fee: 10, tell: [30, 12], notices: 2, safe: 360};
 export const rentDue = (n) => { const v = wave(n); return RENT.fee * (v.ships + (v.big ? 1 : 0)); };
+// the rent grows with what you have banked and never faster: all rent days together never ask for more than half of the gems you brought home. rentStep is how big the next one may be (0: none comes yet)
+export function rentStep(w, s) { const r = w.rent, left = (s.brought || 0) / 2 - (r.asked || 0); for (let k = r.n + 1; k > 0; k--) if (rentDue(k) <= left) return k; return 0; }
+export const rentNext = (w, s) => rentDue(w.rent.step || rentStep(w, s) || 1);
 // the line that says what the coming rent day costs and what to do about it
 export function rentLine(w, s) {
   const r = w.rent; if (!r?.at || r.live) return '';
-  const due = rentDue(r.n + 1), short = due - (s.bank || 0), t = Math.max(1, Math.ceil(r.in));
+  const due = rentNext(w, s), short = due - (s.bank || 0), t = Math.max(1, Math.ceil(r.in));
   return short > 0 ? `Rent in ${t} s: bank ${short} more gems or fight` : `Rent in ${t} s: ${due} gems, your bank pays`;
 }
 export const wave = (n) => ({ships: Math.min(RENT.most, 1 + n), hp: 12 + 4 * n, speed: Math.min(105, 58 + 5 * n), big: n % 3 === 0});
@@ -837,12 +840,12 @@ function stepRent(w, dt) {
       if (p?.owner !== you.id) { d.landed = true; continue; } // nothing left to take: they go
       const g = d.held > w.t && w.drones.find((q) => q.id === d.heldBy && q.hp > 0);
       if (g) {   // a guard ship is on it: it turns round it and shoots back, and does not get on towards the world
-        const [gx, gy] = delta(d.x, d.y, g.x, g.y), l = Math.hypot(gx, gy) || 1, v = wave(r.n).speed * .8, s = d.k % 2 ? 1 : -1, near = l > 90 ? .6 : -.4;
+        const [gx, gy] = delta(d.x, d.y, g.x, g.y), l = Math.hypot(gx, gy) || 1, v = wave(r.k || r.n).speed * .8, s = d.k % 2 ? 1 : -1, near = l > 90 ? .6 : -.4;
         d.vx = (gx / l * near - gy / l * s * .8) * v; d.vy = (gy / l * near + gx / l * s * .8) * v; d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(gy, gx);
         d.cool = Math.max(0, d.cool - dt); if (!d.cool) { d.cool = GUARD.bites * (d.big ? .7 : 1); w.shots.push({x: d.x, y: d.y, vx: gx / l * 380, vy: gy / l * 380, life: .6, dmg: GUARD.bite, by: 'repo', auto: 1, atGuard: 1}); }
         continue;
       }
-      const [dx, dy] = delta(d.x, d.y, p.x, p.y), far = Math.hypot(dx, dy) || 1, v = wave(r.n).speed * (d.big ? .7 : 1), sway = Math.sin(w.t * 2.2 + d.k * 1.9) * .35;
+      const [dx, dy] = delta(d.x, d.y, p.x, p.y), far = Math.hypot(dx, dy) || 1, v = wave(r.k || r.n).speed * (d.big ? .7 : 1), sway = Math.sin(w.t * 2.2 + d.k * 1.9) * .35;
       d.vx = (dx / far - dy / far * sway) * v; d.vy = (dy / far + dx / far * sway) * v;
       d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(d.vy, d.vx);
       if (far > p.r + 8) continue;
@@ -863,7 +866,7 @@ function stepRent(w, dt) {
         tell('rent', p, `Rent dodged. ${n} gems they will not miss.`);
       }
       if (!r.owed) r.notices = 0;
-      else if (p?.owner === you.id) { r.notices = (r.notices || 0) + 1; const more = rentDue(r.n + 1); tell('due', p, r.notices < RENT.notices ? `Rent not paid. Bank ${more} gems for the next one` : `Last notice: bank ${more} gems or lose ${p.name}`); }
+      else if (p?.owner === you.id) { r.notices = (r.notices || 0) + 1; const more = rentNext(w, you); tell('due', p, r.notices < RENT.notices ? `Rent not paid. Bank ${more} gems for the next one` : `Last notice: bank ${more} gems or lose ${p.name}`); }
       r.live = 0; r.at = null; r.in = RENT.every; r.owed = 0; r.paid = 0;
     } else r.live = repo.filter((d) => !d.landed && d.hp > 0).length;
     return;
@@ -871,11 +874,13 @@ function stepRent(w, dt) {
   const p = homeOf(w, you) || w.worlds.find((q) => q.owner === you.id);
   r.at = p ? p.id : null;
   if (!p) { r.in = RENT.every; return; }
-  if ((!you.delivered || you.brought < LOAD) && !r.n) { r.in = Math.max(r.in, RENT.tell[0] + 3); return; }   // a new player meets no bailiff before the first delivery
+  if ((!you.delivered || you.brought < LOAD) && !r.n) { r.in = Math.max(r.in, RENT.show + 3); return; }   // a new player meets no bailiff before the first delivery
   const was = r.in; r.in -= dt;
+  if (was > RENT.show && r.in <= RENT.show && !(r.step = rentStep(w, you))) { r.in = was; return; }   // nothing much banked since the last one: it waits
   if (RENT.tell.some((s) => was > s && r.in <= s)) tell('due', p, rentLine(w, you));
   if (r.in > 0) return;
-  const v = wave(++r.n), from = rnd(w) * 6.2832;
+  r.k = r.step || rentStep(w, you) || 1; r.step = 0; r.n++; r.asked = (r.asked || 0) + rentDue(r.k);
+  const v = wave(r.k), from = rnd(w) * 6.2832;
   for (let k = 0; k < v.ships; k++) {
     const big = v.big && k === 0, a = from + (k - (v.ships - 1) / 2) * .16, far = RENT.from + (k % 3) * 70, hp = big ? v.hp * 6 : v.hp;
     w.drones.push({id: 'r' + ++w.nd, by: 'repo', repo: true, big, k, mark: you.id, x: wrap(p.x + Math.cos(a) * far, W), y: wrap(p.y + Math.sin(a) * far, H), vx: 0, vy: 0, a: a + Math.PI, hp, hp0: hp, cool: 0});
@@ -884,21 +889,26 @@ function stepRent(w, dt) {
   tell('raid', p, v.big ? `Rent day ${r.n}. They brought the bailiff.` : `Rent day ${r.n}. Shoot them before they land on ${p.name}.`);
 }
 // two ways to win: keep most of the worlds for HOLD seconds, or be the only captain with any for LAST seconds
-export const MOST = 4, HOLD = 120, LAST = 60, LIMIT = 35 * 60;   // your own hold is 2 minutes, a rival's 4 (the last one standing: yours 1, a rival's 3); only a shared match has a time limit (35 min), a solo match has none
-export const HOLD_RIVAL = 240, LAST_RIVAL = 180, GATE = 10 * 60;   // no countdown starts before minute 10, and solo not before the eight missions are done (the page sets ship.done8)
+export const MOST = 4, HOLD = 120, LAST = 60, LIMIT = 35 * 60;   // your own hold is 2 minutes, a rival's 4 (the last one standing: yours 1, a rival's 3); in a shared match, which has a time limit of 35 min; a solo match has its own times and no limit, below
+export const HOLD_RIVAL = 240, LAST_RIVAL = 180, GATE = 10 * 60;   // a shared match: no countdown before minute 10
+// a solo match (RJ: "as soon as I started figuring out the game, the match ended"): who plays well can win from minute 8 (your countdown may start at 6:30 and takes 90 s), nobody loses before minute 14
+// (a rival's starts at 10:00 at the earliest, not before your eight missions are done, and takes 4 minutes), and there is no time limit. From minute 14 it comes to an end: MOST worlds are no longer needed,
+// holding more than anybody else starts the countdown (as many as you is not more), a rival's never ends before minute 18. KEEP PLAYING (w.keep) goes on without an end
+export const SOLO = {gate: 390, hold: 90, last: 60, rivalGate: GATE, rival: HOLD_RIVAL, late: 840, over: 1080, short: 120};
+export const rivalHold = (w) => w.t < SOLO.late ? SOLO.rival : Math.min(SOLO.rival, Math.max(SOLO.short, SOLO.over - w.t));
 function stepMatch(w, dt) {
   const held = {};
   for (const p of w.worlds) if (p.owner && !p.home) held[p.owner] = (held[p.owner] || 0) + 1;
   const any = {}; for (const p of w.worlds) if (p.owner) any[p.owner] = 1;
-  const human = w.ships.find((s) => !s.bot && !s.out), open = !w.keep && (!human || w.t >= GATE && (!w.raids || human.done8));   // (a match of computer captains only has no gate: there is nobody to learn)
-  const holdFor = (id) => !human || id === human.id ? HOLD : HOLD_RIVAL, lastFor = (id) => !human || id === human.id ? LAST : LAST_RIVAL;   // the long reaction time is for a human; matches of computer captains only keep the old pace
+  const human = w.ships.find((s) => !s.bot && !s.out), one = !!(w.raids && human), late = one && w.t >= SOLO.late, open = !w.keep && (!human || w.t >= (one ? SOLO.gate : GATE));   // (a match of computer captains only has no gate: there is nobody to learn)
+  const mine = (id) => id === human.id, may = (id) => !one || mine(id) || late || w.t >= SOLO.rivalGate && human.done8, holdFor = (id) => one ? mine(id) ? SOLO.hold : rivalHold(w) : !human || id === human.id ? HOLD : HOLD_RIVAL, lastFor = (id) => one ? mine(id) ? SOLO.last : rivalHold(w) : !human || id === human.id ? LAST : LAST_RIVAL;   // the long reaction time is for a human; matches of computer captains only keep the old pace
   const before = [w.lead?.id, w.alone?.id];
   if (open) {
-    const was = w.lead, top = held[w.lead?.id] >= MOST ? w.lead.id : Object.keys(held).find((id) => held[id] >= MOST);
+    const was = w.lead, most = Math.max(0, ...Object.values(held)), full = (id) => held[id] >= MOST && may(id), ahead = (id) => late && held[id] === most && (mine(id) || !(held[human.id] === most)), top = full(w.lead?.id) || ahead(w.lead?.id) ? w.lead.id : Object.keys(held).find(full) || Object.keys(held).find(ahead);
     w.lead = top ? {id: top, left: (w.lead?.id === top ? w.lead.left : holdFor(top)) - dt} : null;
     if (was && !w.lead && solo(w, human) && was.id !== human.id) w.events.push({k: 'stopped', x: human.x, y: human.y, by: human.id, text: 'Countdown stopped'});
     const ids = Object.keys(any), rivals = w.ships.filter((s) => s.founded).length > 1;
-    w.alone = rivals && ids.length === 1 ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : lastFor(ids[0])) - dt} : null;
+    w.alone = rivals && ids.length === 1 && may(ids[0]) ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : lastFor(ids[0])) - dt} : null;
     for (const c of [w.lead, w.alone]) if (c && !before.includes(c.id)) say(w, 'countdown', {x: 0, y: 0}, c.id);
   } else { w.lead = null; w.alone = null; }
   if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }

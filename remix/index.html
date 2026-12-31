@@ -1522,16 +1522,16 @@ $('end').querySelector('button:not(#keep)').addEventListener('click', () => agai
 $('keep').addEventListener('click', () => { if (net) return; w.keep = 1; w.winner = null; w.why = null; w.winnerName = null; w.lead = null; w.alone = null; $('end').style.display = 'none'; }); $('home').addEventListener('click', () => { if (location.search.includes('online')) location.search = ''; else location.reload(); });
 function match() {
   const l = w.lead, a = w.alone, c = l && (!a || l.left < a.left) ? l : a;
-  const end = w.raids ? 1e9 : S.LIMIT - w.t;
-  const time = w.winner ? '' : end < 300 && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
+  const end = w.raids ? 1e9 : S.LIMIT - w.t, last = 300;
+  const time = w.winner ? '' : end < last && (!c || end < c.left) ? `Time is up in ${mmss(Math.max(0, end))}: most worlds wins` : c ? `<span style="color:${colour(c.id)}">${who(c.id)} ${c === l ? `hold${c.id === me.id ? '' : 's'} most worlds` : `${c.id === me.id ? 'are' : 'is'} the only one with a world`}: wins in ${mmss(c.left)}</span>` : '';
   rentPlate();
   html($('clock'), (!c && time ? `<span class="pill">${time}</span> ` : '') + rentChip());
-  { const bn = $('banner'), end2 = S.LIMIT - w.t, over = c && c === l && c.id !== me.id ? S.heldBy(w, c.id) - S.MOST + 1 : 0; let t = '', mine = false, left = 0;
-    if (!w.winner && c) { const mineC = c.id === me.id; mine = mineC; left = c.left; t = c === l ? (mineC ? `YOU HOLD ${S.MOST} WORLDS. DEFEND THEM` : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} HOLDS ${S.MOST - 1 + over} WORLDS. TAKE ${over > 1 ? over : 'ONE'} BACK`) : (mineC ? 'YOU ARE THE LAST WITH A WORLD. HOLD ON' : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} IS THE LAST WITH A WORLD. TAKE ONE`); }
-    else if (!w.winner && !w.raids && end2 < 300) { t = 'TIME IS UP IN'; left = Math.max(0, end2); mine = true; }
+  { const bn = $('banner'), end2 = end, had = c ? S.heldBy(w, c.id) : 0, late = c && c === l && had < S.MOST, over = c && c === l && c.id !== me.id ? late ? Math.max(1, Math.ceil((had - S.heldBy(w, me.id)) / 2)) : had - S.MOST + 1 : 0; let t = '', mine = false, left = 0;
+    if (!w.winner && c && c.left <= end) { const mineC = c.id === me.id; mine = mineC; left = c.left; t = c === l ? (mineC ? `YOU HOLD ${late ? 'THE MOST' : S.MOST} WORLDS. DEFEND THEM` : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} HOLDS ${late ? 'THE MOST' : had} WORLDS. TAKE ${over > 1 ? over : 'ONE'} BACK`) : (mineC ? 'YOU ARE THE LAST WITH A WORLD. HOLD ON' : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} IS THE LAST WITH A WORLD. TAKE ONE`); }
+    else if (!w.winner && end2 < last) { t = 'TIME IS UP IN'; left = Math.max(0, end2); mine = true; }
     const saved4 = !t && !w.winner && deal.stop != null && w.t >= deal.stop && w.t - deal.stop < 5; if (saved4) { t = 'COUNTDOWN STOPPED'; mine = true; }
     bn.style.display = t && !me.out && !paused ? 'block' : 'none'; put(bn, 'className', mine ? 'mine' : ''); if (t) html(bn, saved4 ? t : `${t} <b>${mmss(Math.max(0, left))}</b>`);
-    if (c && !w.winner && c.left <= 30 && Math.floor(c.left / 2) !== match.tick) { match.tick = Math.floor(c.left / 2); audio.play('countdown', 1); } }
+    const left2 = Math.min(c ? c.left : 1e9, end); if (!w.winner && left2 <= 30 && Math.floor(left2 / 2) !== match.tick) { match.tick = Math.floor(left2 / 2); audio.play('countdown', 1); } }
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
   { const on = !!(w.winner || me.out) && cams.view === 'b' && started; if (on && !cams.pose) cams.pose = endPose; else if (!on && cams.pose === endPose) cams.pose = null; confetti(); }
   if (w.winner || me.out) html($('holds'), w.worlds.slice(0, 7).map((p) => `<figure><img alt="" src="${art.url('world' + art.worldKind(p))}" style="border-color:${p.owner ? colour(p.owner) : '#3a4272'}">${p.name}</figure>`).join(''));
@@ -1566,7 +1566,7 @@ const PLATE = 20;
 const plateOn = () => { const r = w.rent; return !!(touch && r?.at && !r.live && r.in <= PLATE && !me.out && !w.winner && !hq.open && !tut.on && !intro.running()); };
 function rentPlate() {
   if (!plateOn()) { html($('rentplate'), ''); return; }
-  const r = w.rent, due = S.rentDue(r.n + 1), short = due - (me.bank || 0);
+  const r = w.rent, due = S.rentNext(w, me), short = due - (me.bank || 0);
   $('rentplate').classList.toggle('short', short > 0);
   html($('rentplate'), `<b>${Math.max(0, Math.ceil(r.in))}</b><span>RENT: ${due} GEMS<small>${short > 0 ? `Bank ${short} more or fight` : 'Your bank pays'}</small></span>`);
 }
@@ -1575,7 +1575,7 @@ function rentChip() {
   if (r.live) return `<span class="pill rent hot live">REPO MEN ${r.live} &middot; SHOOT THEM</span>`;
   if (r.in > S.RENT.show) return '';
   const s = Math.max(0, Math.ceil(r.in)), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  return r.in > S.RENT.warn || S.rentDue(r.n + 1) <= (me.bank || 0) ? `<span class="pill rent">RENT DAY ${t}</span>` : `<span class="pill rent hot">RENT DAY ${t} &middot; GO HOME</span>`;
+  return r.in > S.RENT.warn || S.rentNext(w, me) <= (me.bank || 0) ? `<span class="pill rent">RENT DAY ${t}</span>` : `<span class="pill rent hot">RENT DAY ${t} &middot; GO HOME</span>`;
 }
 // the base: what is for sale on your planet, and what already stands on it
 const icon = (d) => `<svg viewBox="0 0 40 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">${d}</svg>`;
@@ -1847,7 +1847,7 @@ const adv = {
   tick() {
     const on = !!w.rts && started && !intro.running() && !me.out && !w.winner && !paused;
     document.body.classList.toggle('adv', on);
-    if (on && !me.done8 && adv.tasks().every((t) => t.done)) me.done8 = 1;   // the eight missions are done: from now on a countdown may start (after minute 10)
+    if (on && !me.done8 && adv.tasks().every((t) => t.done)) me.done8 = 1;   // the eight missions are done: only the list knows it; the countdowns go by the clock alone (sim.js SOLO)
     if (!on) return;
     const t = adv.tasks(); for (const x of t) if (x.done && ['rent', 'retreat', 'gun', 'bell'].includes(x.k)) adv.mark(x.k);
     for (const x of adv.raw()) if (x.done) adv.got[x.k] = 1;
@@ -1945,7 +1945,7 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 let touch = null;
 const HOW = (on, menu) => `<section><header><em class="art gem"></em>Mine</header><p>${w.rts ? 'Blast sad little rocks, scoop gems, fly them home. BUILD spends them: an Engineering Bay first, then upgrades. Repo men come on rent day.' : 'Blast sad little rocks, scoop gems, hover over home to cash in. A full bar buys an upgrade.'}</p></section>
 <section><header><img alt="" src="${art.url('world3')}">Claim</header><p>${w.rts ? 'Stop over any world that is not yours: cargo pays, then your bank. Payments add up and are kept. BUILD works on every planet you own.' : 'Hover over a world to buy it with spare gems; payments add up. Labs do research, shipyards build guards.'}</p></section>
-<section><header><img alt="" src="${art.url('station')}">Win</header><p>Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.</p></section>
+<section><header><img alt="" src="${art.url('station')}">Win</header><p>${w.raids ? 'Hold 4 of the 7 worlds until the countdown ends, be the last captain with a world, or hold the most after 14 minutes.' : 'Hold 4 of the 7 worlds for 2 minutes, or be the last captain with a world.'}</p></section>
 <p class="foot">Upgrades: shield, energy, speed, turn, damage, fire rate. You start with a home world; rivals want it.</p>
 <p class="foot">A wreck spills cargo; Rustbucket 1 keeps upgrades and mark. Lose every world and the next wreck puts you out.</p>
 <p class="keys">${on ? 'Left thumb flies, FIRE shoots, MINE digs.' : 'Mouse aims, click fires, W thrusts, E cuts rock.'}${menu ? '' : ' MENU shows this again.'}</p>`;

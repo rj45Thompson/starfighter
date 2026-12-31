@@ -7,7 +7,7 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
 const sec = (n) => Math.round(n / DT);
 // minute 15, a rival with n worlds, all grown and armed, and a fully upgraded ship of yours
 function late(n = 4, cls = 'heron', o = {}) {
-  const w = S.newWorld(o.seed || 5); w.rts = w.gentle = w.raids = true; const me = S.addShip(w, 'me'); me.bot = false; const b = S.addBot(w); S.step(w, {}); w.t = 900; w.rocks = []; w.giants = []; w.refill = 1e9; me.done8 = 1; me.scrapDone = 1; me.delivered = 1;
+  const w = S.newWorld(o.seed || 5); w.rts = w.gentle = w.raids = true; const me = S.addShip(w, 'me'); me.bot = false; const b = S.addBot(w); S.step(w, {}); w.t = o.t || 605; w.rocks = []; w.giants = []; w.refill = 1e9; me.done8 = 1; me.scrapDone = 1; me.delivered = 1;
   me.cls = cls; if (o.max !== false) for (const k of S.STATS) me.stat[k] = S.cap(me); S.refill(me); me.safe = 1e9; me.bank = o.bank || 0; me.bar = o.bar || 0; me.points = o.points || 0; b.hp = 0; b.down = 1e9; b.founded = true; w.rent = {n: 0, in: 1e9, at: null, live: 0, landed: 0};
   const f = w.worlds.filter((p) => !p.home).slice(0, n); for (const p of f) { p.owner = b.id; p.pop = S.maxPop(p); p.levels = {battery: 3, yard: 0, foundry: 3, lab: 3}; p.gifted = 1; }
   return {w, me, b, f, home: S.homeOf(w, me), ev: []};
@@ -34,6 +34,7 @@ const sit = (o, p, s = 20) => { put(o.me, p); return run(o, s, {}, () => p.owner
 // the countdown
 for (const n of [5, 6]) { const o = late(n, 'heron', {bar: 80}); put(o.me, o.home, 400); run(o, 100); const was = o.w.lead.left; sit(o, o.f[0]); const got = o.w.lead ? o.w.lead.left - was : NaN; ok(got > 30, `a rival with ${n} worlds loses one: his countdown gets time back (${was.toFixed(0)} s, then ${o.w.lead?.left.toFixed(0)})`);
   let k = 1; for (const p of o.f.slice(1)) { if (!o.w.lead) break; o.me.bar = 80; sit(o, p); run(o, .1); k++; } ok(!o.w.lead && k === n - 3 && o.ev.some((e) => e.k === 'stopped' && e.by === 'me'), `and stops with the ${k}. world, and says so`); }
+{ const o = late(5, 'heron', {bar: 80, t: 905}); put(o.me, o.home, 400); run(o, 100); const was = o.w.lead.left; sit(o, o.f[0]); ok(o.w.lead.left - was > 30, `after minute 14 it gets time back too (${was.toFixed(0)} s, then ${o.w.lead.left.toFixed(0)})`); let k = 1; for (const p of o.f.slice(1)) { if (o.w.lead?.id !== 'bot1') break; o.me.bar = 80; sit(o, p); run(o, .1); k++; } ok(o.w.lead?.id === 'me' && k === 3, `and with the ${k}. world the countdown is yours`); }
 { const o = late(6, 'heron', {bar: 80}); run(o, .5); sit(o, o.f[0]); ok(o.w.lead.left <= S.HOLD_RIVAL, 'never more than the whole four minutes'); }
 { const o = late(4, 'heron', {bar: 80}); put(o.me, o.home, 400); run(o, 250, {}, () => o.w.winner); ok(o.w.winner === 'bot1', 'the match can still be lost'); sit(o, o.f[0], 5); ok(o.f[0].owner === 'bot1', 'after the end nothing is sold'); o.w.keep = 1; o.w.winner = null; o.w.lead = o.w.alone = null; sit(o, o.f[0]); ok(o.f[0].owner === 'me', 'KEEP PLAYING: worlds can be taken again'); }
 // building on a captured world

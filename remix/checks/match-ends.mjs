@@ -12,6 +12,7 @@ ok(LIMIT === 35 * 60, 'the limit of a shared match is 35 minutes');
   ok(w.winner === 'a', `nobody holds a world: the most wrecks win (${w.winner})`);
 }
 const late = [];
-for (let seed = 1; seed <= 24; seed++) { const w = newWorld(seed); for (let i = 0; i < 5; i++) addBot(w); while (!w.winner && w.t < LIMIT + 60) step(w, {}); if (!w.winner) late.push(seed); }
-ok(!late.length, `24 bot matches all have a winner (none for seeds ${late.join(', ') || '-'})`);
+const N = process.argv.includes('quick') ? 1 : 24;   // quick: the same rules on fewer maps, for publishing
+for (let seed = 1; seed <= N; seed++) { const w = newWorld(seed); for (let i = 0; i < 5; i++) addBot(w); while (!w.winner && w.t < LIMIT + 60) step(w, {}); if (!w.winner) late.push(seed); }
+ok(!late.length, `${N} bot matches all have a winner (none for seeds ${late.join(', ') || '-'})`);
 process.exit(bad ? 1 : 0);

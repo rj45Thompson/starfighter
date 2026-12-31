@@ -16,7 +16,7 @@ for (let seed = first0; seed < first0 + N; seed++) {
     if (kind === 'child') {
       const [dx, dy] = S.delta(me.x, me.y, p.x, p.y), d = Math.hypot(dx, dy); if (me.bar >= S.hold(me) * .7) home = true; if (!me.bar) home = false;
       if (home && !w.scraps.length) { const vx = dx / d * Math.min(170, d) - me.vx, vy = dy / d * Math.min(170, d) - me.vy, a = Math.atan2(vy, vx); o = {aim: a, thrust: Math.hypot(vx, vy) > 25 && Math.cos(a - me.a) > .7 ? 1 : 0}; }
-      const r = w.rent, hold = r?.at && !r.live && r.in < S.RENT.show ? S.rentDue(r.n + 1) : 0;   // the rent is on the screen: that much stays in the bank
+      const r = w.rent, hold = r?.at && !r.live && r.in < S.RENT.show ? S.rentNext(w, me) : 0;   // the rent is on the screen: that much stays in the bank
       if (d < p.r + 60 && w.t > last + 2) { last = w.t; const it = S.shop(w, me).filter((q) => !q.why && !q.done && q.id !== 'harvester' && S.purse(w, me) - q.cost >= hold).sort((a, b) => a.cost - b.cost)[0]; if (it && S.buy(w, me, it.id)) T.bought[it.id] = (T.bought[it.id] || 0) + 1; }
     }
     const live = w.rent?.live || 0, before = live ? w.rent.landed : 0; S.step(w, {[me.id]: o});

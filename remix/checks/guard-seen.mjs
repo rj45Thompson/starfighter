@@ -1,7 +1,7 @@
 // a bought guard ship is SEEN (solo with rent days): it flies straight out of the yard, patrols close to the world, and when repo men come it goes for them, shoots, and comes home
 import * as S from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
-const make = (raids) => { const w = S.newWorld(5); w.gentle = w.rts = true; w.raids = raids; const me = S.addShip(w, 'me'); me.delivered = 1; me.scrapDone = 1; me.bank = 28; const p = S.homeOf(w, me); p.levels.bay = 1; w.rocks = []; w.refill = 1e9; me.x = p.x; me.y = S.wrap(p.y - p.r - 30, S.H); return {w, me, p}; };
+const make = (raids) => { const w = S.newWorld(5); w.gentle = w.rts = true; w.raids = raids; const me = S.addShip(w, 'me'); me.delivered = 1; me.brought = 1e4; me.scrapDone = 1; me.bank = 28; const p = S.homeOf(w, me); p.levels.bay = 1; w.rocks = []; w.refill = 1e9; me.x = p.x; me.y = S.wrap(p.y - p.r - 30, S.H); return {w, me, p}; };
 const run = (w, t, each = () => {}) => { for (let k = 0; k < t / S.DT; k++) { S.step(w, {}); each(); } };
 const {w, me, p} = make(true); w.rent = {n: 1, in: 60, at: null, live: 0, landed: 0};
 ok(S.buy(w, me, 'yard') && me.bank === 0, 'the last 28 gems buy a shipyard'); const d = w.drones[0], away = () => S.dist(d, p); let from = away();
