@@ -402,7 +402,7 @@ body.hq #adv{z-index:9}
 <div id="start"><div class="sky"></div><div id="startship"></div><h1 class="title">Broke Astro Miner Simulator</h1><p class="sub">Mine rocks. Dodge rent. Regret everything.</p><div id="help" class="how"></div><div id="go"><button id="play" class="big">Play</button></div><div id="more"><button id="howbtn" class="big quiet">How to play</button><button id="credbtn" class="big quiet">Credits</button></div><p class="credit">Sound and music: Kenney, thimras, rubberduck, xcvg, celestialghost8 (CC0 recordings) &middot; <a href="CREDITS" target="_blank" rel="noopener">credits</a></p></div>
 <script type="module">
 import * as S from './sim.js';
-import {player} from './sound.js';
+import {player, SOUNDS} from './sound.js';
 import {createPlayLog, sendLog} from './playlog.js';
 import * as art from './art.js';
 import {THEME} from './themes.js';   // ?world=dunes: the same game on another table
@@ -423,7 +423,7 @@ let me = saved ? w.ships.find((s) => s.id === 'me') : addShip(w, 'me');
 for (let i = saved ? 99 : 0; i < (q.has('bots') ? +q.get('bots') : 2); i++) addBot(w);
 // another world: its ground rules hang on the shared ones, its hulls get their own names, its page its own words
 if (THEME.rules) { const r = S.RULES[THEME.id] = (await import(THEME.rules)).rules(S); r.setup(w); for (const k in THEME.names) [S.CLASSES[k].name, S.CLASSES[k].about] = THEME.names[k]; }
-const desk = THEME.play ? (await import(THEME.play)).make({S, W, H, theme: THEME, ground: (x, y) => v3 && v3.under(x, y)}) : null, hullPic = (n) => THEME.icons && v3 && v3.picture(n) || art.url(n);
+const desk = THEME.play ? (await import(THEME.play)).make({S, W, H, theme: THEME, ground: (x, y) => v3 && v3.under(x, y), picture: (n) => v3 && v3.picture(n)}) : null, hullPic = (n) => THEME.icons && v3 && v3.picture(n) || art.url(n);
 if (desk) { document.title = THEME.page; document.querySelector('#start .title').textContent = THEME.title; document.querySelector('#start .sub').textContent = THEME.sub; document.body.classList.add('world-' + THEME.id); desk.words(g); desk.paint(); }
 window.game = {build: 'astro-1224-a', get hq() { return hq; }, get v3() { return v3; }, get zoom() { return zoom; }, art, colour: (id) => colour(id), get w() { return w; }, get me() { return me; }, get fx() { return fx; }, S, inputs: null};
 // the play log (playlog.js): it only watches. Page errors are noted from here on
@@ -628,7 +628,7 @@ const cams = {
   },
   pose: null, // a camera move that owns the picture for a while (the intro, the gun)
   load() {
-    return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c, {...THEME, w})).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => v3 = x));
+    return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c, {...THEME, w})).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => { v3 = x; x.warm?.(); return x; }));
   },
   set(to, save) { if (THEME.view) { to = THEME.view; save = false; }
     cams.view = to; if (save) local.emberCam = to;
@@ -936,6 +936,7 @@ function draw3(t00, dpr) {
   if (gun.on) gun.tick(dt);
   if (c.width !== Math.round(innerWidth * dpr) || c.height !== Math.round(innerHeight * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, vw, vh);
+  if (desk) { document.body.classList.toggle('playing3', started && !me.out); if (started && !paused) fx.kick(Math.max(0, desk.rumble(w, me, audio) - fx.shake)); }
   const loose = v3.frame(w, me, {spin: moment.on ? -me.a + (w.t - moment.t0) * 2.6 : undefined, dt, colour, yaw: desk && desk.yaw, shake: fx.off, pose: cams.pose, extra: cams.extra, still: gun.on || null, calm: still.matches});
   if (!started && cams.pose === menuPose) { fx.frame(performance.now() - t00); if (fx.ms > 30) v3.lighter(); return; }   // behind the title the flat layer is invisible: no labels, radar or bars to work out
   const P = v3.project, inView = (p, far = 1700) => p.front && p.depth < far && p.x > -250 && p.y > -250 && p.x < vw + 250 && p.y < vh + 250;
@@ -1137,10 +1138,11 @@ function drawBursts() {
 function radar() {
   const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base) / zoom, k = R / W, // no wider on screen than the buttons under it allow
     ox = vw - R - 8, oy = 8;
-  g.fillStyle = 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
+  const TR = THEME.radar || {}; g.fillStyle = TR.back || 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = TR.line || '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
   const dot = (o, size, fill) => { const [dx, dy] = delta(cam.x, cam.y, o.x, o.y); g.fillStyle = fill; g.fillRect(ox + R / 2 + dx * k - size / 2, oy + R / 2 + dy * k - size / 2, size, size); };
-  for (const o of w.rocks) dot(o, o.g ? 4 : 2, o.g ? '#ffc400' : o.safe ? '#4aa0e0' : '#7d6a57');
-  for (const p of w.worlds) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, 4, 0, 7, p.owner ? colour(p.owner) : '#c8d2ff', 1.5); }
+  for (const o of w.rocks) if (!o.worm) dot(o, o.g ? 4 : o.spire ? 3 : 2, TR.rock ? o.g ? TR.giant : o.spire ? TR.spire : TR.rock : o.g ? '#ffc400' : o.safe ? '#4aa0e0' : '#7d6a57');
+  if (desk) desk.radar(w, dot);
+  for (const p of w.worlds) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, 4, 0, 7, p.owner ? colour(p.owner) : TR.base || '#c8d2ff', 1.5); }
   { const cd = !w.winner && w.rts && w.lead && w.lead.id !== me.id && w.lead; if (cd) for (const p of w.worlds) if (p.owner === cd.id && !p.home) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, 7 / zoom, 0, 7, '#ff5a4a', 2 / zoom); } }   // the worlds to take back, all of them
   for (const {p, by} of S.wanted(w, me.id)) { const [dx, dy] = delta(cam.x, cam.y, p.x, p.y); ring(ox + R / 2 + dx * k, oy + R / 2 + dy * k, (7 + 1.5 * Math.sin(w.t * 6)) / zoom, 0, 7, colour(by), 2.5 / zoom); }
   for (const d of w.drones) dot(d, 2, colour(d.by));
@@ -1385,7 +1387,7 @@ const nextBuild = S.nextBuild;
 addEventListener('keydown', (e) => { if (e.code === 'KeyB' && !e.repeat) { if (w.rts) return hq.open ? hq.hide() : hq.show(); const p = w.worlds.find((q) => q.id === me.at && q.owner === me.id) || w.worlds.find((q) => q.owner === me.id); if (p) tap.build = nextBuild(p); } });
 let cards = [];
 // a card is a picture that stays and words that change
-function card(name) { const b = document.createElement('button'); b.innerHTML = `<img alt="" src="${art.url(name)}"><div class="t"></div>`; return b; }
+function card(name) { const b = document.createElement('button'); b.innerHTML = `<img alt="" ${THEME.icons ? `data-pic="${{station: 'bay', drone: 'bot'}[name] || (/^world/.test(name) ? 'planet' : name)}"` : `src="${art.url(name)}"`}><div class="t"></div>`; return b; }
 // a card acts as it is touched, except in a list that scrolls (an upright phone): there the finger must lift where it landed, or a swipe would give orders
 function press(b, fn) {
   let at0 = null;
@@ -1554,7 +1556,7 @@ const hq = {
   hide() { if (hq.open) $('clock').before($('adv')); hq.open = false; document.body.classList.remove('hq'); $('base').style.display = 'none'; },
   render() {
     const p = hq.site(), away = p !== hq.base(), items = S.shop(w, me, p), box = $('base'), firstId = hq.best(items), tile = (it) => {
-      const price = it.done ? (it.top > 1 ? 'MAX' : 'BUILT') : `<i class="gemi"></i> ${it.cost}`, pic = it.group === 'hull' ? `<img alt="" src="${hullPic(it.id.slice(5))}">` : ICONS[it.id];
+      const price = it.done ? (it.top > 1 ? 'MAX' : 'BUILT') : `<i class="gemi"></i> ${it.cost}`, pic = it.group === 'hull' ? `<img alt="" src="${hullPic(it.id.slice(5))}">` : THEME.icons && v3?.picture(it.id) ? `<img alt="" src="${v3.picture(it.id)}">` : ICONS[it.id];
       const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why.replace(/(build|needs) the Engineering Bay( first)?/, 'needs the Bay') : it.id === 'bot' ? `${it.level} of ${it.top}` : it.group === 'ship' && !it.done ? upLine(it.id.slice(3)) : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
       return `<button class="tile${it.done ? ' done' : it.why ? ' no' : it.id === firstId ? ' first' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
     };
@@ -1926,6 +1928,7 @@ function control() {
   if (desk && retreat.on) desk.yaw = me.hull ?? me.a;
   return {...(retreat.on ? retreat.input() : desk ? desk.control(w, me, {keys, stick, mouse, touch, fire: fireId !== null, laser: laserId !== null}, DT) : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
+if (THEME.sounds) Object.assign(SOUNDS, THEME.sounds);
 const audio = player(); audio.muted = window.__auMute ? __auMute.muted() : local.emberMute === '1';   // one switch for every game of the arcade (mute.js)
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, () => audio.wake()); // WebKit unlocks audio on the touch's release, not its start
 // a button that was used must not keep the keyboard: Space is for firing
@@ -1941,7 +1944,7 @@ function sounds() {
   tut.events();
   audio.hum(started && !paused && !hq.open && !me.out && me.hp > 0 && (laserId !== null || keys.KeyE || keys.ShiftLeft || keys.ShiftRight));
   for (const e of w.events) {
-    const own = e.by === me.id; if (desk) { const n = desk.news(e, w); if (n) news = n; if (v3 && cams.on() && e.x != null) v3.event(e); if (e.k === 'thud' && e.x != null) fx.kick(12 * Math.max(0, 1 - S.dist(me, e) / 420)); }
+    const own = e.by === me.id; if (desk) { const n = desk.news(e, w); if (n) news = n; if (v3 && cams.on() && e.x != null) v3.event(e); const kick = desk.quake(e, me); if (kick) fx.kick(kick); }
     fx.on(e); if (own && e.k === 'shot') firedOnce = true;
     if (own && e.k === 'income') floats.push({x: e.x, y: e.y, r: (w.worlds.find((p) => Math.abs(p.x - e.x) < 1 && Math.abs(p.y - e.y) < 1)?.r) || 40, n: e.n, t: w.t});
     if (own && e.k === 'gift') news = {text: e.text, until: w.t + 6};
@@ -1983,7 +1986,7 @@ function sounds() {
     if (own && e.k === 'pay' && w.t - (sounds.payAt ?? -9) > 1.5) audio.play('home', 1);   // the bell as you dock
     if (own && e.k === 'pay') sounds.payAt = w.t;
     if (own && e.k === 'gem' && S.hold && me.bar >= S.hold(me)) audio.play('full', 1);       // the hold is full
-    audio.play(THEME.sfx?.[k] ? THEME.sfx[k] : k === 'break' ? 'splinter' : k === 'shot' && !own ? 'foeshot' : ({scrapshot: 'foeshot', scrappop: 'pop', scraphit: 'carve', scrapwarn: 'arrowswitch'})[k] || k, loud);
+    audio.play(desk?.sound(e) ? desk.sound(e) : THEME.sfx?.[k] ? THEME.sfx[k] : k === 'break' ? 'splinter' : k === 'shot' && !own ? 'foeshot' : ({scrapshot: 'foeshot', scrappop: 'pop', scraphit: 'carve', scrapwarn: 'arrowswitch'})[k] || k, loud);
   }
 }
 // the menu freezes a solo match; a shared arena cannot stop for one player

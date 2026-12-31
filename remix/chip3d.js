@@ -17,6 +17,7 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
     sh.vertexShader = 'attribute vec2 aGlow; varying vec2 vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = aGlow;');
     sh.fragmentShader = 'varying vec2 vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * vGlow.x + mix(vec3(.9, .16, .02), vec3(1.5, .95, .4), vGlow.y) * vGlow.y;').replace('#include <lights_fragment_begin>', 'diffuseColor.rgb *= 1. - vGlow.x;\n#include <lights_fragment_begin>');
   };
+  if (land) land.cut(mat);
   const index = new Uint16Array(FACE * 6); for (let f = 0; f < FACE; f++) index.set([0, 1, 2, 0, 2, 3].map((k) => k + f * 4), f * 6); const idx = new T.BufferAttribute(index, 1);
 
   // the block grid of one rock shape: the outside as everybody sees it, the inside made up here
@@ -29,6 +30,7 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
       const x = i % D - MID, y = (i / D | 0) % D - MID, z = (i / D2 | 0) - MID, vein = veins.find((q) => Math.hypot(x - q[0], y - q[1], z - q[2]) < q[4]), c = vein ? ORE[(vein[3] + kind) % 3] : null, j = .86 + rr() * .3;
       if (c) { gem[i] = 1; col.set([c >> 16 & 255, c >> 8 & 255, c & 255], i * 3); } else { const t = Math.hypot(x, y, z) / 7; col.set([Math.min(255, (col[i * 3] * .82 + 44 - 16 * t) * j), Math.min(255, (col[i * 3 + 1] * .82 + 36 - 12 * t) * j), Math.min(255, (col[i * 3 + 2] * .82 + 32 - 8 * t) * j)], i * 3); }
     }
+    if (land) for (const i of cells) if (gem[i]) for (let k = 0; k < 3; k++) col[i * 3 + k] = 235 * (col[i * 3 + k] / 255) ** 2;   // glowsap laid open stays blue-green in the desert sun and does not burn out to white
     return forms[kind] = {on, col, gem, cells, size};
   }
   function slot() {

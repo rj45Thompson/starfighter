@@ -1,10 +1,10 @@
 // Driving, aiming and the few extra signs of the desert world (themes.js). The stick or WASD drives where you push it on the screen; the turret is its own thing: the mouse points it, on a phone it finds the ore itself.
 export function make(x) {
   const {S, W, H, theme} = x, ang = (a) => S.wrap(a + Math.PI, 2 * Math.PI) - Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), said = {};
-  let yaw = null, mark = null, drag = null;
+  let yaw = null, mark = null, drag = null, ring = false, hum = 0;
   function target(w, me) {   // what the turret looks at by itself: ore and enemies ahead of the camera, sticking to what it has
     let best = null, bs = 1e9; const look = (o, r, plus) => { const [dx, dy] = S.delta(me.x, me.y, o.x, o.y), d = Math.hypot(dx, dy) - r; if (d > 245) return; const off = Math.abs(ang(Math.atan2(dy, dx) - yaw)); if (off > (d < 70 ? 1.9 : 1.05)) return; const s = d + off * 110 - plus - (o === mark ? 45 : 0); if (s < bs) { bs = s; best = o; } };
-    for (const o of w.rocks) if (!o.spire && !S.shelled(w, o)) look(o, o.r, o.worm ? 90 : 0); for (const o of w.scraps || []) look(o, 12, 120); for (const o of w.drones) if (o.repo) look(o, 12, 120);
+    for (const o of w.rocks) if (!o.spire && !S.shelled(w, o)) look(o, o.r, o.worm ? 90 + (o.open ? 150 : 0) : 0); for (const o of w.scraps || []) look(o, 12, 120); for (const o of w.drones) if (o.repo) look(o, 12, 120);
     return mark = best;
   }
   function control(w, me, i, dt) {   // i: {keys, stick, mouse, fire, laser}
@@ -14,22 +14,41 @@ export function make(x) {
     const big = (w.worms || []).find((q) => q.st === 'up' || q.st === 'rise'), to = big && (mark?.worm ? mark : big.parts[2]); if (to && !s && !drag && !edge && S.dist(me, to) < 480) { const [dx, dy] = S.delta(me.x, me.y, to.x, to.y), off = ang(Math.atan2(dy, dx) - yaw); if (Math.abs(off) > .12) yaw = ang(yaw + clamp(off * 1.4, -1.1, 1.1) * dt); }   // hands off the wheel, the picture finds the worm
     const c = Math.cos(yaw), q = Math.sin(yaw), t = target(w, me); let aim = t ? Math.atan2(...S.delta(me.x, me.y, t.x, t.y).reverse()) : yaw;
     if (free) { const p = x.ground(i.mouse.x, i.mouse.y); if (p) aim = Math.atan2(p[1], p[0]); }
-    return {drive: {x: c * f - q * s, y: q * f + c * s}, look: yaw, aim, fire: k.Space || i.fire || free && i.mouse.left ? 1 : 0, laser: k.KeyE || k.ShiftLeft || k.ShiftRight || i.laser || free && i.mouse.right ? 1 : 0};
+    const b = ring || k.KeyQ; ring = false; button(w, me);
+    return {bell: b ? 1 : 0, drive: {x: c * f - q * s, y: q * f + c * s}, look: yaw, aim, fire: k.Space || i.fire || free && i.mouse.left ? 1 : 0, laser: k.KeyE || k.ShiftLeft || k.ShiftRight || i.laser || free && i.mouse.right ? 1 : 0};
   }
   addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && !drag && e.clientX > innerWidth / 2 && e.target.id === 'c') drag = {id: e.pointerId, x: e.clientX}; });   // the right thumb on open sand turns the picture
   addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id && yaw !== null) { yaw = ang(yaw + (e.clientX - drag.x) * .0075); drag.x = e.clientX; } }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => { if (drag && e.pointerId === drag.id) drag = null; });
+  // the supper bell: a button above MINE (Q on a keyboard), it counts down until the next one
+  let bt = null, face = '', pics = 0;
+  function button(w, me) {
+    if (!bt) { bt = document.createElement('button'); bt.id = 'bell'; bt.className = 'big quiet'; bt.title = 'plant the supper bell (Q)'; bt.innerHTML = '<img alt=""><span></span>'; document.body.append(bt); bt.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); ring = true; }); }
+    const left = Math.max(0, Math.ceil((me.bellAt || 0) - w.t)), txt = left ? `${left}` : document.body.classList.contains('touch') ? 'BELL' : 'BELL Q'; if (txt !== face) { face = txt; bt.lastChild.textContent = txt; bt.classList.toggle('wait', !!left); } if (!bt.firstChild.src) { const p = x.picture?.('supper'); if (p) bt.firstChild.src = p; }
+    if (w.t > pics) { pics = w.t + .5; for (const i of document.querySelectorAll('img[data-pic]')) if (!i.getAttribute('src')) { const p = x.picture?.(i.dataset.pic); if (p) i.src = p; } }
+    if (document.body.classList.contains('touch')) { const r = document.getElementById('laser').getBoundingClientRect(); if (r.width) { const up = innerHeight > innerWidth, f = document.getElementById('fire').getBoundingClientRect(), l = `${Math.round(up && f.width ? f.right - r.width : r.left)}px`, t = `${Math.round(up ? r.top - r.height * 2.15 : r.top - r.height - 10)}px`; if (bt.style.left !== l || bt.style.top !== t) Object.assign(bt.style, {left: l, top: t, right: 'auto', width: r.width + 'px', height: r.height + 'px'}); } }
+  }
+  // the ground trembles under you when one goes by, and you hear it
+  function rumble(w, me, audio) {
+    let near = 0; for (const q of w.worms || []) { const h = q.parts[0], d = S.dist(h, me), k = q.st === 'travel' ? 1 : q.st === 'rise' ? 1.5 : q.st === 'down' ? .8 : 0; near = Math.max(near, k * q.k * Math.max(0, 1 - d / 620)); }
+    if (near > .06 && w.t > hum) { hum = w.t + .95; audio.play('worm_under', Math.min(1, near * 1.2)); } return near * 2.6;
+  }
+  const quake = (e, me) => { const k = {thud: 13, wormup: 11, wormdown: 5, plate: 3.5, wormdead: 12, throat: 1.6, splat: 2}[e.k]; return k && e.x != null ? k * (e.mood === 'ma' ? 1.4 : e.mood === 'grub' ? .6 : 1) * Math.max(0, 1 - S.dist(me, e) / 520) : 0; };
+  const sound = (e) => e.k === 'thud' ? 'worm_slam' : e.k === 'wormtell' && e.mood ? (e.mood === 'grub' ? 'worm_grub' : 'worm_rear') : e.k === 'wormup' ? (e.mood === 'ma' ? 'worm_ma' : e.mood === 'grub' ? 'worm_grub' : 'worm_rise') : null;
   const tell = (k, w, again = 40) => { if (said[k] !== undefined && w.t - said[k] < again) return null; said[k] = w.t; const n = theme.news[k]; return n && {text: n[0], until: w.t + n[1]}; };
-  function news(e, w) { if (e.k === 'wormcome') return e.big ? tell('loud', w, 5) : tell('wormcome', w, 20); if (e.k === 'wormtell') { const t = w.tells.at(-1); return t && (t.k === 'slam' || t.k === 'mine') ? tell(t.k, w) : null; } return theme.news[e.k] ? tell(e.k, w) : null; }
+  function news(e, w) { if (e.k === 'wormcome') return e.mood === 'ma' ? tell('loud', w, 5) : tell('wormcome', w, 20); if (e.k === 'wormup') return tell({grub: 'grubup', ma: 'maup'}[e.mood] || 'wormup', w, 25); if (e.k === 'wormtell') { const t = w.tells.at(-1); return t && (t.k === 'slam' || t.k === 'mine') ? tell(t.k, w) : null; } if (e.k === 'throat' && w.tells.some((t) => t.at > w.t)) return null; return theme.news[e.k] ? tell(e.k, w) : null; }   // the warning stays up until the blow has landed
   function hud(g, P, w, me, vw, vh, font) {
     const p = P(me.x, me.y, -14); if (p.front && w.noise > .22 && me.hp > 0) {   // how loud you are: full wakes a big one
       const bw = 74, x0 = Math.round(p.x - bw / 2), y0 = Math.round(Math.min(p.y + 26, vh - 40)); g.fillStyle = 'rgba(20,10,8,.72)'; g.fillRect(x0 - 2, y0 - 2, bw + 4, 9); const n = 12; for (let i = 0; i < n; i++) if (i / n < w.noise) { g.fillStyle = i > 8 ? '#ff4a22' : i > 5 ? '#ffc040' : '#e8d8b0'; g.fillRect(x0 + i * bw / n + 1, y0, bw / n - 2, 5); }
       g.font = font(11); g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(20,10,8,.85)'; g.strokeText('NOISE', p.x, y0 + 18); g.fillStyle = w.noise > .75 ? '#ff7a50' : '#f0e0c0'; g.fillText('NOISE', p.x, y0 + 18);
     }
+    for (const b of w.bells || []) if (b.hp > 0) { const z = P(b.x, b.y, 58); if (!z.front) continue; for (let i = 0; i < 2; i++) { g.fillStyle = 'rgba(20,10,8,.8)'; g.fillRect(z.x - 15 + i * 16, z.y, 14, 7); if (i < b.hp) { g.fillStyle = '#ffd070'; g.fillRect(z.x - 13 + i * 16, z.y + 2, 10, 3); } } }
+    for (const q of w.worms || []) if (q.parts[0].open) { const h = q.parts[0], z = P(h.x, h.y, (h.z || 0) + h.r * .2); if (z.front) { const R = 26 + 5 * Math.sin(w.t * 14); g.strokeStyle = '#fff6d8'; g.lineWidth = 4; for (let i = 0; i < 4; i++) { const a = i * 1.5708 + .785, c = Math.cos(a), s = Math.sin(a); g.beginPath(); g.moveTo(z.x + c * R - s * 9, z.y + s * R + c * 9); g.lineTo(z.x + c * R * 1.25, z.y + s * R * 1.25); g.lineTo(z.x + c * R + s * 9, z.y + s * R - c * 9); g.stroke(); } } }   // the soft throat
     for (const q of w.worms || []) {   // where the worm is when it is out of the picture
       if (q.st === 'gone') continue; const h = q.parts[0], z = P(h.x, h.y, 20); if (z.front && z.x > 20 && z.x < vw - 20 && z.y > 0 && z.y < vh) continue; const [dx, dy] = S.delta(me.x, me.y, h.x, h.y), a = ang(Math.atan2(dy, dx) - yaw), R = Math.min(vw, vh) * .30, X = vw / 2 + Math.sin(a) * Math.min(R * 1.5, vw / 2 - 60), Y = vh * .52 - Math.cos(a) * R * .8;
       g.save(); g.translate(X, Y); g.rotate(a); g.fillStyle = q.st === 'travel' ? '#ffb060' : '#35f0c8'; g.strokeStyle = 'rgba(20,10,8,.85)'; g.lineWidth = 3; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-11 + i * 2, i * 9); g.lineTo(0, i * 9 - 9 + i * 2); g.lineTo(11 - i * 2, i * 9); g.lineTo(0, i * 9 - 4 + i * 2); g.closePath(); g.stroke(); g.fill(); } g.restore();
     }
   }
+  function radar(w, dot) { for (const q of w.worms || []) { if (q.st === 'gone') continue; q.parts.forEach((p, i) => { if (!p.dead && (i % 2 === 0 || q.st === 'up')) dot(p, i ? 3 : 5, q.st === 'travel' && i ? '#e8a060' : '#35f0c8'); }); } for (const b of w.bells || []) if (b.hp > 0 && (w.t * 3 | 0) % 2) dot(b, 6, '#ffd070'); }   // the worm is the blue-green chain, the bell blinks
   const say = (t) => { if (typeof t !== 'string') return t; for (const [a, b] of theme.words) t = t.replace(a, b); return t; };
   function words(g) {   // the shared page speaks of ships and planets: here it speaks of tanks and bases
     const fix = (n) => { if (n.nodeType === 3) { if (/^(SCRIPT|STYLE)$/.test(n.parentNode?.nodeName)) return; const t = say(n.data); if (t !== n.data) n.data = t; } else for (const k of n.childNodes || []) fix(k); };
@@ -38,7 +57,7 @@ export function make(x) {
   }
   function paint() {   // the page's own style sheets in this world's colours
     const walk = (l) => { for (const r of l) { if (r.style) for (const p of [...r.style]) { let v = r.style.getPropertyValue(p); const v0 = v; for (const [a, b] of theme.paint) v = v.replaceAll(a, b); if (v !== v0) r.style.setProperty(p, v, r.style.getPropertyPriority(p)); } if (r.cssRules) walk(r.cssRules); } };
-    for (const s of document.styleSheets) try { walk(s.cssRules); } catch {} const e = document.createElement('style'); e.textContent = '#view,#gun,#gunhint{display:none!important}'; document.head.append(e);
+    for (const s of document.styleSheets) try { walk(s.cssRules); } catch {} const e = document.createElement('style'); e.textContent = '#view,#gun,#gunhint{display:none!important} body #bell{position:fixed;z-index:6;right:8px;top:236px;width:104px;height:56px;min-width:0;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:13px;line-height:15px;letter-spacing:.04em;touch-action:none;color:#24120a} #bell img{height:26px;width:26px;object-fit:contain;margin:-4px 0 0} #bell.wait{filter:brightness(.62) saturate(.6)} body:not(.playing3) #bell{display:none}'; document.head.append(e);
   }
-  return {paint, control, news, hud, words, get yaw() { return yaw; }, set yaw(a) { yaw = a; }};
+  return {radar, rumble, quake, sound, paint, control, news, hud, words, get yaw() { return yaw; }, set yaw(a) { yaw = a; }};
 }

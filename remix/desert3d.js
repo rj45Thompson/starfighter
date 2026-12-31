@@ -48,7 +48,7 @@ export function make(T, S, w0, theme, {phone}) {
   const SKYFN = 'vec3 hazeCol(vec3 d, vec3 s){ float a = max(0., dot(normalize(vec3(d.x, 0., d.z) + 1e-5), normalize(vec3(s.x, 0., s.z)))); return mix(vec3(.60, .40, .37), vec3(1.25, .74, .38), a * a * .85 + .15 * a); }';
   let scene, cam, dome, sunL;
   function polar() {   // rings that widen with distance, centred on you
-    const R = phone ? 84 : 116, K = phone ? 132 : 190, pos = [0, 0, 0], nor = [0, 1, 0], idx = [];
+    const R = phone ? 72 : 112, K = phone ? 108 : 176, pos = [0, 0, 0], nor = [0, 1, 0], idx = [];
     for (let i = 0; i < R; i++) { const t = i / (R - 1), r = 5 + 2700 * (t * .14 + .86 * t ** 3.1); for (let k = 0; k < K; k++) { const a = (k + (i % 2) * .5) / K * 6.283185; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); nor.push(0, 1, 0); } }
     for (let k = 0; k < K; k++) idx.push(0, 1 + (k + 1) % K, 1 + k);
     for (let i = 0; i < R - 1; i++) for (let k = 0; k < K; k++) { const a = 1 + i * K + k, b = 1 + i * K + (k + 1) % K, c = a + K, d = b + K; if (i % 2) idx.push(a, b, d, a, d, c); else idx.push(a, b, c, b, d, c); }
@@ -111,10 +111,22 @@ export function make(T, S, w0, theme, {phone}) {
   }
 
   // ---- things that stand on the sand
+  // what stands between the camera and your tank opens a round hole for it (a dithered rim, no sorting, no second pass), and what is right before the lens thins out
+  const uTk = {value: new T.Vector3(0, 0, -1)}, uTR = {value: 26};
+  const cut = (mat, near = 0) => {
+    const was = mat.onBeforeCompile, key = mat.customProgramCacheKey?.() || '', wash = was && was !== T.Material.prototype.onBeforeCompile;
+    mat.onBeforeCompile = (sh, r) => { if (wash) was(sh, r); sh.uniforms.uTk = uTk; sh.uniforms.uTR = uTR;
+      sh.vertexShader = 'varying vec3 vCut;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vCut = mvPosition.xyz;');
+      sh.fragmentShader = 'varying vec3 vCut; uniform vec3 uTk; uniform float uTR;\n' + sh.fragmentShader.replace('void main() {', `void main() {
+        { float L = length(uTk), t = dot(vCut, uTk) / (L * L), n = fract(52.9829 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
+          if (uTR > 0. && t > 0. && t < 1. - .5 * uTR / L) { float d = length(vCut - uTk * t) / (uTR * (.45 + .55 * t)); if (d < .86 + .34 * n) discard; }
+          ${near ? `if (length(vCut) < ${near.toFixed(1)} * (.45 + .55 * n)) discard;` : ''} }`); };
+    mat.customProgramCacheKey = () => key + 'cut' + near + (wash ? was.toString().length : ''); mat.needsUpdate = true; return mat;
+  };
   const lam = (o = {}) => new T.MeshLambertMaterial({vertexColors: true, color: 0xe8e2dc, ...o}), glow = () => new T.MeshBasicMaterial({vertexColors: true, toneMapped: false});
-  const inst = (geo, mat, max, cast = true) => { const m = new T.InstancedMesh(geo, mat, max); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = cast; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); return m; };
+  const inst = (geo, mat, max, cast = true) => { const m = new T.InstancedMesh(geo, mat, max); m.count = 0; m.frustumCulled = false; m.castShadow = m.receiveShadow = cast; m.instanceMatrix.setUsage(T.DynamicDrawUsage); if (cast) { m.setColorAt(0, new T.Color(1, 1, 1)); m.instanceColor.setUsage(T.DynamicDrawUsage); } scene.add(m); return m; };
   const vg = (v, size, o = {}) => { const g = v.geometry(T, {size, jitter: .05, seed: 3, center: false, ...o}); g.translate(-.5 * size, 0, -.5 * size); return g; };
-  let spires, scat, foot, jaws, joints, spine, blobs, puffs, prints, rings;
+  let frill, spires, scat, foot, jaws, joints, spine, blobs, puffs, prints, rings;
   const m4 = new T.Matrix4(), q4 = new T.Quaternion(), qa = new T.Quaternion(), e3 = new T.Euler(), p3 = new T.Vector3(), s3 = new T.Vector3(), col = new T.Color(), UP = new T.Vector3(0, 1, 0), v3 = new T.Vector3();
   function spireGeo(seed) {   // a needle of layered stone, cut by the wind: undercut bands, a cap that leans
     const v = new V2(), r = seeded(seed), tall = 26 + Math.floor(r() * 9), band = [0x8e4a33, 0xa65c3d, 0x7c3d30, 0xb97049, 0x6e3530]; let c = 0, ox = 0, oz = 0;
@@ -126,15 +138,22 @@ export function make(T, S, w0, theme, {phone}) {
     return vg(v, 1 / 6.4, {jitter: .07});
   }
   function built() {
-    spires = [11, 29, 53].map((s) => inst(spireGeo(s), lam(), 8));
+    spires = [11, 29, 53].map((s) => inst(spireGeo(s), cut(lam()), 8));
     { const v = new V2(), r = seeded(5); for (let k = 0; k < 5; k++) { const x = Math.round((r() - .5) * 9), z = Math.round((r() - .5) * 9), n = 1 + Math.floor(r() * 2); v.box(x, 0, z, x + n, n - 1 + Math.floor(r() * 2), z + n, k % 2 ? 0x8a4a34 : 0x6e3a30); } scat = inst(vg(v, 1), lam(), phone ? 70 : 130, !phone); }
     // worm: paddle feet, jaws, the soft joints between the plates, and the glowing cord that is left where a plate is gone
     { const v = new V2(); for (let k = 0; k <= 22; k++) { const t = k / 22, wide = 1.5 + 3.4 * t * (1.25 - t * .55), y = Math.round(3 * Math.sin(t * 2.6) - 5 * t * t), z0 = 2.5 * t * t; for (let z = Math.round(z0 - wide); z <= Math.round(z0 + wide); z++) v.box(-k, y, z, -k, y + (t < .5 ? 2 : 1), z, t > .86 || z >= Math.round(z0 + wide) && t > .3 ? 0xe2cfa2 : (k + z) % 5 ? 0x614b78 : 0x54406a); }   // a paddle: thick at the root, broad and edged with bone
-      foot = inst(vg(v, 1 / 21), lam({side: T.DoubleSide}), 40); }
-    { const v = new V2(); for (let k = 0; k <= 26; k++) { const t = k / 26, r = 4.2 * (1 - t) ** .7 + .5, X = -7 * Math.sin(t * 2.5) + 6 * t * t, Z = k * .95; for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) if (Math.hypot(x, y * 1.2) < r) v.set(Math.round(X) + x, y, Math.round(Z), t < .22 ? 0x54406a : (k >> 1) % 4 === 0 ? 0xcdb68c : t > .7 ? 0xfaf0d4 : 0xe6d6ac); if (k > 9 && k < 22 && k % 4 < 2) v.box(Math.round(X) + Math.round(r), -1, Math.round(Z), Math.round(X) + Math.round(r) + 2, 0, Math.round(Z), 0xfaf0d4); }   // a hooked tusk with teeth on its inner side
-      jaws = inst(vg(v, 1 / 21), lam({side: T.DoubleSide}), 4); }
+      foot = inst(vg(v, 1 / 21), cut(lam({side: T.DoubleSide})), 40); }
+    {   // the lower jaw: a bone trough with teeth on its rim, two tusks at its corners, hinged at the back of the mouth
+      const v = new V2(); for (let z = -2; z <= 22; z++) { const t = Math.max(0, z) / 22, wide = Math.round(15 * (1 - .42 * t * t)), deep = Math.round(7 - 3 * t); for (let x = -wide; x <= wide; x++) { const e = Math.abs(x) / wide, y0 = -deep + Math.round(4 * e * e); for (let y = y0; y <= (e > .82 ? 1 : y0 + 1); y++) v.set(x, y, z, e > .82 && y > -1 ? 0xf0e0ba : y === y0 + 1 ? 0x7a4a62 : z % 4 === 0 ? 0x443056 : 0x54406a); }
+        if (z > 1 && z % 3 === 0) for (const s of [-1, 1]) for (let k = 0; k < 4; k++) v.box(s * wide - (k < 2 ? s : 0), 2 + k, z, s * wide, 2 + k, z + (k < 2 ? 1 : 0), k > 1 ? 0xfff4da : 0xe2cfa2); }
+      for (let x = -8; x <= 8; x += 3) for (let k = 0; k < 4; k++) v.box(x, -2 + k, 22, x + (k < 2 ? 1 : 0), -2 + k, 23, k > 1 ? 0xfff4da : 0xe2cfa2); v.box(-9, -4, 21, 9, -2, 22, 0xe2cfa2);
+      for (const s of [-1, 1]) for (let k = 0; k < 13; k++) { const w = k < 5 ? 2 : k < 9 ? 1 : 0, x = s * (13 + Math.round(3.2 * Math.sin(k / 12 * 2.6))), y = k - 1, z = 13 + Math.round(k * .75); v.box(x - w, y, z - w, x + w, y, z + w, k % 4 === 3 ? 0xcdb68c : 0xf4e8cc); }
+      jaws = inst(vg(v, 1 / 21), cut(lam({side: T.DoubleSide})), 4); }
+    {   // the frill: six bone-edged plates round the neck; it opens when the worm is angry
+      const v = new V2(); for (let k = 0; k <= 15; k++) { const w = Math.round(1 + 4.4 * Math.sin(k / 15 * 2.5)), z = -Math.round(k * k * .045); for (let x = -w; x <= w; x++) v.box(x, k, z, x, k, z - 1, k > 13 || Math.abs(x) === w ? 0xe2cfa2 : k % 4 === 1 ? 0x22f0c0 : k & 1 ? 0x614b78 : 0x54406a); }
+      frill = inst(vg(v, 1 / 21), cut(lam({side: T.DoubleSide})), 28); }
     const ball = (n, c, c2) => { const v = new V2(); for (let x = -n; x <= n; x++) for (let y = -n; y <= n; y++) for (let z = -n; z <= n; z++) if (Math.hypot(x, y * 1.15, z) < n + .4) v.set(x, y, z, (x * 3 + y * 5 + z * 7) % 4 === 0 ? c2 : c); const g = v.geometry(T, {size: 1 / n, jitter: .08, seed: 2, center: false}); g.translate(-.5 / n, -.5 / n, -.5 / n); return g; };
-    joints = inst(ball(5, 0x5e3d58, 0x6e4864), lam(), 20); spine = inst(ball(3, SAP[0], SAP[1]), glow(), 60, false); blobs = inst(ball(3, SAP[0], SAP[1]), glow(), 12, false);
+    joints = inst(ball(5, 0x5e3d58, 0x6e4864), cut(lam()), 20); spine = inst(ball(3, SAP[0], SAP[1]), cut(glow()), 60, false); blobs = inst(ball(3, SAP[0], SAP[1]), cut(glow(), 60), 12, false);
     // dust: soft clouds lit by the sun
     const D = phone ? 110 : 240, quad = new T.PlaneGeometry(2, 2), pg = new T.InstancedBufferGeometry(); pg.index = quad.index; pg.setAttribute('position', quad.attributes.position); pg.instanceCount = 0;
     const a = new T.InstancedBufferAttribute(new Float32Array(D * 4), 4).setUsage(T.DynamicDrawUsage), b = new T.InstancedBufferAttribute(new Float32Array(D * 4), 4).setUsage(T.DynamicDrawUsage); pg.setAttribute('aP', a); pg.setAttribute('aS', b);
@@ -159,30 +178,56 @@ export function make(T, S, w0, theme, {phone}) {
 
   // ---- models view3d asks for by name
   const voxPack = (v, g, size, k, shown) => {   // a thing that can be mined block by block: v the crust, g the glowsap (all of it, for chip3d.js), shown: what already glows through
-    const grp = new T.Group(), cut = (q, o) => { const a = q.geometry(T, {size, ...o, center: false}); a.translate(-.5 * size, -.5 * size, -.5 * size); return a; };
-    grp.add(new T.Mesh(cut(v, {jitter: .06, seed: 5 + k}), lam({emissive: 0x1c1222}))); grp.userData.gems = cut(shown, {jitter: .04, seed: 1}); grp.userData.vox = {v, g, size}; return grp;
+    const grp = new T.Group(), shape = (q, o) => { const a = q.geometry(T, {size, ...o, center: false}); a.translate(-.5 * size, -.5 * size, -.5 * size); return a; };
+    grp.add(new T.Mesh(shape(v, {jitter: .06, seed: 5 + k}), cut(lam({emissive: 0x1c1222})))); grp.userData.gems = shape(shown, {jitter: .04, seed: 1}); grp.userData.vox = {v, g, size}; return grp;
   };
-  function wormPart(kind) {   // 3 a plate, 4 the head, 5 the tail. +Z is forward, up is +Y
-    const v = new Vox(), g = new Vox(), sh = new Vox(), r = seeded(kind * 97 + 5), DARK = [0x54406a, 0x614b78, 0x493660], DEEP = [0x3b2a4c, 0x443056], BONE = [0xe2cfa2, 0xf0e0ba], put = (x, y, z, c) => v.set(x, y, z, c), pick = (a) => a[Math.floor(r() * a.length)];
-    const len = kind === 4 ? 8 : 7, HW = 8.8, HH = 6.8, sap = (x, y, z, c = SAP[0]) => { v.clear(x, y, z); g.set(x, y, z, c); sh.set(x, y, z, c); };
+  // three tempers, three skins: [crust light, crust dark, belly, bone, flesh, eye]; the moving parts take the tint
+  const SKINS = [
+    {d: [0x54406a, 0x614b78, 0x493660], b: [0x3b2a4c, 0x443056], belly: [0x8a6272, 0x704c5e], bone: [0xe2cfa2, 0xf0e0ba], flesh: 0x7a4a62, eye: [0xeafff9, 0xb8ffee], tint: [1, 1, 1]},
+    {d: [0xb98aa6, 0xc99ab4, 0xa87996], b: [0x9a6c8c, 0xa87a98], belly: [0xe0b8a8, 0xcfa296], bone: [0xf4e6c8, 0xfff2d8], flesh: 0xc07a88, eye: [0xfff6d0, 0xffe9a0], tint: [1.9, 1.75, 1.45]},
+    {d: [0x3a2a36, 0x46313c, 0x31232e], b: [0x6a2430, 0x7c2c34], belly: [0x5a3a3c, 0x48302f], bone: [0xc9ac80, 0xdcc298], flesh: 0x7a2a34, eye: [0xffd24a, 0xffa42a], tint: [.62, .52, .5]},
+  ];
+  function wormPart(kind) {   // for each skin: a plate, the head, the tail. +Z is forward, up is +Y
+    const K = SKINS[Math.floor((kind - 3) / 3)], part = (kind - 3) % 3 + 3, ma = K === SKINS[2], grub = K === SKINS[1], v = new Vox(), g = new Vox(), sh = new Vox(), r = seeded(kind * 97 + 5), DARK = K.d, DEEP = K.b, BONE = K.bone, put = (x, y, z, c) => v.set(x, y, z, c), pick = (a) => a[Math.floor(r() * a.length)];
+    const sap = (x, y, z, c = SAP[0]) => { v.clear(x, y, z); g.set(x, y, z, c); sh.set(x, y, z, c); };
+    if (part === 4) return wormHead(v, g, sh, K, kind, {put, pick, sap, ma, grub});
+    const len = 7, HW = 8.8, HH = 6.8, tail = part === 5;
     for (let z = -len; z <= len; z++) {
-      const t = z / len, taper = kind === 4 ? (t > .1 ? 1 - .36 * (t - .1) : 1 - .12 * (.1 - t)) : kind === 5 ? 1 - .68 * (1 - t) / 2 : .86 + .14 * (t + 1) / 2, fl = kind === 4 ? (t > 0 ? 1 - .42 * t : 1) : 1;   // each plate is a bell: narrow behind, its front lip stands over the one before it
+      const t = z / len, taper = tail ? 1 - .68 * (1 - t) / 2 : .86 + .14 * (t + 1) / 2;   // each plate is a bell: narrow behind, its front lip stands over the one before it
       for (let x = -9; x <= 9; x++) for (let y = -8; y <= 9; y++) {
-        const d = Math.hypot(x / (HW * taper), y / (HH * taper * fl * (y < 0 ? .8 : 1))); if (d > 1) continue;
-        const crust = d > .77, belly = y < -2, seam = y > -1 && kind !== 4 && (z === -1 || z === -5) && Math.abs(x) > 1 || kind !== 4 && y > 1 && Math.abs(x) === 4 && z < 4;
-        if (crust && !seam) { let c = belly ? (z % 3 ? 0x8a6272 : 0x704c5e) : z < 1 ? pick(DEEP) : pick(DARK); if (!belly && kind !== 4 && z >= len - 1 || kind === 4 && y > 0 && z > 4 && Math.abs(x) < 3) c = pick(BONE); put(x, y, z, c); }
+        const d = Math.hypot(x / (HW * taper), y / (HH * taper * (y < 0 ? .8 : 1))); if (d > 1) continue;
+        const crust = d > .77, belly = y < -2, seam = y > -1 && (z === -1 || z === -5) && Math.abs(x) > 1 || y > 1 && Math.abs(x) === 4 && z < 4;
+        if (crust && !seam) { let c = belly ? (z % 3 ? K.belly[0] : K.belly[1]) : z < 1 ? pick(DEEP) : pick(DARK); if (!belly && z >= len - 1) c = pick(BONE); put(x, y, z, c); }
         else if (d > .42) { g.set(x, y, z, SAP[Math.floor(r() * 2)]); if (seam && d > .66) sh.set(x, y, z, SAP[0]); }
-        else put(x, y, z, 0x7a4a62);
+        else put(x, y, z, K.flesh);
       }
     }
-    if (kind !== 4) {   // a tall fin down the back and a hook on each flank: the outline from far away
-      const big = kind === 5 ? .6 : 1; for (let k = 0; k < 4 * big; k++) { put(0, Math.min(9, 6 + k), 4 - k, BONE[k % 2]); put(0, Math.min(9, 6 + k), 3 - k, BONE[1]); } for (const s of [-1, 1]) for (let k = 0; k < 3 * big; k++) { put(s * (6 + (k > 1 ? 1 : 0)), 4 + k, 5 - k * 2, BONE[0]); put(s * (6 + (k > 1 ? 1 : 0)), 4 + k, 4 - k * 2, BONE[1]); }
-    } else {   // a digger's face: a broad bone prow like a shovel, six lamps for eyes that are seen from the side too, a horned crest, a glowing gullet
-      for (let x = -9; x <= 9; x++) { const back = (x * x) >> 4; for (let y = -5; y <= -3 + (Math.abs(x) < 3 ? 1 : 0); y++) for (let d = 0; d < 2; d++) put(x, y, 9 - back - d, BONE[(x + y) & 1]); }
-      for (let x = -3; x <= 3; x++) for (let y = -1; y <= 1; y++) for (let z = 7; z <= 8; z++) if (Math.abs(x) < 3 || y < 1) sap(x, y, z, SAP[(x + y) & 1]);
-      for (const s of [-1, 1]) for (const [x, y, z] of [[4, 4, 4], [6, 3, 1], [7, 2, -2]]) { for (const dx of [0, 1]) for (const dy of [0, 1]) for (const dz of [0, 1]) sap(s * (x + dx), y + dy, z + dz, dy ? 0xb8ffee : 0xeafff9); for (const dz of [0, 1]) put(s * x, y + 2, z + dz, BONE[dz]); }
-      for (const s of [-1, 0, 1]) for (let k = 0; k < (s ? 5 : 4); k++) for (let d = 0; d < 2; d++) put(s * (3 + (k >> 1)), Math.min(9, 6 + (k >> (s ? 1 : 0))), (s ? -1 : 2) - k * 2 + d, BONE[(k + d) % 2]);
+    const big = tail ? .6 : 1, high = grub ? 1 : 4; for (let k = 0; k < high * big; k++) { put(0, Math.min(9, 6 + k), 4 - k, BONE[k % 2]); put(0, Math.min(9, 6 + k), 3 - k, BONE[1]); if (ma) for (const s of [-1, 1]) put(s * 3, Math.min(9, 6 + k), 1 - k, BONE[k % 2]); }   // a fin down the back and a hook on each flank: the outline from far away
+    if (!grub) for (const s of [-1, 1]) for (let k = 0; k < 3 * big; k++) { put(s * (6 + (k > 1 ? 1 : 0)), 4 + k, 5 - k * 2, BONE[0]); put(s * (6 + (k > 1 ? 1 : 0)), 4 + k, 4 - k * 2, BONE[1]); }
+    return voxPack(v, g, 1 / 8.4, kind, sh);
+  }
+  // the face: a heavy brow over two big eyes with slit pupils, a blunt snout with teeth along its lip, and a mouth that is really hollow, with the glowing throat at its back. The lower jaw is its own part and moves (jaws below)
+  function wormHead(v, g, sh, K, kind, {put, pick, sap, ma, grub}) {
+    const BONE = K.bone, len = 9; for (let z = -8; z <= len; z++) {
+      const t = z / len, wide = t > 0 ? 1 - .34 * t * t : 1 - .10 * t * t, tall = t > .15 ? 1 - .52 * (t - .15) : 1;
+      for (let x = -9; x <= 9; x++) for (let y = -8; y <= 9; y++) {
+        const d = Math.hypot(x / (8.9 * wide), y / ((y < 0 ? 5.8 : 7.4) * tall)); if (d > 1) continue; if (z > -1 && y < 0) continue;   // hollow: the mouth
+        const crust = d > .76 || z > 7; if (z > -1 && y < 2 && Math.abs(x) < 6 && z < 8) { if (y === 1 || y === 0) put(x, y, z, z % 3 ? K.flesh : K.belly[1]); continue; }   // the palate
+        if (crust) put(x, y, z, y < -2 ? (z % 3 ? K.belly[0] : K.belly[1]) : z < -4 ? pick(K.b) : pick(K.d)); else if (d > .42) g.set(x, y, z, SAP[(x + y + z) & 1]); else put(x, y, z, K.flesh);
+      }
     }
+    for (let x = -4; x <= 4; x++) for (let y = -5; y <= 0; y++) if (Math.hypot(x / 4.6, (y + 2.4) / 3) < 1) for (const z of [-2, -1]) sap(x, y, z, Math.hypot(x, y + 2.4) < 2 ? 0xd8fff4 : SAP[(x + y) & 1]);   // the throat
+    for (let k = -4; k <= 4; k++) { const zz = 9 - ((k * k) >> 3), h = grub ? 1 : k % 2 ? 2 : 3; if (k % 2 === 0 || !grub) for (let y = 0; y < h; y++) put(k, -y, Math.min(9, zz - (Math.abs(k) > 3 ? 1 : 0)), BONE[y & 1]); }   // teeth on the lip
+    for (const s of [-1, 1]) for (let z = 0; z < 7; z += 2) for (let y = 0; y < (grub ? 1 : 2); y++) put(s * (z > 4 ? 6 : 7), -y, z, BONE[y]);
+    for (const s of [-1, 1]) {   // eyes that look ahead and to the side, set deep under the brow
+      const X = grub ? 5 : 5, Y = grub ? 3 : 3, Z = 3, n = grub ? 3 : 3;
+      for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) for (let c = 0; c < 3; c++) { const x = s * (X + a), y = Y - 1 + b, z = Z + c; if (Math.hypot(a - 1, b - 1, c - 1) > 1.9) continue; const pupil = (a === 1 && (grub ? b > 0 : true) && c === 2) || (c === 1 && a === 2 && (grub ? b > 0 : true)); if (pupil) { v.clear(x, y, z); put(x, y, z, 0x140a12); sh.clear(x, y, z); g.clear(x, y, z); } else sap(x, y, z, K.eye[(a + b) & 1]); }
+      if (!grub) for (let k = -1; k < 5; k++) { const y = 6 + (k > 2 ? 1 : 0) - (k < 1 ? 1 : 0); for (const q of [0, 1]) put(s * (3 + k), Math.min(9, y + q), 6 - (k > 2 ? 1 : 0) - q, q ? K.b[0] : BONE[k & 1]); put(s * (3 + k), y, 5 - (k > 2 ? 1 : 0), K.b[1]); }   // the angry brow, low in the middle
+      if (!grub) for (const [y, z] of [[1, -3], [2, -6]]) sap(s * 8, y, z, K.eye[1]);
+      put(s * 2, 4, 9, 0x20141c); put(s * 2, 4, 8, 0x20141c);   // nostrils
+      const horn = grub ? 0 : ma ? 7 : 5; for (let k = 0; k < horn; k++) { put(s * Math.min(9, 5 + (k >> 1)), Math.min(9, 6 + (k >> 1)), -1 - k, BONE[k & 1]); put(s * Math.min(9, 5 + (k >> 1)), Math.min(9, 6 + (k >> 1)), Math.max(-9, -2 - k), BONE[k & 1]); }
+    }
+    if (ma) for (let k = 0; k < 5; k++) put(0, Math.min(9, 7 + (k & 1)), 4 - k * 2, BONE[k & 1]);
     return voxPack(v, g, 1 / 8.4, kind, sh);
   }
   const rock = (k) => k > 2 ? wormPart(k) : null;   // plain ore keeps the space rock's shape and rules (rock3d.js) in the theme's stone
@@ -203,11 +248,12 @@ export function make(T, S, w0, theme, {phone}) {
     if (d.tiers) v.box(-w + 3, top, -l + 6, w - 3, top + 1, nose - 9, b);
     // the turret
     t.box(-3, 0, -3, 3, 0, 3, C.darker); t.box(-4, 1, -5, 4, 3, 3, b); t.box(-3, 1, 4, 3, 3, 4, b); t.box(-3, 4, -4, 3, 4, 2, a); t.box(-4, 2, -5, 4, 2, 3, a); t.box(-5, 1, -4, -5, 3, 0, C.dark); t.box(5, 1, -4, 5, 2, 0, C.dark); t.box(-2, 5, -4, 0, 5, -2, C.dark); t.box(3, 4, -5, 3, 9, -5, C.grey); t.set(3, 10, -5, C.orange); t.box(-4, 1, -7, 4, 2, -6, C.dark);
-    let mz = 12; const lens = d.gun === 'lens' || d.gun === 'pot', barrel = (x, y, n, c = C.grey, r = 0) => { t.box(x - r, y, 5, x + r, y + r, 5 + n, c); mz = Math.max(mz, 5 + n); };
+    let mz = 12; const lens = d.gun === 'lens', barrel = (x, y, n, c = C.grey, r = 0) => { t.box(x - r, y, 5, x + r, y + r, 5 + n, c); mz = Math.max(mz, 5 + n); };
     if (lens) { const n = d.gun === 'pot' ? 5 : 7; t.box(-1, 1, 5, 1, 3, 5 + n, C.grey); t.box(-2, 0, 4 + n, 2, 4, 6 + n, C.dark); t.box(-2, 0, 7 + n, 2, 4, 7 + n, C.orange); t.box(-2, 1, 7, 2, 3, 7, C.tape); mz = 7 + n; }
-    else if (d.gun === 'slug') { t.box(-1, 1, 5, 1, 3, 13, C.dark); t.box(-2, 0, 13, 2, 4, 15, C.grey); mz = 15; } else if (d.gun === 'fan') { barrel(-3, 2, 6); barrel(0, 2, 9); barrel(3, 2, 6); } else if (d.gun === 'twin') { barrel(-2, 2, 7); barrel(2, 2, 7); } else if (d.gun === 'pair') { barrel(-3, 1, 9, C.dark, 1); barrel(3, 1, 9, C.dark, 1); t.box(-3, 1, -10, 3, 2, -8, C.grey); }
-    else if (d.gun === 'long') barrel(0, 2, 17); else if (d.gun === 'rail') { t.box(-2, 1, 5, -2, 3, 21, C.dark); t.box(2, 1, 5, 2, 3, 21, C.dark); for (let z = 7; z < 21; z += 4) t.box(-2, 0, z, 2, 0, z + 1, C.gold); mz = 21; } else if (d.gun === 'pods') for (const s of [-1, 1]) { t.box(s * 5, 1, -3, s * 8, 4, 5, C.dark); for (const y of [1, 3]) for (const x of [5, 7]) t.set(s * x, y, 6, C.orange); }
-    else if (d.gun === 'ball') for (let x = -5; x <= 5; x++) for (let y = 0; y <= 10; y++) for (let z = -5; z <= 5; z++) { const q = Math.hypot(x, y - 5, z); if (q < 5.5 && q > 3.5) t.set(x, y + 1, z, (x + y + z) & 1 ? C.white : C.glass); }
+    else if (d.gun === 'pot') { t.box(-1, 1, 5, 1, 3, 8, C.dark); for (let k = 0; k < 5; k++) { const q = 1 + Math.round(k * .7), z = 9 + k; for (let x = -q; x <= q; x++) for (let y = -q; y <= q; y++) if (Math.max(Math.abs(x), Math.abs(y)) === q || k === 0) t.set(x, 2 + y, z, k === 4 ? C.tape : C.grey); } mz = 13; }   // a wide trumpet
+    else if (d.gun === 'slug') { t.box(-1, 1, 5, 1, 3, 13, C.dark); t.box(-2, 0, 13, 2, 4, 15, C.grey); mz = 15; } else if (d.gun === 'fan') { for (const [q, n] of [[-3, 6], [0, 9], [3, 6]]) { t.box(q, 1, 5, q + (q < 0 ? 1 : q > 0 ? -1 : 0), 3, 5 + n, C.grey); t.box(q - 1, 1, 5 + n, q + 1, 3, 6 + n, C.orange); } mz = 15; } else if (d.gun === 'twin') { for (const q of [-2, 2]) { t.box(q, 1, 5, q + Math.sign(q), 2, 12, C.grey); t.box(q, 1, 12, q + Math.sign(q), 2, 13, C.orange); } mz = 13; } else if (d.gun === 'pair') { barrel(-3, 1, 9, C.dark, 1); barrel(3, 1, 9, C.dark, 1); t.box(-3, 1, -10, 3, 2, -8, C.grey); }
+    else if (d.gun === 'long') { t.box(-1, 1, 5, 1, 3, 9, C.dark); t.box(0, 2, 10, 0, 3, 24, C.grey); t.box(-1, 1, 22, 1, 4, 24, C.orange); t.box(-1, 5, -1, 1, 6, 5, C.dark); t.set(0, 6, 6, C.glass); mz = 24; } else if (d.gun === 'rail') { t.box(-2, 1, 5, -2, 3, 21, C.dark); t.box(2, 1, 5, 2, 3, 21, C.dark); for (let z = 7; z < 21; z += 4) t.box(-2, 0, z, 2, 0, z + 1, C.gold); mz = 21; } else if (d.gun === 'pods') for (const s of [-1, 1]) { t.box(s * 5, 1, -3, s * 8, 4, 5, C.dark); for (const y of [1, 3]) for (const x of [5, 7]) t.set(s * x, y, 6, C.orange); }
+    else if (d.gun === 'ball') for (let x = -4; x <= 4; x++) for (let y = -4; y <= 4; y++) for (let z = -4; z <= 4; z++) { const q = Math.hypot(x, y, z); if (q < 4.6 && q > 2.6) t.set(x, y + 7, z, (x + y + z) % 3 ? (x + y + z) & 1 ? C.white : C.glass : 0xff7ad0); }
     g.add(mesh(v)); const tm = mesh(t, {jitter: .03}); tm.name = 'turret'; tm.position.set(0, (top + (d.tiers ? 2 : 0)) * size, -size); tm.userData = {base: tm.position.clone(), unit: size}; g.add(tm);
     const fl = new T.Mesh(new T.BoxGeometry(size * 5, size * 5, size * 5), new T.MeshBasicMaterial({color: 0xfff2a0, toneMapped: false})); fl.name = 'flash'; fl.visible = false; fl.position.set(0, 2.5 * size, (mz + 3) * size); tm.add(fl);
     if (lens) { const e = new T.Mesh(new T.BoxGeometry(size * 2.6, size * 2.6, size * .8), new T.MeshBasicMaterial({color: SAP[0], toneMapped: false})); e.position.set(0, 2.5 * size, (mz + .7) * size); tm.add(e); }
@@ -240,7 +286,7 @@ export function make(T, S, w0, theme, {phone}) {
     k.gap += sp * dt; if (k.gap > 7.4 && !hover) { k.gap = 0; for (const e of [-1, 1]) { if (prints.list.length >= prints.max) prints.list.shift(); prints.list.push({x: s.x - c * SZ * .5 - n * half * e, y: s.y - n * SZ * .5 + c * half * e, a: hull, t: w.t, w: SZ * .27}); } }
     k.dust += dt * Math.min(1, sp / 110) * (phone ? 13 : 26); while (k.dust > 1) { k.dust--; const e = Math.random() < .5 ? -1 : 1; puff(s.x - c * SZ * .85 - n * half * e + RND(-3, 3), s.y - n * SZ * .85 + c * half * e + RND(-3, 3), RND(1, 4), RND(4, 8), RND(.8, 1.7), {vx: s.vx * .22 - c * 12 + RND(-9, 9), vy: s.vy * .22 - n * 12 + RND(-9, 9), vh: RND(5, 13), a: .30 * Math.min(1, sp / 90), grow: 3.2}); }
   }
-  const kindOf = (o) => o.worm ? (o.seg === 0 ? 4 : o.seg === 8 ? 5 : 3) : null;
+  const SKIN = {grump: 0, grub: 1, ma: 2}, tints = SKINS.map((k) => new T.Color(...k.tint)), kindOf = (o) => o.worm ? (o.seg === 0 ? 4 : o.tail ? 5 : 3) + SKIN[o.mood || 'grump'] * 3 : null;
   function place(rk, dx, dy, rP, rQ, kind) {   // worms carry their own height and heading; stone sits in the sand
     const r = rk.r0 ?? rk.r;
     if (rk.worm) { rP.set(dx, at(dx, dy) + rk.z, dy); rQ.setFromEuler(e3.set(-(rk.pitch || 0), Math.PI / 2 - rk.ang, Math.sin(rk.seg * 1.3 + rk.z * .02) * .07, 'YXZ')); return; }
@@ -249,30 +295,33 @@ export function make(T, S, w0, theme, {phone}) {
   const things = (w) => { const a = w.rocks.filter((o) => !o.spire && !o.worm); for (const q of w.worms || []) if (q.st !== 'gone' && q.st !== 'travel') for (const p of q.parts) if (!p.dead) a.push(p); return a; };   // a worm is drawn as it comes up, before anything can touch it
   const splats = [];
   function frame(w, me, dt) {
-    U.uT.value = w.t; dome.position.copy(cam.position); const near = (dx, dy, far) => dx * dx + dy * dy < far * far;
+    uTk.value.set(0, me ? 10 : 0, 0).applyMatrix4(cam.matrixWorldInverse); U.uT.value = w.t; dome.position.copy(cam.position); const near = (dx, dy, far) => dx * dx + dy * dy < far * far;
     const n3 = [0, 0, 0]; (w.spires || []).forEach((o, i) => { const [dx, dy] = S.delta(O.x, O.y, o.x, o.y), k = i % 3; if (n3[k] >= 8) return; m4.compose(p3.set(dx, at(dx, dy) - 3, dy), q4.setFromAxisAngle(UP, i * 2.1), s3.set(o.r * 1.12, o.r * (1.25 + (i * 37 % 10) * .06), o.r * 1.12)); spires[k].setMatrixAt(n3[k]++, m4); }); spires.forEach((s, k) => { s.count = n3[k]; s.instanceMatrix.needsUpdate = true; });
     {   // pebbles that stay where they are, so you see yourself move
       const CELL = 900, M = scat.instanceMatrix.count, r = seeded(91); for (let i = 0; i < M; i++) { const a = r() * CELL, b = r() * CELL, z = .8 + r() * r() * 2.2, x = ((a - O.x) % CELL + CELL) % CELL - CELL / 2, y = ((b - O.y) % CELL + CELL) % CELL - CELL / 2; m4.compose(p3.set(x, at(x, y) - .6, y), q4.setFromAxisAngle(UP, a), s3.setScalar(z * clamp((1 - Math.hypot(x, y) / (CELL / 2)) * 5, 0, 1))); scat.setMatrixAt(i, m4); } scat.count = M; scat.instanceMatrix.needsUpdate = true;
     }
     // worms: what the mined blocks do not draw (feet, jaws, joints), the wave over a hidden one, and the sand they throw
-    let nf = 0, nj = 0, ns = 0, nb = 0, nw = 0, nJaw = 0; for (const q of U.uHump.value) q.z = 0;
+    let nr2 = 0, nf = 0, nj = 0, ns = 0, nb = 0, nw = 0, nJaw = 0; for (const q of U.uHump.value) q.z = 0;
     const hump = (dx, dy, amp, rad) => { if (nw < HUMPS) U.uHump.value[nw++].set(dx, dy, amp, rad); }, face = (p) => qa.setFromEuler(e3.set(-(p.pitch || 0), Math.PI / 2 - p.ang, 0, 'YXZ'));
     for (const q of w.worms || []) {
-      if (q.st === 'gone') continue; const under0 = q.st === 'travel', rise = q.st === 'rise', at0 = q.parts.map((p) => { const [dx, dy] = S.delta(O.x, O.y, p.x, p.y); return {p, dx, dy, y: at(dx, dy) + p.z}; });
+      if (q.st === 'gone') continue; const tint = tints[SKIN[q.mood || 'grump']], under0 = q.st === 'travel', rise = q.st === 'rise', at0 = q.parts.map((p) => { const [dx, dy] = S.delta(O.x, O.y, p.x, p.y); return {p, dx, dy, y: at(dx, dy) + p.z}; });
       at0.forEach(({p, dx, dy, y}, k) => {
         const r = p.r0, under = 1 - clamp(p.u * 1.6, 0, 1), moving = rise || p.u > .03 && p.u < .97;
-        if (k % 2 === 0 || moving && !under0 && k < 6) hump(dx, dy, under0 ? r * (k ? .42 : .62) * (1 - k * .06) : lerp(r * .14, r * .5, under) * (p.dead ? .3 : 1), r * (under0 ? 1.15 : 1.5));
-        const spray = under0 ? (k < 2 ? 22 : 5) : rise ? (k < 3 ? 26 : 0) : moving ? 16 : p.dead ? 0 : 1.6, big = moving || q.st !== 'up';
-        if (near(dx, dy, 900) && Math.random() < spray * dt * (phone ? .5 : 1)) { const a = RND(0, 6.28), e = RND(.5, 1.15) * r; puff(p.x + Math.cos(a) * e, p.y + Math.sin(a) * e, RND(2, 10), RND(9, 18) * (big ? 1.4 : .8), RND(1.1, 2.3), {vx: Math.cos(a) * 16, vy: Math.sin(a) * 16, vh: RND(8, moving ? 40 : 18), a: big ? .5 : .24, grow: 2}); }
+        if (under0 ? k < 7 : k % 2 === 0 || moving && k < 6) hump(dx, dy, under0 ? r * (k ? .62 - .06 * k : .98 + .10 * Math.sin(w.t * 7)) * (.55 + .45 * Math.min(1, q.t)) : lerp(r * .14, r * .5, under) * (p.dead ? .3 : 1), r * (under0 ? (k ? 1.25 : .95) : 1.5));
+        const spray = under0 ? (k < 1 ? 46 : k < 3 ? 16 : 4) : rise ? (k < 3 ? 26 : 0) : moving ? 16 : p.dead ? 0 : 1.6, big = moving || q.st !== 'up';
+        if (near(dx, dy, 900) && Math.random() < spray * dt * (phone ? .5 : 1)) { const a = RND(0, 6.28), e = RND(.5, 1.15) * r; puff(p.x + Math.cos(a) * e, p.y + Math.sin(a) * e, RND(2, 10), RND(9, 18) * (big ? 1.4 : .8), RND(1.1, 2.3), {vx: Math.cos(a) * 16, vy: Math.sin(a) * 16, vh: RND(8, under0 && !k ? 62 : moving ? 40 : 18), a: big ? .5 : .24, grow: 2}); }
         if (under0) return;
-        const nx = at0[k + 1]; if (nx) { const g = Math.min(r, nx.p.r0); if (!p.dead && !nx.p.dead) { if (nj < 20) { m4.compose(p3.set((dx + nx.dx) / 2, (y + nx.y) / 2 - g * .06, (dy + nx.dy) / 2), q4.setFromAxisAngle(UP, -p.ang), s3.setScalar(g * .68)); joints.setMatrixAt(nj++, m4); } }
+        const nx = at0[k + 1]; if (nx) { const g = Math.min(r, nx.p.r0); if (!p.dead && !nx.p.dead) { if (nj < 20) { m4.compose(p3.set((dx + nx.dx) / 2, (y + nx.y) / 2 - g * .06, (dy + nx.dy) / 2), q4.setFromAxisAngle(UP, -p.ang), s3.setScalar(g * .68)); joints.setColorAt(nj, tint); joints.setMatrixAt(nj++, m4); } }
           else for (let i = 0; i < 4 && ns < 60; i++) { const t = (i + .5) / 4; m4.compose(p3.set(lerp(dx, nx.dx, t), lerp(y, nx.y, t) - g * .2, lerp(dy, nx.dy, t)), q4.setFromAxisAngle(UP, i + w.t), s3.setScalar(g * (.2 + .03 * Math.sin(w.t * 5 + i + k)))); spine.setMatrixAt(ns++, m4); } }
         if (p.dead) return;
-        if (k) for (const e of [-1, 1]) { if (nf >= 40) break; const st = Math.sin(w.t * 5 - k * 1.1 + (e > 0 ? 0 : 1.4)); face(p); p3.set(e * r * .86, -r * .22, 0).applyQuaternion(qa); p3.x += dx; p3.y += y; p3.z += dy; qa.multiply(q4.setFromEuler(e3.set(0, st * .45, (st * .3 - .25) * e, 'XYZ'))); m4.compose(p3, qa, s3.set(-e * r * .92, r * .92, r * .92)); foot.setMatrixAt(nf++, m4); }
-        else { const A = q.atk, open = A ? A.k === 'slam' ? clamp(A.t / .6, 0, 1) * (A.t < 1.15 ? 1 : Math.max(.25, 1 - (A.t - 1.15) * 4)) : Math.sin(clamp(A.t / 1.1, 0, 1) * 3.14) : .22 + .12 * Math.sin(w.t * 2.6);
-          for (const e of [-1, 1]) { if (nJaw >= 4) break; face(p); p3.set(e * r * .56, -r * .16, r * .74).applyQuaternion(qa); p3.x += dx; p3.y += y; p3.z += dy; qa.multiply(q4.setFromEuler(e3.set(0, e * (-.1 + open * .75), 0, 'XYZ'))); m4.compose(p3, qa, s3.set(-e * r * .95, r * .95, r * .95)); jaws.setMatrixAt(nJaw++, m4); } }
+        if (k) for (const e of [-1, 1]) { if (nf >= 40) break; const st = Math.sin(w.t * 5 - k * 1.1 + (e > 0 ? 0 : 1.4)); face(p); p3.set(e * r * .86, -r * .22, 0).applyQuaternion(qa); p3.x += dx; p3.y += y; p3.z += dy; qa.multiply(q4.setFromEuler(e3.set(0, st * .45, (st * .3 - .25) * e, 'XYZ'))); m4.compose(p3, qa, s3.set(-e * r * .92, r * .92, r * .92)); foot.setColorAt(nf, tint); foot.setMatrixAt(nf++, m4); }
+        else {   // the head: the jaw drops with q.gape, the frill stands up with the temper
+          const g = q.gape || 0, open = .10 + .05 * Math.sin(w.t * 2.6) + g * .8, mad = clamp((q.atk ? 1 : .35) + g * .3 + (q.mood === 'ma' ? .15 : 0), 0, 1);
+          if (nJaw < 4) { face(p); p3.set(0, -r * .10, -r * .12).applyQuaternion(qa); p3.x += dx; p3.y += y; p3.z += dy; qa.multiply(q4.setFromEuler(e3.set(open, 0, 0, 'XYZ'))); m4.compose(p3, qa, s3.set(r * .98, r * .9, r * .98)); jaws.setColorAt(nJaw, tint); jaws.setMatrixAt(nJaw++, m4); }
+          if (q.mood !== 'grub') for (let i = 0; i < 7 && nr2 < 28; i++) { const a = (i - 3) * .52; face(p); p3.set(Math.sin(a) * r * .84, Math.cos(a) * r * .74, -r * .5).applyQuaternion(qa); p3.x += dx; p3.y += y; p3.z += dy; qa.multiply(q4.setFromEuler(e3.set(-1.25 + mad * .95 + .05 * Math.sin(w.t * 3 + i), 0, -a, 'ZXY'))); m4.compose(p3, qa, s3.setScalar(r * (.95 + .4 * mad))); frill.setColorAt(nr2, tint); frill.setMatrixAt(nr2++, m4); } }
       });
     }
+    bellFrame(w);
     // warning circles, and the glowsap on its way down
     for (const m of rings) m.visible = false; let nr = 0;
     const ringAt = (x, y, r, k, c, a) => { const m = rings[nr++]; if (!m) return; const [dx, dy] = S.delta(O.x, O.y, x, y), P1 = m.geometry.attributes.position, K = m.userData.K; let i = 0; for (const j of [.02, .4, .72, .9, 1]) for (let q = 0; q <= K; q++) { const t = q / K * 6.28318, X = dx + Math.cos(t) * j * r, Y = dy + Math.sin(t) * j * r; P1.setXYZ(i++, X, at(X, Y) + 1.5, Y); } P1.needsUpdate = true; const u = m.material.uniforms; u.uK.value = k; u.uC.value.setHex(c); u.uA.value = a; m.visible = true; };
@@ -282,7 +331,7 @@ export function make(T, S, w0, theme, {phone}) {
       else if (nb < 12) { const [ax, ay] = S.delta(O.x, O.y, t.fx, t.fy), [bx, by] = S.delta(O.x, O.y, t.x, t.y); m4.compose(p3.set(lerp(ax, bx, k), lerp(at(ax, ay) + t.fz, at(bx, by), k) + Math.sin(k * 3.1416) * 62, lerp(ay, by, k)), q4.setFromEuler(e3.set(w.t * 6, w.t * 4, 0, 'XYZ')), s3.setScalar(5.6)); blobs.setMatrixAt(nb++, m4); }
     }
     for (let i = splats.length - 1; i >= 0; i--) { const q = splats[i]; q.t += dt; if (q.t >= 3) { splats.splice(i, 1); continue; } ringAt(q.x, q.y, q.r * .8, 1, SAP[0], .55 * (1 - q.t / 3)); }
-    for (const [m, n] of [[foot, nf], [jaws, nJaw], [joints, nj], [spine, ns], [blobs, nb]]) { m.count = n; m.instanceMatrix.needsUpdate = true; }
+    for (const [m, n] of [[foot, nf], [jaws, nJaw], [frill, nr2], [joints, nj], [spine, ns], [blobs, nb]]) { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     { let n = 0; const A = prints.m.geometry.attributes.aA; prints.list = prints.list.filter((p) => w.t - p.t < 16 && w.t >= p.t); for (const p of prints.list) { const [dx, dy] = S.delta(O.x, O.y, p.x, p.y); if (!near(dx, dy, 700)) continue; lie(dx, dy, Math.PI / 2 - p.a, qa); m4.compose(p3.set(dx, at(dx, dy) + .5, dy), qa, s3.set(p.w, 1, 8)); prints.m.setMatrixAt(n, m4); A.setX(n++, Math.min(1, (16 - w.t + p.t) / 7)); } prints.m.count = n; prints.m.instanceMatrix.needsUpdate = A.needsUpdate = true; }
     {   // dust, far to near
       const E = cam.position, li = puffs.list, dr = Math.exp(-dt * 1.9); for (let i = li.length - 1; i >= 0; i--) { const p = li[i]; p.t += dt; if (p.t >= p.life) { li.splice(i, 1); continue; } p.x += (p.vx + 7) * dt; p.y += (p.vy - 4) * dt; p.up += p.vh * dt; p.vx *= dr; p.vy *= dr; p.vh *= dr; const [dx, dy] = S.delta(O.x, O.y, p.x, p.y); p.dx = dx; p.dy = dy; p.hy = at(dx, dy) + p.up; p.far = Math.hypot(dx - E.x, p.hy - E.y, dy - E.z); }
@@ -294,15 +343,48 @@ export function make(T, S, w0, theme, {phone}) {
   function clear(eye, look, w, dt) {
     const L = Math.hypot(eye.x, eye.z) || 1, cx = eye.x / L, cz = eye.z / L; let need = 0;
     for (const o of w.rocks) if (o.worm && o.u > .15) { const [dx, dy] = S.delta(O.x, O.y, o.x, o.y), along = dx * cx + dy * cz, off = Math.abs(dy * cx - dx * cz), r = o.r0 * 1.15; if (off > r || along < -r * .4 || along > L + r) continue; const t = clamp((along + r * .5) / L, .3, 1), side = Math.sqrt(1 - (off / r) ** 2), top = at(dx, dy) + (o.z || 0) + r * side + 12; need = Math.max(need, (top - 14 * (1 - t)) / t - eye.y); }
-    lift += (clamp(need, 0, L * 1.5) - lift) * (1 - Math.exp(-dt * (need > lift ? 7 : 2))); eye.y += lift; look.y -= lift * .5; const s = 1 - .25 * Math.min(1, lift / L); eye.x *= s; eye.z *= s;
+    lift += (clamp(need, 0, L * .55) - lift) * (1 - Math.exp(-dt * (need > lift ? 7 : 2))); eye.y += lift; look.y -= lift * .5; const s = 1 - .25 * Math.min(1, lift / L); eye.x *= s; eye.z *= s;
   }
   function centre(me) { O.x = me.x; O.y = me.y; O.h = h(me.x, me.y); U.uO.value.set(me.x, me.y, O.h); }   // before anything of a frame is placed
   function boom(x, y, r, n, up = 60) { n = Math.round(n * (phone ? .55 : 1)); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + RND(-.2, .2), v = RND(.5, 1.3) * r * 1.5; puff(x + Math.cos(a) * r * RND(.1, .6), y + Math.sin(a) * r * RND(.1, .6), RND(0, 6), r * RND(.2, .38), RND(1.1, 2.4), {vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: RND(.1, 1) * up, a: .46, grow: 1.7, tone: RND(-.1, .15)}); } }
   function event(e, juice) {   // what the worms do, seen
     const clods = (n, v0, z, c, hot, up) => { for (let i = 0; i < n; i++) { const a = RND(0, 6.28), v = RND(v0 * .3, v0); juice.block({x: e.x, y: e.y, h: 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: RND(up * .3, up), g: 0, z: RND(z * .35, z), life: RND(.9, 1.7), t: 0, hot, c: c[i % c.length], w: RND(-6, 6)}); } };
+    if (e.k === 'throat') { clods(phone ? 5 : 9, 120, 3.4, SAP, 1, 110); return; } if (e.k === 'bell') { boom(e.x, e.y, 26, 10, 26); return; } if (e.k === 'belldown') { boom(e.x, e.y, 34, 14, 80); clods(16, 140, 5, [0xe0ac34, 0xf6d070, 0x5c3f2a], 0, 150); return; }
     if (e.k === 'thud') { boom(e.x, e.y, e.r, 36, e.of === 'slam' ? 70 : 150); clods(phone ? 14 : 30, 150, 4.5, [0xb8733f, 0x9a5a33, 0xd09058], 0, 150); }
     else if (e.k === 'splat') { boom(e.x, e.y, e.r * .7, 8, 30); splats.push({x: e.x, y: e.y, r: e.r, t: 0}); if (splats.length > 4) splats.shift(); clods(12, 90, 3, SAP, 1, 90); }
     else if (e.k === 'wormup' || e.k === 'wormdown') boom(e.x, e.y, 60, 18, 70); else if (e.k === 'plate') { boom(e.x, e.y, e.r, 10, 40); clods(phone ? 8 : 16, 130, 7, [0x3f2b47, 0xcdb68c, 0x4b3453], 0, 130); } else if (e.k === 'wormdead') { boom(e.x, e.y, 90, 44, 120); clods(24, 160, 4, SAP, 1, 170); }
+  }
+  // ---- small things built of the same blocks: the supper bell, what stands at a base, and the pictures in the shop. All are 1 high, standing on 0
+  const box1 = (v) => { const b = v.bounds(), n = Math.max(b.max[1] - b.min[1] + 1, (b.max[0] - b.min[0] + 1) * .8), g = new T.Group(), q = v.geometry(T, {size: 1 / n, jitter: .05, seed: 9, center: 'bottom'}); g.add(new T.Mesh(q, cut(lam({color: 0xf2ece6})))); return g; };
+  const MAKE = {
+    bell(v) { for (const s of [-1, 1]) for (let y = 0; y < 15; y++) { const x = s * Math.round(9 - y * .5); v.box(x, y, -4 + (y >> 2), x, y, -3 + (y >> 2), y % 5 ? 0x5c3f2a : C.tape); v.box(x, y, 3 - (y >> 2), x, y, 4 - (y >> 2), y % 5 ? 0x5c3f2a : C.tape); } v.box(-4, 15, -1, 4, 16, 0, 0x6e4a30); v.box(-9, 0, -4, 9, 0, 4, C.darker); v.box(-5, 0, 7, 5, 0, 7, C.red); },
+    bay(v) { v.box(-10, 0, -8, 10, 1, 8, 0x5b5557); for (let x = -8; x <= 8; x++) { const h = Math.round(9 - x * x * .09); for (let z = -6; z <= 6; z++) for (let y = 2; y <= h; y++) if (y > h - 2 || Math.abs(z) > 5) v.set(x, y, z, y > h - 2 ? (x + 20) % 4 < 1 ? C.tealD : C.sand : C.cream); } v.box(-4, 2, 6, 4, 7, 6, C.darker); v.box(-4, 8, 6, 4, 8, 7, C.orange); v.box(-3, 2, 7, -2, 4, 7, C.grey); v.box(7, 8, -3, 8, 14, -2, C.grey); v.box(6, 15, -4, 9, 15, -1, C.dark); v.box(-9, 2, 3, -9, 5, 6, C.olive); },   // a round-roofed work shed
+    tower(v) { v.box(-5, 0, -5, 5, 0, 5, 0x5b5557); for (const x of [-4, 4]) for (const z of [-4, 4]) v.box(x, 1, z, x, 10, z, C.dark); for (let y = 2; y < 10; y += 3) { v.box(-4, y, -4, 4, y, -4, C.grey); v.box(-4, y, 4, 4, y, 4, C.grey); v.box(-4, y, -4, -4, y, 4, C.grey); v.box(4, y, -4, 4, y, 4, C.grey); } v.box(-6, 11, -6, 6, 11, 6, C.sand); for (const s of [-6, 6]) { v.box(s, 12, -6, s, 13, 6, C.red); v.box(-6, 12, s, 6, 13, s, C.red); } v.box(-2, 12, -2, 2, 16, 2, C.tealD); v.box(-1, 14, 3, -1, 15, 11, C.dark); v.box(1, 14, 3, 1, 15, 11, C.dark); v.box(-2, 14, 10, 2, 15, 11, C.orange); },   // sandbags on a scaffold, twin guns
+    yard(v) { v.box(-11, 0, -7, 11, 1, 7, 0x5b5557); for (let x = -9; x < 10; x += 3) v.box(x, 1, 5, x + 1, 1, 6, C.tape); for (const s of [-1, 1]) for (const z of [-5, 4]) v.box(s * 9, 2, z, s * 10, 12, z + 1, C.sand); v.box(-11, 13, -5, 11, 14, 5, C.orange); v.box(-11, 13, -5, 11, 13, 5, C.dark); v.box(2, 9, -1, 2, 12, -1, C.grey); v.box(1, 8, -2, 3, 8, 0, C.tape); v.box(-5, 2, -3, 3, 4, 3, C.teal); v.box(-6, 2, -4, -6, 3, 4, C.darker); v.box(4, 2, -4, 4, 3, 4, C.darker); v.box(-3, 5, -2, 1, 6, 2, C.cream); },   // a gantry over half a tank
+    derrick(v) { v.box(-6, 0, -6, 6, 0, 6, 0x5b5557); for (let y = 1; y < 22; y++) { const w = Math.round(5.5 - y * .2); for (const x of [-w, w]) for (const z of [-w, w]) v.set(x, y, z, C.red); if (y % 5 === 0) { v.box(-w, y, -w, w, y, -w, C.cream); v.box(-w, y, w, w, y, w, C.cream); v.box(-w, y, -w, -w, y, w, C.cream); v.box(w, y, -w, w, y, w, C.cream); } } v.box(-2, 22, -2, 2, 23, 2, C.dark); v.box(0, 1, 0, 0, 22, 0, C.grey); v.box(-1, 1, -1, 1, 4, 1, SAP[0]); },
+    tank(v) { for (const x of [-4, 4]) for (const z of [-4, 4]) v.box(x, 0, z, x, 8, z, 0x5c3f2a); for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) if (Math.hypot(x, z) < 6.4) v.box(x, 9, z, x, 17, z, (Math.abs(Math.atan2(z, x) * 3) | 0) & 1 ? 0xb4754a : 0x9c6340); for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) if (Math.hypot(x, z) < 5.2) v.set(x, 18, z, C.dark); v.box(-6, 13, -1, 6, 13, 1, C.tealD); v.box(0, 4, 5, 0, 9, 5, C.grey); },
+    dish(v) { v.box(-4, 0, -4, 4, 2, 4, C.cream); v.box(-1, 3, -1, 1, 8, 1, C.grey); for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) { const d = Math.hypot(x, y); if (d < 8.4) v.set(x, 14 + y, Math.round(-3 + d * d * .07), d > 7 ? C.orange : (x + y) & 1 ? C.white : C.cream); } v.box(0, 14, 0, 0, 14, 6, C.dark); v.set(0, 14, 7, C.red); },
+    crates(v) { v.box(-7, 0, -4, -2, 5, 1, 0x8a5a36); v.box(-1, 0, -4, 5, 4, 1, C.olive); v.box(-5, 6, -3, 0, 10, 1, C.tape); v.box(1, 0, 3, 5, 5, 7, 0x6e4a30); for (const [x, y] of [[-7, 2], [-1, 2], [1, 2]]) v.box(x, y, x === 1 ? 7 : 1, x + 4, y, x === 1 ? 7 : 1, C.darker); },
+    // pictures only
+    supper(v) { MAKE.bell(v); for (let y = 0; y < 11; y++) { const r = [6.6, 6, 5, 4.4, 4.2, 4.1, 4, 3.8, 3.2, 2, 1][y]; for (let x = -7; x <= 7; x++) for (let z = -7; z <= 7; z++) if (Math.hypot(x, z) < r) v.set(x, y + 4, z, y === 0 ? 0xffe9a8 : y === 1 || y === 6 ? 0x8a5a14 : 0xf0bc3c); } },
+    planet(v) { MAKE.crates(v); v.box(-9, 0, 8, 9, 0, 9, C.tape); v.box(8, 0, -3, 8, 18, -3, C.grey); v.box(1, 12, -3, 7, 18, -3, C.orange); v.box(3, 14, -3, 5, 16, -3, C.cream); },
+    bot(v) { v.box(-5, 2, -4, 5, 9, 4, C.tape); v.box(-5, 2, -4, 5, 3, 4, 0x8a5a20); v.box(-3, 4, 5, 3, 8, 5, C.white); v.box(-1, 5, 6, 0, 6, 6, C.darker); v.box(-3, 10, -3, 3, 11, 3, C.grey); v.box(-1, 12, -1, 0, 13, 0, 0xfff2a0); v.box(6, 4, 0, 8, 5, 5, C.grey); v.box(8, 2, 5, 8, 8, 6, C.dark); for (const s of [-3, 2]) v.box(s, 0, -2, s + 1, 1, 2, C.darker); },
+    harvester(v) { v.box(-7, 3, -7, 7, 9, 6, C.sand); v.box(-7, 7, 2, 7, 12, 6, C.teal); v.box(-5, 9, 7, 5, 11, 7, C.glass); v.box(-9, 0, 9, 9, 3, 12, C.grey); for (let x = -9; x <= 9; x += 3) v.box(x, 0, 13, x + 1, 1, 13, C.tape); v.box(-5, 10, -6, 5, 10, 0, SAP[0]); for (const s of [-1, 1]) v.box(s * 8, 0, -7, s * 9, 4, 6, C.darker); },
+    gem(v) { for (let y = -8; y <= 8; y++) for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) if (Math.abs(x) + Math.abs(z) + Math.abs(y) * .62 < 5.6) v.set(x, y, z, x + z > 1 ? SAP[1] : x - z > 1 ? SAP[0] : SAP[2]); },
+    'up:shield'(v) { for (let x = -8; x <= 8; x++) for (let y = -10; y <= 8; y++) if (Math.abs(x) <= (y > -2 ? 8 : 8 + y + 2) ) { const e = Math.abs(x) >= (y > -2 ? 7 : 7 + y + 2) || y > 6; v.box(x, y, 0, x, y, e ? 2 : 1, e ? C.cream : x < 0 ? C.teal : C.tealD); } v.box(-1, -5, 2, 1, 4, 2, C.orange); v.box(-4, 0, 2, 4, 1, 2, C.orange); },
+    'up:energy'(v) { v.box(-5, 0, -4, 5, 13, 4, C.dark); v.box(-5, 3, -4, 5, 4, 4, C.tape); v.box(-3, 14, -2, 3, 15, 2, C.grey); for (const [x, y, n] of [[0, 11, 3], [-1, 9, 3], [-2, 7, 5], [0, 6, 3], [-1, 5, 2], [-2, 3, 2]]) v.box(x, y, 5, x + n - 1, y + 1, 5, 0xffe27a); },
+    'up:speed'(v) { v.box(-9, 0, -3, 9, 1, 3, C.darker); for (let x = -9; x <= 9; x += 3) v.box(x, -1, -3, x + 1, 8, 3, C.dark); for (const x of [-6, 0, 6]) for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) if (Math.hypot(a, b) < 3.4) v.box(x + a, 4 + b, 4, x + a, 4 + b, 5, Math.hypot(a, b) < 1.3 ? C.tape : C.grey); v.box(-9, 9, -3, 9, 10, 3, C.dark); },
+    'up:turn'(v) { for (let a = -9; a <= 9; a++) for (let b = -9; b <= 9; b++) { const d = Math.hypot(a, b); if (d < 9.3 && d > 6.4 && !(a > 0 && b > 0 && a < 6)) v.box(a, b + 9, 0, a, b + 9, 2, C.teal); } for (let k = 0; k < 6; k++) v.box(1 + k, 18 - 5 + k - 2, 0, 1 + k, 18 + 5 - k - 2, 2, C.orange); v.box(-2, 7, 0, 2, 11, 2, C.cream); },
+    'up:damage'(v) { v.box(-4, 0, -4, 4, 9, 4, C.gold); v.box(-4, 1, -4, 4, 1, 4, 0x8a6420); for (let y = 10; y < 19; y++) { const w = Math.round(4 - (y - 10) ** 1.5 * .15); v.box(-w, y, -w, w, y, w, y > 15 ? C.red : C.grey); } },
+    'up:fire'(v) { for (const [x, h] of [[-7, 0], [0, 3], [7, 6]]) { v.box(x - 2, h, -2, x + 2, h + 6, 2, C.gold); v.box(x - 2, h + 1, -2, x + 2, h + 1, 2, 0x8a6420); v.box(x - 1, h + 7, -1, x + 1, h + 9, 1, C.grey); v.set(x, h + 10, 0, C.red); } },
+  };
+  const made = {}, thing = (n) => { if (made[n]) return made[n]; if (!MAKE[n]) return null; const v = new V2(); MAKE[n](v); return made[n] = box1(v); };
+  const clapper = () => { const v = new V2(); for (let y = 0; y < 10; y++) { const r = [6.8, 6, 5, 4.4, 4.2, 4.1, 4, 3.7, 3, 1.4][y]; for (let x = -7; x <= 7; x++) for (let z = -7; z <= 7; z++) { const d = Math.hypot(x, z); if (d < r && (d > r - 1.6 || y > 7)) v.set(x, y - 10, z, y === 0 ? 0xffe9a8 : y === 1 || y === 6 ? 0x8a5a14 : y > 5 ? 0xf6d070 : 0xe0ac34); } } v.box(-1, -13, -1, 1, -8, 1, C.darker); v.box(-1, 0, 0, 1, 1, 0, C.darker); return new T.Mesh(v.geometry(T, {size: 1 / 24, jitter: .03, seed: 3, center: false}), cut(lam({color: 0xffffff}))); };
+  let bells = null;
+  function bellFrame(w) {
+    const b = (w.bells || []).find((q) => q.hp > 0); if (!b) { if (bells) bells.visible = false; return; }
+    if (!bells) { bells = new T.Group(); bells.add(shady(thing('bell').clone(true))); const c = shady(clapper()); c.name = 'c'; c.position.y = .88; bells.add(c); scene.add(bells); }
+    const [dx, dy] = S.delta(O.x, O.y, b.x, b.y), age = w.t - b.t0, drop = age < .4 ? (1 - age / .4) ** 2 * 60 : 0, hit = b.hit ? Math.exp(-(w.t - b.hit) * 2.5) : 0; bells.visible = true; bells.position.set(dx, at(dx, dy) + drop - .5, dy); bells.scale.setScalar(42); bells.rotation.set(hit * .3 * Math.sin(w.t * 18), .6, (b.hp < 2 ? .14 : 0)); bells.getObjectByName('c').rotation.x = Math.sin(w.t * 5.2) * (.45 + hit * .5);
   }
   // ---- a base: a paved pad you drive onto, posts with the owner's lamps, buildings round the rim
   const bases = new Map(); let padGeo;
@@ -316,13 +398,14 @@ export function make(T, S, w0, theme, {phone}) {
       b = new T.Group(); b.add(shady(new T.Mesh(padGeo ||= paved(), lam()))); b.userData.has = {}; scene.add(b); bases.set(p.id, b);
       b.userData.lamps = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const l = new T.Mesh(new T.BoxGeometry(.13, .13, .13), new T.MeshBasicMaterial({toneMapped: false})); l.position.set(x * .82, .62, z * .82); b.add(l); return l; });
     }
+    if (!b.userData.dressed) { b.userData.dressed = 1; const n = String(p.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0), set = {mine: ['derrick', 'tank'], gun: ['crates', 'tank'], dock: ['tank', 'crates'], school: ['dish', 'crates']}[S.giftOf(p)] || [['derrick', 'crates'], ['tank', 'dish'], ['crates', 'tank']][n % 3]; set.forEach((k, i) => { const m = shady(thing(k).clone(true)), a = 4 + i * .62; m.scale.setScalar({derrick: 1.05, tank: .72, dish: .7, crates: .34}[k]); m.position.set(Math.cos(a) * 1.34, 0, Math.sin(a) * 1.34); m.rotation.y = n + i; b.add(m); }); }
     b.visible = on; if (!on) return; b.position.set(dx, at(dx, dy) - .2, dy); b.scale.setScalar(p.r * 1.12); col.setStyle(colour); for (const l of b.userData.lamps) l.material.color.copy(col);
     const need = {bay: !!p.levels.bay, tower: (p.levels.battery || 0) > 0, yard: (p.levels.yard || 0) > 0}, has = b.userData.has, A = {bay: 2.5, tower: .9, yard: -.6};
     for (const k in need) {
-      if (need[k] && !has[k]) { const m = has[k] = shady(building(T, k).clone(true)); m.position.set(Math.cos(A[k]) * 1.3, 0, Math.sin(A[k]) * 1.3); m.rotation.y = -A[k] + 1.57; b.add(m); } else if (!need[k] && has[k]) { b.remove(has[k]); has[k] = null; }
+      if (need[k] && !has[k]) { const m = has[k] = shady(thing(k).clone(true)); m.position.set(Math.cos(A[k]) * 1.3, 0, Math.sin(A[k]) * 1.3); m.rotation.y = -A[k] + 1.57; b.add(m); } else if (!need[k] && has[k]) { b.remove(has[k]); has[k] = null; }
       if (has[k]) has[k].scale.setScalar(.6 * (1 + .12 * (((k === 'tower' ? p.levels.battery : k === 'yard' ? p.levels.yard : 1) || 1) - 1)));
     }
   }
   const goneBases = (w) => { const s = new Set(w.worlds.map((p) => p.id)); for (const [id, b] of bases) if (!s.has(id)) b.visible = false; };
-  return {stage, rock, ship: tank, pose, place, things, kindOf, centre, clear, frame, event, base, goneBases, at, puffs: () => puffs.list.length};
+  return {stage, cut, hole: uTR, thing, rock, ship: tank, pose, place, things, kindOf, centre, clear, frame, event, base, goneBases, at, puffs: () => puffs.list.length};
 }
