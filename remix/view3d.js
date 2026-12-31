@@ -14,13 +14,13 @@ import {Vox as VoxB} from './voxel.js';
 import {makeRock} from './carve/carve.js';
 import {RockMesh, Chips, rockMaterial} from './carve/three.js';   // B1b: core/carve (anchor-demo 9958dda4), one cut-for-real section per giant
 const BUILDINGS = {bay: .5, tower: .46, yard: .46};   // the real models that stand on a planet (Tripo: base-station, defence-turret, colony-station-v2), as a fraction of the planet's radius
-const VOX = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion', 'guard']);   // the block-built hulls of ship3d.js, one block size, one palette
-const HULLS = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion']);
+const VOX = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion', 'mole', 'needle', 'blunder', 'hornet', 'disco', 'rail', 'crab', 'guard']);   // the block-built hulls of ship3d.js, one block size, one palette
+const HULLS = new Set(['cinder', 'kite', 'maul', 'heron', 'bastion', 'mole', 'needle', 'blunder', 'hornet', 'disco', 'rail', 'crab']);
 
-const SIZE = {cinder: 22, kite: 30, maul: 26, heron: 29, bastion: 32, drone: 11, guard: 25}; // half the hull's longest side, in arena units (the models are 2 long; guard.glb is 1 long, so its number is the whole side)
+const SIZE = {cinder: 22, kite: 30, maul: 26, heron: 29, bastion: 32, mole: 27, needle: 33, blunder: 29, hornet: 31, disco: 26, rail: 38, crab: 31, drone: 11, guard: 25}; // half the hull's longest side, in arena units (the models are 2 long; guard.glb is 1 long, so its number is the whole side)
 const FAR = 2300;
-const UNIT = {cinder: 2, kite: 2, maul: 2, heron: 2, bastion: 2, guard: 1};   // models made by Tripo (+Z front); the older ones (rocks, the gunner's cannon) are left as they were
-const PAINT = {cinder: 0xf0a060, kite: 0x7cc4f0, maul: 0xe0604e, heron: 0x86d890, bastion: 0xe0c868};   // toy paint per hull
+const UNIT = {cinder: 2, kite: 2, maul: 2, heron: 2, bastion: 2, mole: 2, needle: 2, blunder: 2, hornet: 2, disco: 2, rail: 2, crab: 2, guard: 1};   // models made by Tripo (+Z front); the older ones (rocks, the gunner's cannon) are left as they were
+const PAINT = {cinder: 0xf0a060, kite: 0x7cc4f0, maul: 0xe0604e, heron: 0x86d890, bastion: 0xe0c868, mole: 0xf0cf50, needle: 0x9fd8ff, blunder: 0xf0cf50, hornet: 0xffc83a, disco: 0xff8ae0, rail: 0xf2c230, crab: 0xe06a50};   // toy paint per hull
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (k) => k * k * (3 - 2 * k);
 const turnTo = (from, to) => ((to - from + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 const file = (p) => new URL('./3d/' + p, import.meta.url).href;

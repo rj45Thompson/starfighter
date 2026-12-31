@@ -14,7 +14,7 @@ for (const tag of Object.keys(SCALE)) {
 const md = readFileSync(new URL('ART.md', dir), 'utf8'), rows = md.split('\n').filter((l) => /^\|.*meshy\.ai\/posts\//.test(l));
 ok(rows.length >= 9 && rows.every((l) => /CC0/.test(l)), `ART.md credits ${rows.length} CC0 models with page, author and CC0`);
 ok((md.match(/Tripo Studio, asset/g) || []).length >= 7, 'ART.md names the 7 Tripo-made models (5 hulls, guard drone, station)');
-const own = md.split('\n').filter((l) => /^\|.*Tripo Studio.*owner's account/.test(l)); // models the owner generated, named as such
+const own = md.split('\n').filter((l) => /^\|.*Tripo Studio.*owner's account/.test(l) || /our own blocks/.test(l)); // models the owner generated, and our own block models
 ok(FILES.every((f) => [...rows, ...own].some((l) => new RegExp('`' + f + '`').test(l))), 'every picture is traced to a model');
-ok(SHIPS.length === 5, 'five ship classes');
+ok(SHIPS.length === 12, 'twelve ship classes');
 process.exit(bad ? 1 : 0);

@@ -11,6 +11,13 @@ were spent, and no raw model is in the repo. CC0 asks for no credit; it is given
 | `maul` | Bruiser hull (`3d/maul.glb`) | Tripo Studio, asset ship-bruiser | generated on the owner's account, 2026-12-22 | owner's Tripo output |
 | `heron` | Gunfan hull (`3d/heron.glb`) | Tripo Studio, asset ship-gunfan | generated on the owner's account, 2026-12-22 | owner's Tripo output |
 | `bastion` | Tin fortress hull (`3d/bastion.glb`) | Tripo Studio, asset ship-tinfortress | generated on the owner's account, 2026-12-22 | owner's Tripo output |
+| `mole` | Digger hull (our own blocks, `ship3d.js`) | made here, no outside model | drawn from the block model, 2026-12-30 | ours |
+| `needle` | Long Shot hull (our own blocks, `ship3d.js`) | made here, no outside model | drawn from the block model, 2026-12-30 | ours |
+| `blunder` | Blunderbus hull (our own blocks, `ship3d.js`) | made here, no outside model | drawn from the block model, 2026-12-30 | ours |
+| `hornet` | Hornet hull (our own blocks, `ship3d.js`) | made here, no outside model | drawn from the block model, 2026-12-30 | ours |
+| `disco` | Disco Ball hull (our own blocks, `ship3d.js`) | made here, no outside model | drawn from the block model, 2026-12-30 | ours |
+| `rail` | Gold Toothpick hull (our own blocks, `ship3d.js`) | made here, no outside model | drawn from the block model, 2026-12-30 | ours |
+| `crab` | Money Grabber hull (our own blocks, `ship3d.js`) | made here, no outside model | drawn from the block model, 2026-12-30 | ours |
 | `drone` | Guard drone v2 (`3d/guard.glb`, and the sprite rendered from it) | Tripo Studio, asset guard-drone-v2 | generated on the owner's account, 2026-12-22 | owner's Tripo output |
 | `3d/drone.glb`, the gunner's cannon | Sci-Fi White Pulse Cannon | https://www.meshy.ai/posts/sci-fi-white-pulse-cannon-01a1fb92-433c-771a-a2d9-150327e75a86 | holominnow823 | CC0 1.0 |
 | `station` | Colony station v2 (`3d/station.glb`, and the sprite rendered from it) | Tripo Studio, asset colony-station-v2 | generated on the owner's account, 2026-12-22 | owner's Tripo output |

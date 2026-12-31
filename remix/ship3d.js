@@ -47,6 +47,64 @@ const SHAPES = {
     v.box(-1, 1, 16, 1, 2, 17, C.orange);
     return {turret: [0, 5, 4, 1], barrels: true, lamps: [[-14, 2, 12], [14, 2, 12]]};
   },
+  // DIGGER: a drill as wide as its body, tracks down both sides
+  mole(v, f) {
+    v.box(-6, 0, -10, 6, 6, 4, C.tape); v.box(-6, 0, -10, 6, 1, 4, C.dark); v.box(-4, 7, -7, 4, 8, -1, C.orange); v.box(-3, 7, 0, 3, 8, 1, C.glass);
+    for (let z = -9; z < 4; z += 4) v.box(-6, 6, z, 6, 6, z + 1, C.dark);   // hazard stripes
+    for (let i = 0; i < 9; i++) { const r = 5.6 - i * .62; for (let x = -6; x <= 6; x++) for (let y = -3; y <= 9; y++) if (Math.hypot(x, y - 3) < r) v.set(x, y, 5 + i, (Math.floor((Math.atan2(y - 3, x) / 6.283 + 1) * 5 + i * .5) & 1) ? C.grey : C.white); }
+    v.box(0, 3, 14, 0, 3, 15, C.orange);
+    for (const s of [-1, 1]) { v.box(s * 7, -1, -11, s * 9, 3, 3, C.darker); for (let z = -10; z < 3; z += 3) v.box(s * 7, 4, z, s * 9, 4, z + 1, C.dark); v.box(s * 4 - 1, 2, -13, s * 4 + 1, 4, -11, C.dark); f.engine(s * 4, 3, -14); }
+    return {turret: [0, 9, -4, .8], lamps: [[-5, 5, 5], [5, 5, 5]]};
+  },
+  // LONG SHOT: all barrel, with a scope and a small tail
+  needle(v, f) {
+    v.box(-2, 0, -12, 2, 3, 6, C.white); v.box(-2, 0, -12, 2, 0, 6, C.tealD); v.box(-1, 1, 7, 1, 2, 16, C.teal); v.box(0, 1, 17, 0, 2, 27, C.grey); v.box(-1, 1, 24, 1, 2, 25, C.dark); v.box(0, 1, 28, 0, 2, 28, C.orange);
+    v.box(-1, 5, -4, 1, 6, 5, C.dark); v.box(-1, 5, 6, 1, 6, 6, C.glass); v.box(0, 4, -2, 0, 4, 3, C.grey);
+    for (const s of [-1, 1]) { for (let k = 0; k < 8; k++) v.box(s * (3 + k), 1, -12 - Math.floor(k * .4), s * (3 + k), 1, -5 - k, k > 5 ? C.orange : C.cream); v.box(s * 10, 1, -15, s * 10, 4, -12, C.orange); v.box(s * 2, 1, -14, s * 2 + s, 3, -13, C.dark); f.engine(s * 2.5, 2, -15); }
+    return {turret: [0, 3, -9, .7], lamps: [[-1, 3, 8], [1, 3, 8]]};
+  },
+  // BLUNDERBUS: a school bus with a trumpet on the front
+  blunder(v, f) {
+    v.box(-6, 0, -13, 6, 8, 7, C.tape); v.box(-6, 9, -12, 6, 9, 6, C.cream); v.box(-6, 2, -13, 6, 2, 7, C.dark); v.box(-5, 0, 8, 5, 4, 10, C.tape); v.box(-5, 5, 8, 5, 7, 8, C.glass);
+    for (let z = -11; z < 6; z += 4) for (const s of [-1, 1]) v.box(s * 6, 5, z, s * 6, 7, z + 2, C.glass);
+    for (let i = 0; i < 6; i++) { const r = 1.6 + i * .75; for (let x = -6; x <= 6; x++) for (let y = -3; y <= 8; y++) { const d = Math.hypot(x, y - 2.5); if (d < r && d > r - 1.7) v.set(x, y, 11 + i, i > 3 ? C.orange : C.grey); } }
+    for (const s of [-1, 1]) { for (const z of [-9, 3]) v.box(s * 7, -1, z - 2, s * 7, 3, z + 2, C.darker); v.box(s * 3 - 1, 2, -16, s * 3 + 1, 4, -14, C.dark); f.engine(s * 3, 3, -17); v.box(s * 5, 9, 4, s * 5, 10, 5, C.orange); }
+    return {turret: [0, 10, -2, 1.1], lamps: [[-4, 3, 11], [4, 3, 11]]};
+  },
+  // HORNET: stripes, glass wings and a sting
+  hornet(v, f) {
+    for (let z = -14; z <= 12; z++) { const r = z < -2 ? 5.4 - Math.abs(z + 7) * .42 : z < 5 ? 4 - Math.abs(z - 1) * .15 : 4.4 - Math.abs(z - 8) * .5, c = z < -2 ? (Math.floor((z + 14) / 2) & 1 ? C.darker : C.tape) : z < 5 ? C.orange : C.tape; for (let x = -6; x <= 6; x++) for (let y = -3; y <= 9; y++) if (Math.hypot(x, (y - 3) * 1.1) < r) v.set(x, y, z, c); }
+    v.box(0, 3, -18, 0, 3, -15, C.white); for (const s of [-1, 1]) { v.box(s * 2, 4, 11, s * 3, 6, 12, C.darker); v.box(s * 1, 6, 12, s * 2, 7, 15, C.dark);
+      for (let k = 0; k < 13; k++) { v.box(s * (4 + k), 5, 4 - Math.round(k * .45), s * (4 + k), 5, 7 - Math.round(k * .25), C.glass); if (k < 9) v.box(s * (4 + k), 5, -3 - Math.round(k * .8), s * (4 + k), 5, 0 - Math.round(k * .55), C.glass); }
+      v.box(s * 5, 0, 1, s * 7, 2, 8, C.dark); v.box(s * 6, 1, 9, s * 6, 1, 10, C.orange); f.engine(s * 5, 1, 0); }
+    return {turret: [0, 7, 1, .8], lamps: [[-3, 3, 13], [3, 3, 13]]};
+  },
+  // DISCO BALL: a ball of mirrors on a belt of guns
+  disco(v, f) {
+    const M = [0xff5adc, 0x3fe6ff, 0xffd84a, 0x9a6cff, C.white, C.white]; for (let x = -8; x <= 8; x++) for (let y = -6; y <= 10; y++) for (let z = -8; z <= 8; z++) { const d = Math.hypot(x, y - 2, z); if (d < 8.3 && d > 6) v.set(x, y, z, M[Math.abs(Math.floor(x / 2) * 7 + Math.floor(y / 2) * 3 + Math.floor(z / 2) * 5) % 6]); }
+    for (let x = -11; x <= 11; x++) for (let z = -11; z <= 11; z++) { const d = Math.hypot(x, z); if (d > 8 && d < 11.2) v.box(x, 1, z, x, 2, z, d > 10 ? C.orange : C.dark); }
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, x = Math.round(Math.cos(a) * 12), z = Math.round(Math.sin(a) * 12); v.box(x - 1, 1, z - 1, x + 1, 3, z + 1, k === 2 ? C.white : C.grey); }
+    for (const s of [-1, 1]) f.engine(s * 4, 1, -12);
+    return {turret: [0, 11, 0, .9], lamps: [[-3, 2, 13], [3, 2, 13]]};
+  },
+  // GOLD TOOTHPICK: two gold rails and a very long point
+  rail(v, f) {
+    const G = 0xf2c230, GD = 0xb88410; v.box(-3, 0, -14, 3, 4, 2, C.dark); v.box(-2, 5, -10, 2, 6, -3, G); v.box(-1, 5, -2, 1, 6, 0, C.glass);
+    for (const s of [-1, 1]) { v.box(s * 2, 1, 3, s * 2, 3, 24, G); v.box(s * 3, 1, 3, s * 3, 2, 12, GD); for (let z = 5; z < 24; z += 5) v.box(s * 3, 2, z, s * 3, 3, z + 1, 0x3fe6ff); for (let k = 0; k < 9; k++) v.box(s * (4 + k), 1, -14 - Math.floor(k * .3), s * (4 + k), 2, -4 - k, k > 6 ? C.orange : G); v.box(s * 3 - 1, 1, -17, s * 3 + 1, 3, -15, C.darker); f.engine(s * 3, 2, -18); }
+    v.box(0, 2, 3, 0, 2, 30, 0xfff2a0); v.box(-1, 1, 25, 1, 3, 25, GD); v.box(0, 2, 31, 0, 2, 33, C.white);
+    return {turret: [0, 7, -7, .7], lamps: [[-2, 3, 4], [2, 3, 4]]};
+  },
+  // MONEY GRABBER: a crab with two great claws and its eyes on stalks
+  crab(v, f) {
+    const R = 0xd8442a, RD = 0x9c2c1c; for (let x = -11; x <= 11; x++) for (let y = 0; y <= 7; y++) for (let z = -9; z <= 6; z++) if (Math.hypot(x / 11.4, (y - 2) / 6, (z + 1) / 8.6) < 1) v.set(x, y, z, y < 2 ? RD : R);
+    for (const s of [-1, 1]) {
+      v.box(s * 9, 2, 4, s * 12, 4, 8, RD); v.box(s * 10, 1, 9, s * 15, 5, 13, R); v.box(s * 13, 1, 14, s * 15, 5, 19, R); v.box(s * 9, 1, 14, s * 10, 5, 17, R); v.box(s * 12, 2, 18, s * 12, 4, 19, C.cream); v.box(s * 11, 2, 15, s * 11, 4, 16, C.cream);   // the claws, open
+      v.box(s * 3, 7, 4, s * 3, 10, 4, RD); v.box(s * 2, 10, 4, s * 4, 12, 6, C.white); v.box(s * 3, 11, 7, s * 3, 11, 7, C.darker);
+      for (const z of [-7, -3, 1]) { v.box(s * 11, 1, z, s * 14, 2, z + 1, R); v.box(s * 14, -1, z, s * 14, 1, z + 1, RD); } v.box(s * 4 - 1, 2, -12, s * 4 + 1, 5, -9, C.dark); f.engine(s * 4, 3, -13);
+    }
+    v.box(-3, 3, 6, 3, 3, 7, C.darker); v.box(-2, 8, -4, 2, 8, 0, 0x7dff6a);
+    return {turret: [0, 8, -3, 1.1], lamps: [[-6, 3, 7], [6, 3, 7]]};
+  },
   // a tiered fortress with four engines
   bastion(v, f) {
     v.box(-9, 0, -10, 9, 8, 10, C.cream); v.box(-6, 9, -7, 6, 11, 7, C.cream); v.box(-3, 12, -3, 3, 12, 3, C.grey); v.box(-9, 0, -10, 9, 1, 10, C.tealD);

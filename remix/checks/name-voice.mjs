@@ -23,7 +23,7 @@ for (const l of lines) if (/[A-Za-z]/.test(l)) {
   const long = l.split(/(?<=[.!?:])\s+/).filter((s) => s.split(/\s+/).length > 14);
   if (long.length) ok(false, `a sentence is too long to read at a glance: ${long[0]}`);
 }
-ok(lines.length > 20 && new Set(Object.values(CLASSES).map((k) => k.name)).size === 5, `${lines.length} names and messages checked: short sentences, five distinct ship names`);
+ok(lines.length > 20 && new Set(Object.values(CLASSES).map((k) => k.name)).size === 12, `${lines.length} names and messages checked: short sentences, twelve distinct ship names`);
 const dry = /(rude|rock is fine|rustbucket|sunk cost|overdraft|duct-tape|small mercies|broke|rent)/i;
 ok(lines.filter((l) => dry.test(l)).length >= 6 && dry.test(page), 'the voice is there: rent, debt, rust and rude rocks, not tool-tip prose');
 process.exit(bad ? 1 : 0);

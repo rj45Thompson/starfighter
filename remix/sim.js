@@ -5,16 +5,32 @@ export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 54, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
 // ship classes: a gun is [sideways offset, angle, damage share, bolt speed]; one volley costs `cost` energy
 export const CLASSES = {
-  cinder: {name: 'Rustbucket', tier: 1, hull: 60, r: 12, half: 17, pace: 1, cost: 8, next: ['kite', 'maul'], regen: 20, drill: 1, hold: BAR, about: 'one bolt', guns: [[0, 0, 1, 520]],
+  cinder: {name: 'Rustbucket', tier: 1, hull: 60, r: 12, half: 17, pace: 1, cost: 8, next: ['kite', 'maul', 'mole', 'needle', 'blunder'], regen: 20, drill: 1, hold: BAR, about: 'one bolt', guns: [[0, 0, 1, 520]],
     shape: [[16, 0], [-12, 10], [-6, 0], [-12, -10]]},
-  kite: {name: 'Skimmer', tier: 2, hull: 95, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron'], regen: 42, drill: .97, hold: 6, about: 'quick, twin bolts', guns: [[-8, 0, .85, 580], [8, 0, .85, 580]],
+  kite: {name: 'Skimmer', tier: 2, hull: 95, r: 15, half: 24, pace: 1.12, cost: 11, next: ['heron', 'hornet'], regen: 42, drill: .97, hold: 6, about: 'quick, twin bolts', guns: [[-8, 0, .85, 580], [8, 0, .85, 580]],
     shape: [[20, 0], [2, 5], [-8, 18], [-14, 15], [-8, 3], [-14, 0], [-8, -3], [-14, -15], [-8, -18], [2, -5]]},
-  maul: {name: 'Bruiser', tier: 2, hull: 135, r: 17, half: 28, pace: .98, cost: 14, next: ['bastion'], regen: 54, drill: 1, hold: 6, about: 'tough, one heavy slug', guns: [[0, 0, 1.8, 430]],
+  maul: {name: 'Bruiser', tier: 2, hull: 135, r: 17, half: 28, pace: .98, cost: 14, next: ['bastion', 'disco'], regen: 54, drill: 1, hold: 6, about: 'tough, one heavy slug', guns: [[0, 0, 1.8, 430]],
     shape: [[14, 6], [18, 11], [-2, 14], [-16, 11], [-12, 0], [-16, -11], [-2, -14], [18, -11], [14, -6]]},
   heron: {name: 'Gunfan', tier: 3, hull: 150, r: 18, half: 32, pace: 1.15, cost: 14, next: [], regen: 70, drill: 1.25, hold: 44, about: 'three-way fan', guns: [[0, -.16, .8, 600], [0, 0, 1, 600], [0, .16, .8, 600]],
     shape: [[26, 0], [6, 4], [2, 22], [-6, 24], [-6, 6], [-18, 9], [-13, 0], [-18, -9], [-6, -6], [-6, -24], [2, -22], [6, -4]]},
-  bastion: {name: 'Tin fortress', tier: 3, hull: 175, r: 22, half: 38, pace: .95, cost: 22, next: [], regen: 85, drill: 2.2, hold: 44, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
+  bastion: {name: 'Tin fortress', tier: 3, hull: 168, r: 22, half: 38, pace: .95, cost: 22, next: [], regen: 85, drill: 2.2, hold: 44, about: 'armoured, two slugs and a tail gun', guns: [[-12, 0, 1.1, 440], [12, 0, 1.1, 440], [0, Math.PI, 1.2, 440]],
     shape: [[20, 8], [20, 16], [-4, 22], [-20, 16], [-24, 0], [-20, -16], [-4, -22], [20, -16], [20, -8], [6, 0]]},
+  // the rest of the yard (12-30). rate: how much slower (or faster) than the usual gun, life: how long a bolt flies, keep: how close it likes to fight,
+  // ore: what its bolts do to rock when that is not its drill, pierce: how many rocks a bolt goes through, seek: how hard it steers after a ship, pull: how much wider its magnet reaches. Weights come from checks/ship-balance.mjs
+  mole: {name: 'Digger', tier: 2, hull: 170, r: 17, half: 27, pace: .98, cost: 9, next: ['crab', 'bastion'], regen: 46, drill: 1.6, pull: 1.4, hold: 14, about: 'mines fast, wide magnet, small gun', guns: [[0, 0, 1.27, 500]],
+    shape: [[20, 0], [10, 9], [-2, 13], [-15, 12], [-13, 0], [-15, -12], [-2, -13], [10, -9]]},
+  needle: {name: 'Long Shot', tier: 2, hull: 120, r: 14, half: 29, pace: 1.04, cost: 22, next: ['rail', 'heron'], regen: 46, drill: .9, ore: 1.05, hold: 6, rate: 2.3, life: .85, keep: 330, about: 'slow gun, very long reach', guns: [[0, 0, 3.6, 860]],
+    shape: [[29, 0], [8, 3], [-4, 9], [-14, 12], [-10, 3], [-18, 0], [-10, -3], [-14, -12], [-4, -9], [8, -3]]},
+  blunder: {name: 'Blunderbus', tier: 2, hull: 180, r: 17, half: 27, pace: 1.06, cost: 15, next: ['disco', 'hornet'], regen: 50, drill: 1, ore: .66, hold: 6, rate: 1.5, life: .54, keep: 90, about: 'five pellets, best up close', guns: [[0, -.24, .79, 520], [0, -.12, .79, 540], [0, 0, .79, 560], [0, .12, .79, 540], [0, .24, .79, 520]],
+    shape: [[17, 10], [14, 13], [-16, 13], [-18, 8], [-18, -8], [-16, -13], [14, -13], [17, -10]]},
+  hornet: {name: 'Hornet', tier: 3, hull: 160, r: 17, half: 30, pace: 1.12, cost: 15, next: [], regen: 72, drill: 1.2, ore: 1.52, hold: 44, rate: 1.35, life: 1.7, seek: 3.6, keep: 260, about: 'stings that follow their target', guns: [[-10, -.16, 1.52, 430], [10, .16, 1.52, 430]],
+    shape: [[24, 0], [12, 7], [6, 22], [-6, 20], [-2, 7], [-24, 3], [-24, -3], [-2, -7], [-6, -20], [6, -22], [12, -7]]},
+  disco: {name: 'Disco Ball', tier: 3, hull: 160, r: 21, half: 26, pace: 1.02, cost: 20, next: [], regen: 80, drill: 1.4, ore: 3.8, hold: 44, rate: 1.6, life: .8, keep: 110, about: 'shoots all ways at once', guns: [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [0, k * Math.PI / 4, k ? .74 : 1.5, 470]),
+    shape: [[24, 0], [17, 17], [0, 24], [-17, 17], [-24, 0], [-17, -17], [0, -24], [17, -17]]},
+  rail: {name: 'Gold Toothpick', tier: 3, hull: 152, r: 16, half: 36, pace: 1.06, cost: 34, next: [], regen: 78, drill: 1.1, ore: 2.1, hold: 44, rate: 2.7, life: .8, pierce: 3, keep: 360, about: 'one huge bolt, goes through rocks', guns: [[0, 0, 4.3, 1000]],
+    shape: [[36, 0], [10, 4], [2, 14], [-16, 16], [-12, 5], [-24, 0], [-12, -5], [-16, -16], [2, -14], [10, -4]]},
+  crab: {name: 'Money Grabber', tier: 3, hull: 185, r: 22, half: 32, pace: .97, cost: 16, next: [], regen: 80, drill: 2.2, ore: 2.7, pull: 1.5, hold: 60, about: 'eats rocks whole, huge magnet', guns: [[-13, 0, .76, 480], [13, 0, .76, 480]],
+    shape: [[28, 8], [30, 16], [18, 21], [4, 17], [-18, 19], [-22, 0], [-18, -19], [4, -17], [18, -21], [30, -16], [28, -8], [12, 0]]},
 };
 export const cap = (s) => CLASSES[s.cls].tier + 1;
 export const maxed = (s) => STATS.every((k) => s.stat[k] >= cap(s));
@@ -33,7 +49,7 @@ export const TECH = {
   charter: {name: 'Fine print', about: 'your worlds are dearer to take', cost: 80, needs: ['terraces', 'lattice']},
 };
 const has = (o, k) => !!o.tech && o.tech.includes(k);
-export const magnet = (s) => MAGNET * (has(s, 'lodestone') ? 1.6 : 1);
+export const magnet = (s) => MAGNET * (has(s, 'lodestone') ? 1.6 : 1) * (CLASSES[s.cls].pull || 1);
 export const open = (s) => Object.keys(TECH).filter((k) => !has(s, k) && TECH[k].needs.every((n) => has(s, n)));
 export const science = (w, s) => w.worlds.reduce((n, p) => p.owner === s.id ? n + p.pop * .04 * (1 + 1.5 * (p.levels.lab || 0)) : n, 0);
 function study(w, s, dt) {
@@ -56,7 +72,7 @@ export function stats(s) {
   const v = s.stat, k = CLASSES[s.cls], big = 1 + .25 * (k.tier - 1), [base, per] = AGILE[k.tier - 1], [tbase, tper] = AGILE_TURN[k.tier - 1];
   return {hullMax: k.hull, radius: k.r, shieldMax: 40 * big * (1 + .25 * v.shield) * (has(s, 'lattice') ? 4 / 3 : 1), shieldRegen: 6 * big * (1 + .25 * v.shield),
     energyMax: 100 * big * (1 + .25 * v.energy), energyRegen: k.regen * (1 + .25 * v.energy), accel: 260 * k.pace * (base + per * v.speed) * (has(s, 'longburn') ? 1.15 : 1),
-    turnRate: 3.5 * Math.sqrt(k.pace) * (tbase + tper * v.turn), damage: 10 * (1 + .15 * v.damage), cooldown: .28 / (1 + .12 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
+    turnRate: 3.5 * Math.sqrt(k.pace) * (tbase + tper * v.turn), damage: 10 * (1 + .15 * v.damage), cooldown: .28 * (k.rate || 1) / (1 + .12 * v.fire), cost: k.cost * (has(s, 'coldcells') ? .75 : 1)};
 }
 export const SHIELD_WAIT = 3, MEND_WAIT = 10, MEND = 2;
 export function refill(s) { const m = stats(s); s.hp = m.hullMax; s.shield = m.shieldMax; s.energy = m.energyMax; }
@@ -298,6 +314,7 @@ export function step(w, inputs = {}, dt = DT) {
   }
   // shots fly and crack rocks: a big rock becomes two smaller ones, every break drops gems
   for (const b of w.shots) {
+    if (b.seek) steer(w, b, dt);
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
     if (b.atGuard) { const d = b.life > 0 && w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 12); if (d) { d.hp -= b.dmg; b.life = 0; } continue; }   // meant for a guard ship: nobody else is hit
     if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by && (!b.auto || by.bot)) by.safe = 0; break; }
@@ -305,9 +322,9 @@ export function step(w, inputs = {}, dt = DT) {
     if (b.life > 0 && b.by !== 'scrap') { const sc = w.scraps.find((q) => dist(q, b) < 13); if (sc) { sc.hp -= b.dmg; b.life = 0; say(w, 'scraphit', sc, b.by); } }
     if (b.life > 0) { const hv = w.harvs.find((q) => q.by !== b.by && dist(q, b) < 26); if (hv) { hv.hp -= b.dmg; b.life = 0; if (!hv.alarm || w.t > hv.alarm) { hv.alarm = w.t + 4; say(w, 'halarm', hv, hv.by); } } }
     if (b.life > 0) { const mi = w.miners.find((q) => q.by !== b.by && q.st !== 'dock' && q.st !== 'dead' && dist(q, b) < 7); if (mi && rnd(w) < .45) { b.life = 0; mi.hp--; if (mi.hp <= 0) killMiner(w, mi); } }   // small and quick: most bolts fly past
-    const i = w.rocks.findIndex((o) => dist(o, b) < o.r);
+    const i = w.rocks.findIndex((o) => o !== b.past && dist(o, b) < o.r);
     if (i < 0 || b.life <= 0) continue;
-    const o = w.rocks[i]; b.life = 0;
+    const o = w.rocks[i]; if (b.pierce > 0 && !shelled(w, o)) { b.pierce--; b.past = o; } else b.life = 0;
     if (shelled(w, o)) { say(w, 'spark', {x: b.x, y: b.y}, b.by); const sh = w.ships.find((q) => q.id === b.by); if (sh && (!sh.armoured || w.t > sh.armoured + 12)) { sh.armoured = w.t; say(w, 'armor', {x: b.x, y: b.y, n: shellLeft(w, o), lock: Math.max(0, Math.ceil(o.lock - w.t))}, sh.id); } continue; }   // bolts bounce off the sealed core
     if (o.g || o.fromG) say(w, 'carve', {x: b.x, y: b.y}, b.by);   // every shot that lands on a giant's section chips it (block chips + pop)
     o.hp = (o.hp ?? toughness(o)) - (b.ore ?? b.dmg);
@@ -545,9 +562,18 @@ function fire(w, s, m) {
   say(w, 'shot', s, s.id);
   s.cool = m.cooldown; s.energy -= m.cost; // the launch grace ends when a shot lands on a ship (below), not when you mine
   const a = s.gun ?? s.a, c = Math.cos(a), n = Math.sin(a);
-  for (const [off, ang, share, v] of CLASSES[s.cls].guns)
-    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: s.vx + Math.cos(a + ang) * v, vy: s.vy + Math.sin(a + ang) * v, life: 1.2, dmg: m.damage * share, ore: m.damage * share * CLASSES[s.cls].drill, by: s.id});
+  const k = CLASSES[s.cls];
+  for (const [off, ang, share, v] of k.guns)
+    w.shots.push({x: wrap(s.x - n * off, W), y: wrap(s.y + c * off, H), vx: s.vx + Math.cos(a + ang) * v, vy: s.vy + Math.sin(a + ang) * v, life: k.life || 1.2, dmg: m.damage * share, ore: m.damage * share * (k.ore || k.drill), by: s.id, ...(k.pierce && {pierce: k.pierce}), ...(k.seek && {seek: k.seek})});
 }
+// a sting turns after the nearest enemy in front of it: ships first, then drones
+function steer(w, b, dt) {
+  const v = Math.hypot(b.vx, b.vy), a = Math.atan2(b.vy, b.vx); let best = null, bd = 330;
+  for (const l of [w.ships, w.drones, w.scraps]) { for (const o of l) { if ((o.id === b.by || o.by === b.by) || !(o.hp > 0) || o.safe > 0 || o.out) continue; const [dx, dy] = delta(b.x, b.y, o.x, o.y), d = Math.hypot(dx, dy); if (d < bd && (dx * b.vx + dy * b.vy) > .3 * d * v) { bd = d; best = [dx, dy]; } } if (best) break; }
+  if (!best) return; const off = wrap(Math.atan2(best[1], best[0]) - a + Math.PI, 2 * Math.PI) - Math.PI, t = a + Math.max(-b.seek * dt, Math.min(b.seek * dt, off)); b.vx = Math.cos(t) * v; b.vy = Math.sin(t) * v;
+}
+/** how far a ship's bolts reach, and how close it likes to be */
+export const reach = (cls) => { const k = CLASSES[cls]; return Math.min(460, k.guns[0][3] * (k.life || 1.2) * .92); };
 export const DWELL = 1; // passing over is not paying with points
 // a ship in reach of a world that is not its own unloads its bar there, gem by gem, until the claim is paid
 function stepWorlds(w, dt) {
@@ -870,7 +896,7 @@ export const settler = (w, s) => (+s.id.slice(3) + w.seed * 7 + (w.seed >> 2)) %
 export function botInput(w, s) {
   const out = {}, m = stats(s), beat = Math.floor(w.t * 10) % 2;
   if (s.points && beat) { const low = STATS.filter((k) => s.stat[k] < cap(s)).sort((a, b) => s.stat[a] - s.stat[b])[0]; if (low) out.spend = low; }
-  if (maxed(s) && beat) { const next = CLASSES[s.cls].next; if (next.length) out.evolve = next[+s.id.slice(3) % next.length]; }
+  if (maxed(s) && beat) { const next = CLASSES[s.cls].next; if (next.length) out.evolve = next[(+s.id.slice(3) + (w.seed || 0)) % next.length];   // another mix of ships every match }
   // they pick a fight only up close, or with whoever is unloading at one of their worlds; hurt, they break off
   const mine = beat && w.worlds.find((p) => p.owner === s.id && p.build !== wish(p));
   if (mine) out.build = mine.id + ':' + wish(mine);
@@ -883,7 +909,7 @@ export function botInput(w, s) {
   const dest = trained && (s.bar >= 5 || s.at && s.bar) ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 60) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id && !p.home) : null) : null;
   if (foe && weak) { goal = foe; run = true; }
   // a captain starts a fight only in good shape and in its hunting spells (every other 20 s), or to defend its world; else it only shoots back
-  else if (foe && (s.lastBy === foe.id && s.calm < 3 || (s.hp + s.shield) > .85 * (m.hullMax + m.shieldMax) && (foe.at && w.worlds.some((p) => p.owner === s.id && p.id === foe.at) || Math.floor(w.t / 20 + +s.id.slice(3)) % 2 === 0))) { goal = foe; keep = 190; shoot = true; }
+  else if (foe && (s.lastBy === foe.id && s.calm < 3 || (s.hp + s.shield) > .85 * (m.hullMax + m.shieldMax) && (foe.at && w.worlds.some((p) => p.owner === s.id && p.id === foe.at) || Math.floor(w.t / 20 + +s.id.slice(3)) % 2 === 0))) { goal = foe; keep = CLASSES[s.cls].keep || 190; shoot = true; }
   else if (dest) { goal = dest; keep = dest.r * .6; }
   else if (gem) goal = gem;
   else if (rock) { goal = rock; keep = rock.r + 130; shoot = true; }
@@ -913,7 +939,7 @@ export function botInput(w, s) {
   const speed = Math.hypot(s.vx, s.vy), aim = turnTo(ax, ay), go = run || d > keep, off = go ? turnTo(dx, dy) : aim;
   out.turn = Math.max(-1, Math.min(1, off * 6));
   out.thrust = go && Math.abs(off) < .9 && speed < (gem && goal === gem ? 210 : 290) ? 1 : 0;
-  out.fire = shoot && Math.abs(aim) < (foe ? .14 : .2) && d < 460 && s.energy > (foe ? 8 : 20) ? 1 : 0;
+  out.fire = shoot && Math.abs(aim) < (foe ? .14 : .2) && d < reach(s.cls) && s.energy > (foe ? 8 : 20) ? 1 : 0;
   return out;
 }
 

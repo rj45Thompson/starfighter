@@ -2,7 +2,7 @@
 // Every draw* takes the game object and screen place opts {x, y, colour}; it returns false while the pictures
 // are not there (still loading, or failed), so the caller can fall back to its own plain shapes.
 
-export const SHIPS = ['cinder', 'kite', 'maul', 'heron', 'bastion'];
+export const SHIPS = ['cinder', 'kite', 'maul', 'heron', 'bastion', 'mole', 'needle', 'blunder', 'hornet', 'disco', 'rail', 'crab'];
 export const ROCK_KINDS = 3, ROCK_FRAMES = 36, ROCK_COLS = 6, GEM_FRAMES = 12, WORLD_KINDS = 7;
 export const SCALE = {pc: 2.4, phone: 1.3}; // sprite pixels per world unit
 export const FILES = [...SHIPS, 'drone', 'station', 'gem',
@@ -71,7 +71,7 @@ function craft(ctx, name, o, t, opts) {
   // a soft dark halo first, so a dark hull never melts into a rock of its own colour; the hull itself is lifted a little, and the drive always glows
   ctx.drawImage(shade(), -w * .75, -w * .75, w * 1.5, w * 1.5);
   ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glow('#ff9a45', .55), -half * K - w * .14, -h * .12, w * .34, h * .24); ctx.globalCompositeOperation = 'source-over';
-  if ('filter' in ctx) ctx.filter = 'brightness(1.5) contrast(1.06)';
+  if ('filter' in ctx) ctx.filter = 'brightness(1.12)';
   ctx.drawImage(pic, -w / 2, -h / 2, w, h);
   if ('filter' in ctx) ctx.filter = 'none';
   ctx.restore();

@@ -9,3 +9,5 @@ art/ship-block.webp: the block ship (ship3d.js) rendered by tools/shippic.mjs; n
 3d/tower.glb: defence-turret.glb from tripo-out/minebot (same), 339 to 139 KB (webp 512, simplify 0.35).
 3d/yard.glb: tripo-out/astro-miner/low/colony-station-v2.glb (107 KB, as delivered).
 3d/raider.glb: pirate-raider.glb from tripo-out/minebot, 427 to 120 KB (not drawn yet).
+
+cinder, kite, maul, heron, bastion, mole, needle, blunder, hornet, disco, rail, crab (.webp): our own block models (ship3d.js), rendered from above.

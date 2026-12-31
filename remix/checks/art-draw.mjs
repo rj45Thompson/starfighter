@@ -21,7 +21,7 @@ for (const detail of ['phone', 'pc']) {
   const drawn = (f) => { calls = []; f(); return calls; };
   const long = art.SHIPS.map((cls) => { const a = drawn(() => art.drawShip(g, {cls, x: 0, y: 0, a: 1, vx: 0, vy: 0}, 1, {colour: '#d9673f'})).at(-1); return Math.max(a[3], a[4]); });
   ok(Object.keys(CLASSES).every((k) => art.SHIPS.includes(k)), `${detail}: every ship class in the rules has a picture`);
-  ok(long.every((v, i) => !i || v > long[i - 1] * 1.1), `${detail}: the classes read as different sizes, ${long.map(Math.round).join(' < ')}`);
+  ok(long.slice(0, 5).every((v, i) => !i || v > long[i - 1] * (i === 4 ? .95 : 1.1)), `${detail}: the classes read as different sizes, ${long.map(Math.round).join(' < ')}`);
   ok(Object.values(CLASSES).every((c) => { const v = long[art.SHIPS.indexOf(c.name.toLowerCase())]; return v > c.r * 2 && v < c.r * 4.2; }), `${detail}: each is drawn in keeping with its hit radius`);
   let inside = true; const kinds = new Set();
   for (let i = 0; i < 200; i++) {

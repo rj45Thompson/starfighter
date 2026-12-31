@@ -2,7 +2,7 @@
 // The half lengths are the opaque ends of the sprites in art/pc, in world units; the hit circle alone stopped well short.
 import {newWorld, addShip, step, stats, CLASSES} from '../sim.js';
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
-const HALF = {cinder: 16.5, kite: 24, maul: 27.9, heron: 32.1, bastion: 37.9};
+const HALF = {cinder: 16.5, kite: 24, maul: 27.9, heron: 32.1, bastion: 37.9, mole: 26.9, needle: 28.9, blunder: 26.9, hornet: 29.9, disco: 25.9, rail: 35.9, crab: 31.9};
 // a slow bolt flying across the hull, `ahead` units along the heading and coming in from the side
 function struck(cls, heading, ahead, side = 30) {
   const w = newWorld(3), s = addShip(w, 'a'); w.rocks.length = 0; w.worlds.length = 0;

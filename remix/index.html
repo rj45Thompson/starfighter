@@ -138,7 +138,7 @@ body.cam3 #start{background:linear-gradient(180deg,rgba(4,6,24,.6),rgba(4,6,24,.
 body:has(#menu[style*="flex"],#end[style*="flex"]) :is(#hud,#stick,#knob,#fire,#laser,#build,#pauseq,#tray,#traypanel,#view,#gun,#mute,#pause,#colonies,#note,#adv,#clock,#alert,#retreat){visibility:hidden!important}
 body.cam3:has(#menu[style*="flex"],#end[style*="flex"]) #c{opacity:0!important}
 body.hq #base{padding-top:36px}
-#base .tile img{filter:brightness(2.1) contrast(1.1) saturate(1.2) drop-shadow(0 0 4px rgba(120,200,255,.7))}
+#base .tile img{filter:brightness(1.08) drop-shadow(0 0 3px rgba(120,200,255,.45))}
 @media (max-height:460px){#base .tile{min-height:50px;padding:0}#base .tile small{font-size:10px;line-height:11px}#base .tile b{font-size:12px;line-height:13px}#base .grid.ship .tile{min-height:46px}#base h3{margin:4px 0 2px}#base .tile svg,#base .tile img{height:24px}}
 body.hq #adv{top:6px!important;bottom:auto!important;left:52px!important;right:8px!important;width:auto!important;margin:0!important}
 body.cam3 #end #holds{display:none}body.cam3 #end .box{background:rgba(6,10,30,.72)!important;border:3px solid #3cc8cc!important;border-image:none!important;border-radius:0}
@@ -256,7 +256,7 @@ body.rts #build.has{display:flex}
 @media (max-width:620px){#base .grid{grid-template-columns:repeat(2,1fr)}#base .grid.ship{grid-template-columns:repeat(3,1fr)}}
 #base .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;min-height:64px;box-sizing:border-box;padding:2px;border:7px solid transparent;border-image:url(ui/go.svg) 14 fill / 7px;background:none;color:#1c0d02;text-align:center;font-weight:900}
 #base .tile b{font-size:13px;line-height:14px}#base .tile small{font-size:11px;line-height:12px;font-weight:700}#base .tile u{text-decoration:none;font-size:13px;line-height:15px;margin-top:auto}
-#base .tile svg,#base .tile img{width:38px;height:30px;object-fit:contain}
+#base .tile svg,#base .tile img{width:38px;height:30px;object-fit:contain}@media (min-height:461px){#base .tile img{width:84px;height:46px}}
 #base .grid.ship .tile{min-height:58px}
 #base .tile.no{border-image-source:url(ui/quiet.svg);color:#aab5e6}
 #base .tile.done{border-image-source:url(ui/quiet-down.svg);color:#6fe0a8}
@@ -1729,7 +1729,7 @@ function hud() {
   document.body.classList.toggle('calm', me.hp >= v.hullMax - .5 && me.shield >= v.shieldMax - .5 && me.energy > v.energyMax * .4); // nothing wrong: the three bars and the colony cards step aside while you fly
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}${me.hp > 0 && me.energy < v.cost ? ' \u00b7 LOW' : ''}`);
   for (const id of ['fire', 'energy']) $(id).classList.toggle('dry', me.hp > 0 && me.energy < v.cost); // not enough for a volley
-  const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next : [];
+  const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next.filter((id) => !q.has('online') || ['kite', 'maul', 'heron', 'bastion'].includes(id)) : [];   // the shared arena's server still knows the first ships only
   if ($('tier').dataset.for !== can.join()) {
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
     can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.innerHTML = `<img alt="" src="${art.url(id)}"><span>${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}Refit: ${k.name}<small>${k.about}</small></span>`; b.title = `${k.name}: ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
