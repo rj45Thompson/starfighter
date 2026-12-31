@@ -1,7 +1,7 @@
 // The play log on a phone: a match played by touch is written down, SEND MY GAME LOG on the pause menu and the end screen copies it, it is still there after a reload, and it costs next to nothing.   node checks/playlog-page.mjs [folder for stills]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath, pathToFileURL} from 'node:url'; import {story} from '../tools/readlog.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), out = process.argv[2]; if (out) fs.mkdirSync(out, {recursive: true});
-const {chromium} = await import(pathToFileURL(path.join(process.env.PLAYWRIGHT_DIR || 'node_modules/playwright-core', 'index.mjs')).href);
+const {chromium} = await import(process.env.PLAYWRIGHT || 'playwright');
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.woff2': 'font/woff2', '.json': 'application/json'};
 const srv = http.createServer((q, r) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = path.join(root, p === '/' ? 'index.html' : p); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'last-modified': fs.statSync(f).mtime.toUTCString()}); fs.createReadStream(f).pipe(r); });

@@ -10,6 +10,7 @@ import {buildingModel} from './bldg3d.js';
 import {rockModel} from './rock3d.js';
 import {makeChipper} from './chip3d.js';
 import {makeJuice} from './juice3d.js';
+import {makeFinish} from './finish3d.js';
 import {Vox as VoxB} from './voxel.js';
 import {makeRock} from './carve/carve.js';
 import {RockMesh, Chips, rockMaterial} from './carve/three.js';   // B1b: core/carve (anchor-demo 9958dda4), one cut-for-real section per giant
@@ -47,6 +48,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   scene.add(new T.HemisphereLight(0xa8c0ff, 0x6a4a8a, 2.1));
   const key = new T.DirectionalLight(0xffd2a0, 4.6); key.position.set(-500, 700, -300); scene.add(key);
   const rim = new T.DirectionalLight(0x8f78ff, 2.8); rim.position.set(600, 180, 500); scene.add(rim);
+  const FIN = D ? null : makeFinish(T, key.position), made3 = (o, kind) => { if (FIN) o.traverse((x) => { if (x.isMesh && x.material.isMeshLambertMaterial && !x.material.transparent && x.name !== 'head') FIN.on(x.material, kind); }); return o; };   // metal, rock and gem: how each takes the light (finish3d.js)
 
   // the sky: the repo's own nebula and galaxy pictures, far off, and the arena's stars
   const tex = new T.TextureLoader();
@@ -107,7 +109,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   // models, fetched when first wanted
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = {}, pending = {};
   function want(name) {
-    { const rm = /^rock(\d+)(_hi|_lo|_far)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.rock(+rm[1]) || (D ? D.trim : (m) => m)(rockModel(T, +rm[1], rm[2] === '_far' ? 'far' : rm[2] === '_lo', theme.stone, theme.ore, theme.stoneGlow)))); }
+    { const rm = /^rock(\d+)(_hi|_lo|_far)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.rock(+rm[1]) || (D ? D.trim : (m) => made3(m, 'rock'))(rockModel(T, +rm[1], rm[2] === '_far' ? 'far' : rm[2] === '_lo', theme.stone, theme.ore, theme.stoneGlow, !D)))); }
     if (VOX.has(name)) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.ship(name) || shipModel(T, name)));
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .3); if (name.startsWith('rock')) { m.color.setRGB(1.6, 1.38, 1.1); m.emissive = new T.Color(0x241a38); } if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
@@ -124,20 +126,20 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   function tinted(mat, colour, strength, name) {
     const k = mat.uuid + colour + strength + name; let m = looks.get(k);
     if (!m) {
-      m = mat.clone();    // hulls take a share of their captain's colour: chunky toy paint, not grey metal
+      m = mat.clone(); m.userData.finish = 0;    // hulls take a share of their captain's colour: chunky toy paint, not grey metal
       const c = new T.Color().setStyle(colour);
       m.onBeforeCompile = (sh) => { // the captain's colour on the edges of the hull, as the sprites carry it in their rim
         sh.uniforms.uRim = {value: c.multiplyScalar(strength)};
         sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uRim * pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.5);');
       };
-      m.customProgramCacheKey = () => 'rim';
+      m.customProgramCacheKey = () => 'rim'; if (FIN && VOX.has(name) && m.isMeshLambertMaterial && !m.transparent) FIN.on(m, 'metal');
       looks.set(k, m);
     }
     return m;
   }
   // gems growing out of the rocks, glowing in strong colours: this is what to shoot
   const GEM = [0x3fe6ff, 0xff5adc, 0x7dff6a], gemGeo = {}, gemMat = GEM.map((c) => new T.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: 1.9, roughness: .25, flatShading: true, toneMapped: false}));
-  const blockGem = new T.MeshBasicMaterial({vertexColors: true, toneMapped: false}); if (D) D.cut(blockGem);
+  const blockGem = new T.MeshBasicMaterial({vertexColors: true, toneMapped: false}); if (D) D.cut(blockGem); else FIN.on(blockGem, 'gem');
   function gems(name, r) {
     if (gemGeo[name]) return gemGeo[name];
     const pos = [], nor = [], q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), m4 = new T.Matrix4(), nm = new T.Matrix3(); let sd = name.length * 17 + 3; const rr = () => (sd = sd * 16807 % 2147483647) / 2147483647;
@@ -178,7 +180,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
     const make = (k, mat) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(k.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(k.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(k.c, 3)); const m = new T.InstancedMesh(g, mat, GN); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); return m; };
     const hm = new T.MeshLambertMaterial({vertexColors: true}); hm.onBeforeCompile = (sh) => {
       sh.vertexShader = 'attribute vec3 aRim; varying vec3 vRim;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRim = aRim;');
-      sh.fragmentShader = 'varying vec3 vRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vRim * pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.5);'); };
+      sh.fragmentShader = 'varying vec3 vRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vRim * pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 3.5);'); }; if (FIN) FIN.on(hm, 'metal');
     gd = {hull: make(hull, hm), fire: make(fire, new T.MeshBasicMaterial({vertexColors: true, transparent: true, opacity: .9, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false})), lamp: make(lamp, new T.MeshBasicMaterial({vertexColors: true, toneMapped: false}))};
     gd.rim = new T.InstancedBufferAttribute(new Float32Array(GN * 3), 3).setUsage(T.DynamicDrawUsage); gd.hull.geometry.setAttribute('aRim', gd.rim); return gd;
   }
@@ -195,7 +197,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   const planets = {}, PL = makePlanets(T), PLB = makePlanets(T, {block: true}), PMODE = new URLSearchParams(location.search).get('planets') || 'block';   // ?planets=round|block|mixed (mixed: the home world round, the others block)
   function planet(p) {
     const g = (PMODE === 'round' || PMODE === 'mixed' && p.home ? PL : PLB).get(p, art.worldKind(p));
-    if (!g.parent) scene.add(g);
+    if (!g.parent) { scene.add(g); if (FIN) FIN.on(g.children[0].material, 'ground'); }
     g.visible = true; planets[p.id] = g; return g;
   }
 
@@ -250,11 +252,11 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   }
 
   const kicks = {};
-  const NOCHIP = new URLSearchParams(location.search).get('chip') === '0' || new URLSearchParams(location.search).has('online'), juice = makeJuice(T, S, scene, phone, theme, D && D.at, D && D.cut), chipper = makeChipper(T, scene, juice, phone, D, theme.ore, theme.stoneGlow), jo = {size: (c) => SIZE[c] || 20};
+  const NOCHIP = new URLSearchParams(location.search).get('chip') === '0' || new URLSearchParams(location.search).has('online'), juice = makeJuice(T, S, scene, phone, theme, D && D.at, D && D.cut, FIN), chipper = makeChipper(T, scene, juice, phone, D, theme.ore, theme.stoneGlow, FIN), jo = {size: (c) => SIZE[c] || 20};
   // buildings stand upright on the rim of the planet that faces you: left shoulder, top, right shoulder, base on the ground, top pointing away from the planet,
   // each on a flat pad with a contact shadow; they face the camera (the planet turns under them), and carry the owner's colour as a lamp and lit windows
   const bld = {}, SLOT = {bay: [-.7, .42], tower: [0, .74], yard: [.7, .42]}, UP3 = new T.Vector3(0, 1, 0);
-  const padGeo = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), padMat = new T.MeshBasicMaterial({color: 0x0a0e24, transparent: true, opacity: .8, depthWrite: false}), shadowMat = new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: .35, depthWrite: false});
+  const padGeo = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), padMat = new T.MeshBasicMaterial({color: 0x0a0e24, transparent: true, opacity: D ? .8 : .42, depthWrite: false}), shadowMat = new T.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: .35, depthWrite: false});
   function decorate(s, p, col) {
     const B = bld[p.id] ||= {root: new T.Group()}, need = {bay: !!p.levels.bay, tower: (p.levels.battery || 0) > 0, yard: (p.levels.yard || 0) > 0};
     if (!B.root.parent) scene.add(B.root);
@@ -262,9 +264,9 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
     const e = cam.matrixWorld.elements, R = v.set(e[0], e[1], e[2]).clone().normalize(), U = new T.Vector3(e[4], e[5], e[6]).normalize(), F = new T.Vector3(e[8], e[9], e[10]).normalize();
     for (const k in need) {
       if (need[k] && !B[k]) {
-        const m = (models['b_' + k] ||= buildingModel(T, k));
+        const m = (models['b_' + k] ||= made3(buildingModel(T, k), 'metal'));
         const o = new T.Group(), inner = m.clone(true), pad = new T.Mesh(padGeo, padMat), sh = new T.Mesh(padGeo, shadowMat);
-        pad.scale.setScalar(.5); sh.scale.setScalar(.75); pad.position.y = .004; sh.position.y = .002; o.add(sh, pad, inner);
+        pad.scale.setScalar(D ? .5 : .4); sh.scale.setScalar(D ? .75 : .56); pad.position.y = .004; sh.position.y = .002; o.add(sh, pad, inner);
         
         const lamp = new T.Mesh(new T.SphereGeometry(.07, 10, 8), new T.MeshBasicMaterial({color: new T.Color(col), toneMapped: false})); lamp.position.y = 1.08; lamp.name = 'lamp'; inner.add(lamp);   // a lamp on top in the owner's colour
         o.userData = {inner, lamp, pads: [sh, pad]}; B[k] = o; B.root.add(o);
@@ -298,14 +300,14 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   botV.box(-1, 2, 3, 1, 4, 3, 0xffffff); botV.set(0, 3, 3, 0x161616); botV.box(-2, 1, 3, 2, 1, 3, 0x5a3a14);                   // the big eye and a strap
   botV.box(3, 1, 0, 4, 2, 1, 0xc4c8d0); botV.box(4, 3, 0, 5, 3, 0, 0xc4c8d0); botV.box(-4, 1, 0, -3, 2, 1, 0xffd51f);          // pick arm and the other arm
   botV.box(-1, 0, -3, -1, 0, -3, 0x333333); botV.box(1, 0, -3, 1, 0, -3, 0x333333);
-  const botGeo = botV.geometry(T, {size: 1 / 6, jitter: .03, seed: 4, center: true}), botMat = new T.MeshLambertMaterial({vertexColors: true, color: 0xd8d8d8, emissive: 0x2a2418});
+  const botGeo = botV.geometry(T, {size: 1 / 6, jitter: .03, seed: 4, center: true}), botMat = new T.MeshLambertMaterial({vertexColors: true, color: 0xd8d8d8, emissive: 0x2a2418}); if (FIN) FIN.on(botMat, 'metal');
   const MAXB = 40, botMesh = new T.InstancedMesh(botGeo, botMat, MAXB), lampMesh = new T.InstancedMesh(new T.BoxGeometry(.2, .2, .2), new T.MeshBasicMaterial({toneMapped: false}), MAXB), gemMesh = new T.InstancedMesh(new T.BoxGeometry(.26, .26, .26), new T.MeshBasicMaterial({color: 0x7dff6a, toneMapped: false}), MAXB);
   for (const m of [botMesh, lampMesh, gemMesh]) { m.count = 0; m.frustumCulled = false; scene.add(m); }
   const hv = new VoxB();
   hv.box(-12, 0, -9, 12, 2, 9, 0x3d414c); hv.box(-12, 0, -9, 12, 0, 9, 0x15858c); hv.box(-10, 3, -7, 10, 5, 7, 0xd8bd86); hv.box(-10, 3, -7, 10, 3, 7, 0xe8601a);
   hv.box(-4, 6, -3, 4, 9, 3, 0x15858c); hv.box(-2, 7, 3, 2, 9, 10, 0x8a8f98); hv.box(-5, 3, 8, 5, 6, 13, 0x25272e); hv.box(-4, 4, 12, 4, 6, 15, 0x8a8f98);   // the big scoop at the front
   hv.box(-12, 3, -9, -12, 7, -9, 0xe8601a); hv.box(12, 3, -9, 12, 7, -9, 0xe8601a); hv.box(-12, 3, 9, -12, 7, 9, 0xe8601a); hv.box(12, 3, 9, 12, 7, 9, 0xe8601a);
-  const hvGeo = hv.geometry(T, {size: 1 / 12, jitter: .04, seed: 8, center: 'bottom'}), harvMeshes = new Map(), lampGeo = new T.BoxGeometry(.1, .1, .1);
+  const hvGeo = hv.geometry(T, {size: 1 / 12, jitter: .04, seed: 8, center: 'bottom'}), harvMeshes = new Map(), lampGeo = new T.BoxGeometry(.1, .1, .1), hvMat = new T.MeshLambertMaterial({vertexColors: true, color: 0xd8d8d8, emissive: 0x30343c}); if (FIN) FIN.on(hvMat, 'metal');
   const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpV = new T.Vector3(), tmpS = new T.Vector3(), upY = new T.Vector3(0, 1, 0), tmpC = new T.Color();
   function miners(w, o, now, myCls) {
     let n = 0;
@@ -322,7 +324,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
     const seen = new Set();
     for (const h of w.harvs || []) {
       seen.add(h.id); let g3 = harvMeshes.get(h.id);
-      if (!g3) { g3 = new T.Group(); g3.add(new T.Mesh(hvGeo, new T.MeshLambertMaterial({vertexColors: true, color: 0xd8d8d8, emissive: 0x30343c}))); const lp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({color: o.colour(h.by), toneMapped: false})); lp.scale.setScalar(5); lp.position.set(0, 10.5, 0); g3.add(lp); g3.userData.lamp = lp; scene.add(g3); harvMeshes.set(h.id, g3); }
+      if (!g3) { g3 = new T.Group(); g3.add(new T.Mesh(hvGeo, hvMat)); const lp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({color: o.colour(h.by), toneMapped: false})); lp.scale.setScalar(5); lp.position.set(0, 10.5, 0); g3.add(lp); g3.userData.lamp = lp; scene.add(g3); harvMeshes.set(h.id, g3); }
       const [dx, dy] = S.delta(O.x, O.y, h.x, h.y); g3.position.set(dx, gy(dx, dy) - 2, dy); g3.scale.setScalar(26); g3.rotation.y = now * .1; g3.visible = true; g3.userData.lamp.material.color.set(o.colour(h.by));
     }
     for (const [id, g3] of harvMeshes) if (!seen.has(id)) { scene.remove(g3); harvMeshes.delete(id); }
@@ -337,9 +339,17 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
     if (n) { if (!NOCHIP) for (const k of [0, 1, 2]) if (models['rock' + k] && !models['rock' + k].userData.warm) { models['rock' + k].userData.warm = 1; chipper.warm(k, models['rock' + k]); } return; }
     if (!FIRST.slice(0, -1).every((k) => models[k])) return; ready = true;
     const own = '#fff', made = [take('cinder', own), take('raider', '#ff4a3a', .6), take('guard', '#ff4a3a', 1.1)], tmp = new T.Group(), white = new T.Color(0xffffff); guardParts(); for (const m of [pim, lampMesh, gd?.lamp]) if (m && !m.instanceColor) m.setColorAt(0, white);
-    for (const k in BUILDINGS) { const m = (models['b_' + k] ||= buildingModel(T, k)).clone(true); tmp.add(m); } tmp.add(new T.Mesh(padGeo, padMat), new T.Mesh(padGeo, shadowMat), new T.Mesh(hvGeo, new T.MeshLambertMaterial({vertexColors: true})), new T.Mesh(gemMesh.geometry, new T.MeshBasicMaterial({toneMapped: false})));
+    for (const k in BUILDINGS) { const m = (models['b_' + k] ||= made3(buildingModel(T, k), 'metal')).clone(true); tmp.add(m); } tmp.add(new T.Mesh(padGeo, padMat), new T.Mesh(padGeo, shadowMat), new T.Mesh(hvGeo, hvMat), new T.Mesh(gemMesh.geometry, new T.MeshBasicMaterial({toneMapped: false})));
     for (const k of [0, 1, 2]) for (const e of D && phone ? ['', '_lo', '_far'] : ['', '_lo']) instOf('rock' + k + e, models['rock' + k + e], k);
     scene.add(tmp); R.compile(scene, cam); scene.remove(tmp); for (const m of made) if (m) m.visible = false;
+  }
+  const SHINE = [.12, .11, .10], ORES = [[.10, .30, .34], [.32, .12, .28], [.16, .32, .14]], glowC = new T.Color();   // what a ship and the ore of a rock lend to what is near
+  // a shader asks the graphics card for its answers (and waits for them) when it is first drawn: every one is asked beforehand, one at a time, as soon as it says it is ready
+  const asked = new WeakSet(); let gunner = !!D;
+  function settle() {
+    for (const p of R.info.programs) if (!asked.has(p) && p.isReady()) { asked.add(p); p.getUniforms(); p.getAttributes(); return; }
+    if (gunner) return; gunner = true;   // then the gunner's seat: a model of its own with four pictures, a stop of a third of a second when GUNNER was first pressed
+    want('drone').then(async (m) => { const g = m.clone(true), pics = new Set(); g.traverse((x) => { if (x.isMesh) for (const k in x.material) if (x.material[k]?.isTexture) pics.add(x.material[k]); }); const tmp = new T.Group(); tmp.add(g, pedestal(-1, 0, 1).clone()); post.visible = false; tmp.visible = true; scene.add(tmp); const going = R.compileAsync(tmp, cam, scene); scene.remove(tmp); for (const t of pics) { await new Promise((r) => setTimeout(r, 60)); R.initTexture(t); } await going; }).catch(() => {});
   }
   let frameNo = 0, yaw = null, speedK = 0, W0 = 0, H0 = 0, last = null;
   const v = new T.Vector3(), eye = new T.Vector3(), look = new T.Vector3();
@@ -373,7 +383,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
 
     frameNo++; for (const k in used) used[k] = 0;
     if (post) post.visible = false;
-    const loose = [];
+    const loose = [], nearS = [], nearR = []; let nearW = null, nearD = 1e9;
     const inFace = (dx, dy, r) => o.still != null && Math.hypot(dx - eye.x, eye.y, dy - eye.z) < r + 10; // at the gun, nothing is drawn sliced open against the lens
     for (const s of w.ships) {
       if (s.hp <= 0 || s.out) continue;
@@ -389,7 +399,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
       r.b = r.b === undefined ? s.a : r.b + turnTo(r.b, s.a) * (1 - Math.exp(-dt * 6));   // the hull follows the aim a little late: the turret is what swivels
       m.rotation.set(held ? 0 : r.v, s === me && o.spin !== undefined ? o.spin : -r.b, 0);
       { const t = m.userData.inner.getObjectByName('turret'); if (t) { t.rotation.y = r.b - s.a; const k = kicks[s.id] = Math.max(0, (kicks[s.id] || 0) - dt * 6); t.position.z = t.userData.base.z - k * t.userData.unit * 1.6; const fl = t.getObjectByName('flash'); if (fl) fl.visible = k > .82; } }
-      m.scale.setScalar(SIZE[cls]); if (D) D.pose(s, m, dx, dy, dt, w);
+      m.scale.setScalar(SIZE[cls]); if (FIN && dx * dx + dy * dy < 4e5) nearS.push([dx * dx + dy * dy, dx, m.position.y, dy, SIZE[cls] * .8, SHINE]); if (D) D.pose(s, m, dx, dy, dt, w);
       { const hd = m.userData.inner.getObjectByName('head'); if (hd) { const k = Math.max(0, Math.sin(w.t * .9 + dx * .01) * 2 - 1); hd.rotation.y = Math.PI * smooth(Math.min(1, k)); } }   // now and then the miner looks back at you
       { const fl = m.userData.inner.getObjectByName('flames'); if (fl) fl.scale.set(1, 1, (.45 + speedK * 1.1 + .12 * Math.sin(w.t * 38 + dx)) * (1 + .35 * (s.stat?.speed || 0))); }   // the speed upgrades are a longer flame, for good
       m.userData.inner.rotation.y = Math.PI / 2; // the hulls' noses point +Z (Tripo): turn them onto the arena's +x
@@ -439,6 +449,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
       // one instanced mesh per rock model (a draw call for all of its rocks) and one for their gem cubes, which shrink when the rock is close
       const inst = instOf(nm, src, kd);
 
+      if (FIN && dx * dx + dy * dy < 3e5) nearR.push([Math.hypot(dx, dy) - rk.r, dx, 0, dy, rk.r, ORES[kd % 3]]);
       const spin = L.turn * 5, gs = rk.worm ? 1 : clamp(de / (rk.r * 7 + 60), .4, 1) * (H0 > W0 ? .75 : 1);
       rEul.set(spin * .7 + L.kind, spin, spin * .4 + (L.flip < 0 ? 3.1416 : 0), 'YXZ'); rQ.setFromEuler(rEul); rP.set(dx, 0, dy); if (D) { D.place(rk, dx, dy, rP, rQ, L.kind); if (rk.worm) L.sx = 1; }   // (turned over, not mirrored: a mirrored rock shows the insides of its blocks)
       if (cutUp) { const z = full * 1.06; rS.set(z * L.sx, z * (2 - L.sx), z); rM.compose(rP, rQ, rS); if (chipper.draw(rk, whole, kd, rM, z, dx, dy, w, frameNo, S.bitesFor, S.toughness)) continue; }
@@ -457,12 +468,13 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
       s.position.set(dx, -p.r * 1.04, dy); s.scale.setScalar(p.r * 1.02);
       s.rotation.y = w.t * .05 + n; s.rotation.x = .25; if (s.userData.clouds) s.userData.clouds.rotation.y = w.t * .02;
       PL.rim(s, p.owner ? new T.Color(o.colour(p.owner)).lerp(new T.Color(PL.base(s, k)), .35) : PL.base(s, k));
-      s.visible = Math.hypot(dx, dy) < FAR; if (s.visible) decorate(s, p, p.owner ? o.colour(p.owner) : '#9aa8c8');
+      s.visible = Math.hypot(dx, dy) < FAR; if (FIN && Math.hypot(dx, dy) - p.r < nearD) { nearD = Math.hypot(dx, dy) - p.r; nearW = {at: [dx, -p.r * 1.04, dy, p.r * 1.02], colour: glowC.set(PL.base(s, k)).multiplyScalar(.9)}; } if (s.visible) decorate(s, p, p.owner ? o.colour(p.owner) : '#9aa8c8');
     });
     hideGone(w.worlds, planets, bld); if (D) { D.goneBases(w); D.frame(w, me, dt); }
     sparks(dt); jo.calm = o.calm; jo.eye = eye; jo.still = o.still != null; juice.update(w, me, O, jo, dt, SIZE[me.cls] || 20);
     if (!baked && !skyWait) { bakeSky(); W0 = innerWidth; H0 = innerHeight; }
-    if (!ready && !D) rehearse();
+    if (FIN) FIN.set(nearS, nearR, nearW);
+    if (!ready && !D) rehearse(); else if (frameNo % 3 === 0) settle();
     if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
     R.render(scene, cam);
     return loose;

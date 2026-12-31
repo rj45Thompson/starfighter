@@ -31,7 +31,7 @@ button{font-family:inherit;color:var(--ink);cursor:pointer}
 .how .foot,.how .keys{grid-column:1/-1;text-align:center;color:var(--soft)}
 .how .keys{color:var(--gold)}
 #menu .box{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:16px;padding:10px 12px;width:min(944px,100%);box-sizing:border-box}
-.row{display:flex;gap:14px;justify-content:center}
+.row{display:flex;gap:14px;justify-content:center}#end .row{flex-wrap:wrap}
 #end .box{display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:16px;padding:14px 18px;max-width:100%;box-sizing:border-box}
 #end b{font-size:32px}#end span{color:var(--ink);font-size:16px;max-width:620px}
 #next{font-style:normal;font-size:16px;font-weight:800;color:var(--gold)}#next:empty{display:none}
@@ -75,6 +75,7 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
 #tier:empty{display:none}
 #tier button{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:6px;padding:3px 6px;text-align:left;border:1px solid var(--gold);border-radius:10px;background:linear-gradient(180deg,#4a3208,#241a06);color:#fff2c4;font-size:14px;font-weight:800;line-height:17px}
 #tier img{width:36px;height:36px;object-fit:contain;flex:none}
+#tier i{font-style:normal}#tier:has(button:nth-child(3)) button{flex-direction:column;justify-content:center;gap:0;padding:2px;text-align:center;line-height:16px}#tier:has(button:nth-child(3)) img{height:28px}#tier:has(button:nth-child(3)) :is(small,i){display:none!important}@media (max-width:500px){#tier:has(button:nth-child(3)){flex-wrap:wrap}#tier:has(button:nth-child(3)) button{flex:1 1 30%}}   /* five hulls on offer: small cards side by side, the picture over the name */
 #tier small{display:block;font-size:14px;font-weight:600;color:#ffe29a}
 #prompt{margin-bottom:4px;font-weight:800;color:var(--gold)}#prompt:empty{display:none}
 #prompt>span{display:inline-block;border-radius:999px;padding:1px 12px}
@@ -361,7 +362,20 @@ body.touch.tray #traypanel{display:grid;grid-template-columns:150px 150px}
 body.touch #traypanel>*{position:static!important;transform:none!important;width:150px!important;min-width:150px!important;height:46px!important;margin:0!important;display:block!important}
 body.touch #traypanel #view{display:flex!important;align-items:center;justify-content:center;gap:4px}body.touch #traypanel #view small{font-size:12px}body.touch #traypanel #view b{width:auto;padding:0 5px}
 @media (max-width:500px){body.touch #traypanel{right:8px;top:150px}body.touch.tray #traypanel{grid-template-columns:150px}}
-body.young #build.away,body.fresh :is(#tray,#bell,#retreat,#retreathint,#alert,#clock,#coach,#colonies),body.young:not(.hurt) #vitals,body.young :is(#tray,#bell,#retreat,#retreathint,#coach,#colonies),body.young.building #adv,body.young:has(#alert[style*="block"],#alert[style*="flex"]) #adv,body.young.building:not(.hurt):not(.fight) #alert,body.fight :is(#build:not(.can),#clock,#tray,#adv,#coach,#colonies){visibility:hidden!important}
+#base .box{display:flex;flex-direction:column;width:min(836px,100%)}
+#base .list{flex:1 1 auto;min-height:0;display:flex}#base .list .grid,#base .list .grid.ship{flex:1;grid-template-columns:repeat(var(--wide),minmax(0,1fr))!important;grid-auto-rows:minmax(104px,1fr)}
+#base .tabs{display:flex;gap:6px;margin-left:auto}#base header .tab,#base header #basedone{margin:0;height:46px;min-width:112px;padding:0 6px;font-size:15px;font-weight:900;letter-spacing:.08em;background:none;color:#cfe0ff;border:7px solid transparent;border-image:url(ui/quiet.svg) 14 fill / 7px}
+#base header .tab.on{color:#ffd166;box-shadow:inset 0 -5px #ffd166}#base header #basedone{min-width:124px;border-image-source:url(ui/block-teal.svg);color:#04161c;font-size:17px}#base header #basedone.go{animation:firstbuy 1.2s ease-in-out infinite}
+#base .tile small{font-size:14px;line-height:15px}#base .tile b{font-size:15px;line-height:17px}#base .tile u{font-size:16px;line-height:18px}
+#base .box{position:relative}#base #shopmsg{position:absolute;z-index:10;top:0;left:0;right:0;min-height:30px;margin:0;padding:3px 10px}#base #shopmsg:empty{display:none}body.hq:has(#shopmsg:not(:empty)) #adv{visibility:hidden}
+@media (max-height:460px){#base{align-items:stretch}#base .box{border-width:8px}#base .tile small{font-size:14px;line-height:15px}}
+@media (max-width:620px){#base header{flex-wrap:wrap}#base header{gap:6px}#base header #basedone{margin-left:auto;min-width:104px}#base .tabs{order:9;width:100%;margin:0}#base header .tab{flex:1}#base .list .grid,#base .list .grid.ship{grid-template-columns:repeat(var(--tall),minmax(0,1fr))!important;grid-auto-rows:minmax(128px,auto)}}
+.few{transition:none!important;opacity:0!important;pointer-events:none!important;animation:none!important}
+body.hq #adv.few{opacity:1!important}body.hq #traypanel{visibility:hidden!important}body.hq #traypanel *{visibility:hidden!important}
+body.warmup #hit{opacity:.012!important;background-image:radial-gradient(ellipse at center,transparent 62%,rgba(70,170,255,.75) 100%)}   /* the edge that lights up when you are hit: the first hit of a match stopped the picture for 150 ms */
+body.dodge :is(#build,#bell):not(.few){opacity:.16!important}   /* the ground you stand on is about to be hit: nothing you do not need now lies over the way out */
+body.young:not(.loaded) #build.away:not(.tutpoint),body.fresh :is(#tray,#bell,#retreat,#retreathint,#alert,#clock,#coach,#colonies),body.young:not(.hurt) #vitals,body.young :is(#tray,#bell,#retreat:not(.tutpoint),#retreathint,#coach,#colonies),body.fight :is(#build:not(.can):not(.tutpoint),#clock,#tray,#adv,#coach,#colonies){visibility:hidden!important}
+body.young :is(#build,#retreat).tutpoint{visibility:visible!important}   /* what the lesson asks for is always there */
 body.touch.wait #tray{display:none}
 @media (max-width:500px){body.touch #tray{top:98px}}
 body.touch #traypanel #gun.flash{animation:none}
@@ -397,7 +411,7 @@ body.hq #adv{z-index:9}
 <div id="colonies"></div><button id="mute"></button><button id="pause">MENU</button><button id="tray" class="quiet">MORE</button><button id="pauseq" aria-label="Pause"><i></i><i></i></button><div id="traypanel"></div><button id="view" title="camera (C)"><small>CAMERA</small><b data-v="a">TOP</b><b data-v="b">3D</b></button><button id="gun" title="gunner (V)">GUNNER</button>
 <div id="gunhint">TRY THE TURRET</div><div id="coach"><b id="coachAim"></b><b id="coachFire"></b></div><button id="retreat" title="retreat (R)"></button><div id="retreathint"></div><div id="tut"><div><small></small><b></b></div><button id="tutskip">SKIP</button></div><div id="adv"><b id="advn"></b><span id="advt"></span></div><div id="clock"></div><div id="rentplate"></div><div id="banner"></div><div id="shipcard"></div><div id="alert"></div><div id="note"></div><div id="stick"></div><div id="knob"></div><button id="fire">FIRE</button><button id="laser">MINE</button>
 <button id="place" style="display:none">PLACE HARVESTER HERE</button><div id="hud"><div id="ask"><div id="prompt"></div><button id="later"></button></div><div id="tier"></div><div id="stats"></div><button id="build"></button><div id="vitals"><div class="meter" id="hull"><i></i><b></b></div><div class="meter" id="shield"><i></i><b></b></div><div class="meter" id="energy"><i></i><b></b></div></div><div id="barrow"><div id="ship"><img alt=""><span></span></div><div class="meter" id="bar"><i></i><b><em class="gem"></em><span></span></b></div></div></div>
-<div id="base"><div class="box"><header><b></b><span></span><button id="basedone">BACK</button></header><div class="list"></div></div></div>
+<div id="base"><div class="box"><header><b></b><span></span><div class="tabs"></div><button id="basedone">BACK</button></header><div class="list"></div></div></div>
 <div id="vig" style="position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(ellipse 75% 75% at 50% 50%,rgba(0,0,8,0) 58%,rgba(0,0,8,.3) 82%,rgba(0,0,8,.58) 100%)"></div>
 <div id="cine"><i></i><i></i><b></b></div>
 <div id="menu"><div class="box"><h2 class="title">Paused</h2><div class="how"></div><div class="row"><button id="resume" class="big">Resume</button><button id="restart" class="big quiet">Restart</button><button id="leave" class="big quiet" style="display:none">Leave arena</button><button id="teach" class="big quiet">Tutorial</button></div><div id="sure"><p>Your ship, your worlds and your upgrades all go.</p><button id="no" class="big">Keep playing</button><button id="yes" class="big quiet">Yes, restart</button></div></div></div>
@@ -805,20 +819,30 @@ game.gun = gun;
 // retreat: one press and the ship runs for home, round the planets and rocks, with you in the turret shooting whoever follows
 // the very first load of somebody new (solo): who has gems aboard and does not find home is brought there, who finds no gems is brought to a rock and shown the beam. The hands get the ship back at once; it never comes again once a load is home
 const helper = {
-  on: null, lost: 0, idle: 0, had: 0, done: !!local.emberLoad, first: !local.emberLoad && q.get('tut') !== '0' && !q.has('demo'),
-  fresh() { return !helper.done && !q.has('online') && w.raids && !q.has('demo') && q.get('tut') !== '0' && started && !me.out && !w.winner; },
+  on: null, lost: 0, idle: 0, had: 0, loads: +(local.emberLoads || 0), mark: 0, seed: null, hand: -99, shown: 0, done: !!local.emberLoad, first: !local.emberLoad && q.get('tut') !== '0' && !q.has('demo'),
+  fresh() { return helper.loads < 1 && helper.helps(); },
+  // your very first match, home with something to spend and fewer than three buildings: the shop opens by itself (at most every 40 s, never in a fight, never without hands on the glass); what to buy is yours
+  offer() {
+    if (!helper.first || tut.on || !w.raids || q.has('online') || q.has('demo') || q.get('tut') === '0' || hq.open || paused || fight.on || retreat.on || me.hp <= 0 || me.out || (me.brought || 0) < S.LOAD || w.t - helper.hand > 20 || w.t < (helper.asked || 0) || !hq.atHome()) return;
+    const L = S.homeOf(w, me)?.levels, l = S.shop(w, me).filter((it) => !it.done && !it.why), house = l.some((it) => it.group === 'build'); if (!L || !l.length || (L.bay || 0) + (L.battery || 0) + (L.yard || 0) + (L.stage || 1) - 1 >= 3) return;
+    helper.asked = w.t + 40; hq.show(); if (hq.open && house && hq.tab !== 'build') { hq.tab = 'build'; hq.render(); } hq.auto = performance.now();
+  },
+  helps() { return !helper.done && !q.has('online') && w.raids && !q.has('demo') && q.get('tut') !== '0' && started && !me.out && !w.winner; },
   gem() { let g = null, d = 420; for (const o of w.gems) { const k = Math.hypot(...delta(me.x, me.y, o.x, o.y)); if (k < d) { d = k; g = o; } } return g; },
   rock() { let g = null, d = 1200; for (const o of w.rocks) if (!o.spire && !o.worm && o.r >= 13 && !S.shelled(w, o)) { const k = Math.hypot(...delta(me.x, me.y, o.x, o.y)) - o.r; if (k < d) { d = k; g = o; } } return g; },
   tick(dt) {
-    if (!helper.done && ((me.brought || 0) >= S.LOAD)) { helper.done = true; local.emberLoad = 1; if (helper.on) news = {text: 'Load is home. The ship is yours.', until: w.t + 3}; helper.on = null; }
-    const live = helper.fresh() && !paused && !intro.running() && me.hp > 0 && !retreat.on && !hq.open; document.body.classList.toggle('fresh', helper.fresh()); document.body.classList.toggle('young', helper.first && w.raids && me.hp > 0 && !q.has('online') && w.t < 62 && !me.out); if (!(helper.look > w.t) || helper.look > w.t + 1) { helper.look = w.t + .3; const b = $('build'); document.body.classList.toggle('building', !b.classList.contains('away') && b.getClientRects().length > 0); } document.body.classList.toggle('hurt', me.hp < S.stats(me).hull * .6); if (!live) { helper.on = null; helper.lost = 0; return; }
-    const have = me.bar + (me.bank || 0), h = S.homeOf(w, me), full = have >= S.LOAD || me.bar > 5 && w.t > 32;
+    // the help stays until three loads are home. It brings you home, it never plays for you: hands off the glass for 20 seconds and it does nothing
+    if (helper.seed !== w.seed) { if (helper.seed !== null) helper.first &&= !local.emberLoad; helper.seed = w.seed; helper.mark = 0; helper.hand = w.t; helper.shown = 0; helper.asked = 0; } if (keys && Object.values(keys).some(Boolean) || stick || fireId !== null || laserId !== null || mouse && !mouse.stale && (mouse.left || mouse.right)) helper.hand = w.t;
+    if (!helper.done && (me.brought || 0) - helper.mark >= S.LOAD && (!helper.loads || !me.bar)) { helper.mark = me.brought; helper.loads++; local.emberLoads = helper.loads; if (helper.loads >= 3) { helper.done = true; local.emberLoad = 1; } if (helper.on && !fight.on && !few.foe(700)) news = {text: helper.done ? 'Three loads home. From now on you find the way.' : 'Load is home. The ship is yours.', until: w.t + 3}; helper.on = null; helper.lost = 0; }
+    helper.offer();
+    const first = helper.fresh(), live = helper.helps() && w.t - helper.hand < 20 && (first || !fight.on) && !paused && !intro.running() && me.hp > 0 && !retreat.on && !hq.open; document.body.classList.toggle('fresh', helper.fresh()); document.body.classList.toggle('young', helper.first && w.raids && !q.has('online') && w.t < 62 && !me.out); if (!(helper.look > w.t) || helper.look > w.t + 1) { helper.look = w.t + .3; const b = $('build'); document.body.classList.toggle('building', !b.classList.contains('away') && b.getClientRects().length > 0); } document.body.classList.toggle('hurt', me.hp < S.stats(me).hull * .6); if (!live) { helper.on = null; helper.lost = 0; return; }
+    const have = me.bar + (me.bank || 0), h = S.homeOf(w, me), full = first ? have >= S.LOAD || me.bar > 5 && w.t > 32 : me.bar >= S.LOAD && (helper.on === 'home' || helper.idle > 3 || me.bar >= 24); document.body.classList.toggle('loaded', full && !!me.bar);
     if (have > helper.had) helper.idle = 0; else helper.idle += dt; helper.had = have;
     if (full && h && me.bar) {
       const [dx, dy] = delta(me.x, me.y, h.x, h.y), d = Math.hypot(dx, dy) || 1, closing = (me.vx * dx + me.vy * dy) / d; helper.lost += d < h.r + 40 || closing > 90 ? -dt : dt; helper.lost = Math.max(0, helper.lost);
-      if (helper.on !== 'home' && helper.lost > 2.5) { helper.on = 'home'; news = {text: 'First load: taking you home.', until: w.t + 5}; }
+      if (helper.on !== 'home' && helper.lost > (first ? 2.5 : 5)) { helper.on = 'home'; news = {text: first ? 'First load: taking you home.' : 'A full load: taking you home.', until: w.t + 5}; }
     } else if (helper.on === 'home') { helper.on = null; helper.lost = 0; }
-    else if (!full && !helper.on && helper.idle > 7) { helper.on = 'dig'; helper.till = w.t + 9; news = {text: 'Watch: MINE cuts a rock, then scoop.', until: w.t + 5}; }
+    else if (first && !full && !helper.on && helper.idle > 7 && (w.t - helper.hand < 6 || !helper.shown)) { helper.shown = 1; helper.on = 'dig'; helper.till = w.t + 9; news = {text: 'Watch: MINE cuts a rock, then scoop.', until: w.t + 5}; }
     else if (helper.on === 'dig' && (w.t > helper.till || full)) { helper.on = null; helper.idle = 0; }
   },
   input() {
@@ -831,12 +855,37 @@ const helper = {
 };
 // a fight clears the screen: the MORE menu shuts and the quiet things step back while something strikes at you or your hull drops
 const fight = {
-  until: -9, hp: 0, seed: 0,
+  until: -9, hp: 0, seed: 0, on: false,
   tick() {
-    if (fight.seed !== w.seed) { fight.seed = w.seed; fight.until = -9; } const now = me.hp + (me.shield || 0); if (now < fight.hp - .5 || (w.tells || []).some((t) => Math.hypot(...delta(me.x, me.y, t.x, t.y)) < t.r + 160) || (w.worms || []).some((k) => k.st === 'up' && k.parts.some((p) => !p.dead && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 170))) fight.until = w.t + 3; fight.hp = now;
-    const on = started && w.t < fight.until; document.body.classList.toggle('fight', on); if (on && document.body.classList.contains('tray')) window.__trayShut?.();
+    if (fight.seed !== w.seed) { fight.seed = w.seed; fight.until = -9; } const now = me.hp + (me.shield || 0); if (now < fight.hp - .5 || (w.tells || []).some((t) => Math.hypot(...delta(me.x, me.y, t.x, t.y)) < t.r + 160) || (w.worms || []).some((k) => k.st === 'up' && k.parts.some((p) => !p.dead && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 330))) fight.until = w.t + 3; fight.hp = now;
+    const on = fight.on = started && w.t < fight.until; document.body.classList.toggle('fight', on); if (on && document.body.classList.contains('tray')) window.__trayShut?.();
   },
 };
+// the picture holds a few things and no more: five while somebody new plays his first minute, six in a fight. What matters most now is let in first, the rest waits outside until it is over. (a card is one thing, whichever it is: oneCard picks it)
+const few = {
+  limit: 0, at: -1e9, sig: '', arrow: null, radar: true, names: true, all: [], n: 0,
+  seen(e) { if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && r.height > 4 && s.display !== 'none' && s.visibility !== 'hidden' && (e.classList.contains('few') || +s.opacity > .2); },
+  foe(far) { return retreat.chasers(far).length > 0 || (w.scraps || []).some((d) => Math.hypot(...delta(me.x, me.y, d.x, d.y)) < far); },
+  tick() {
+    if (hq.open || paused) return;   // what was put away stays away behind the shop, so nothing flashes up when it shuts
+    const b = document.body.classList, now = performance.now(), quiet = !started || intro.running() || me.out || w.winner || q.has('online'), limit = quiet ? 0 : b.contains('young') ? 5 : fight.on ? 6 : 0, sig = limit + b.value;
+    if (sig === few.sig && now - few.at < 200) return; few.sig = sig; few.at = now; few.limit = limit;
+    if (!few.all.length || !few.all[0].isConnected) few.all = ['stick', 'laser', 'fire', 'pauseq', 'build', 'vitals', 'barrow', 'deal', 'tray', 'bell', 'retreat', 'retreathint', 'gunhint', 'colonies', 'mute', 'pause', 'view', 'gun', 'place', 'tag', 'note', 'banner', 'rentplate', 'alert', 'coach', 'adv', 'clock', 'tut'].map((id) => $(id)).filter(Boolean);
+    const show = new Set(), low = me.hp < S.stats(me).hull * .35, home = b.contains('loaded') || !!hq.due(), near = !$('build').classList.contains('away'), point = few.all.find((e) => e.classList.contains('tutpoint'))?.id; few.arrow = few.radar = few.names = null; let n = 0;
+    if (!limit) { few.radar = few.names = true; for (const e of few.all) e.classList.remove('few'); few.n = 0; return; }
+    const cards = ['note', 'banner', 'rentplate', 'alert', 'coach', 'tut', 'clock', 'adv'], want = fight.on ? ['stick', 'fire', 'laser', low || near && $('build').matches('.can') ? 'build' : 'pauseq', 'pause', 'card', 'vitals', 'deal', '>foe', 'build', 'pauseq', 'retreat', '#radar'] : ['stick', 'laser', 'pauseq', 'pause', ...(near && $('build').matches('.can') ? ['build', 'card'] : []), ...(gun.on || few.foe(600) ? ['fire'] : []), 'deal', ...(near ? ['card', 'build'] : home ? ['build', '>home', 'card'] : ['card', '>ore']), '>home', 'vitals', 'barrow', '#radar', '#names'];
+    if (point) want.unshift(point);   // what the lesson points at is always there
+    for (const k of want) {
+      if (n >= limit) break; if (show.has(k)) continue;
+      if (k[0] === '>') { if (!few.arrow && (k !== '>foe' || few.foe(900))) { few.arrow = k.slice(1); n++; } }
+      else if (k[0] === '#') { few[k.slice(1)] = true; n++; }
+      else if (k === 'card') { const c = cards.map((id) => $(id)).find((e) => few.seen(e) && (e.id === 'adv' || (e.textContent || '').trim())); if (c) { show.add(c.id); n++; } }
+      else if (few.seen($(k))) { show.add(k); n++; }
+    }
+    if (few.arrow == null) few.arrow = ''; few.n = n; for (const e of few.all) e.classList.toggle('few', !show.has(e.id) && e.id !== 'tut');
+  },
+};
+game.few = few;
 const retreat = {
   on: false, took: false, aimed: false, clear: 0, flashLeft: 0,
   to() {
@@ -1023,7 +1072,7 @@ function draw3(t00, dpr) {
   for (const s of w.ships) {
     if (s.hp <= 0 || s.out) continue;
     const m = S.stats(s), size = v3.SIZE[s.cls] || 20, p = P(s.x, s.y, size * .75); if (!inView(p)) continue;
-    if (s !== me) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, Math.max(p.y - 12, 62)); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
+    if (s !== me && !(few.limit && !few.names)) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, Math.max(p.y - 12, 62)); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
     if (s.safe > 0 && s.safe < 1e6 || s.shield < m.shieldMax && s.calm < .4) { const q = P(s.x, s.y); g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.28)' : 'rgba(90,180,255,.75)'; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, size * 1.45 * q.k, size * .95 * q.k, 0, 0, 7); g.stroke(); }
   }
   if (me.carryHarv && me.hp > 0) { g.save(); g.setLineDash([12, 10]); g.strokeStyle = 'rgba(95,240,230,.8)'; g.lineWidth = 3; g.beginPath(); let down = false; for (let i = 0; i <= 56; i++) { const a = i / 56 * 6.2832, q = P(S.wrap(me.x + Math.cos(a) * S.MINER.reach, W), S.wrap(me.y + Math.sin(a) * S.MINER.reach, H)); if (!q.front || q.depth < 25) { down = false; continue; } if (down) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); down = true; } g.stroke(); g.restore(); }   // PLACE HERE: bots inside this ring bring their gems to the harvester
@@ -1040,7 +1089,7 @@ function draw3(t00, dpr) {
   }
   if (desk && !cams.pose) desk.hud(g, P, w, me, vw, vh, font);
   if (gun.on && me.hp > 0) gun.sight(P);
-  if (me.hp > 0 && !me.out && !cams.pose) { // where your bolts go
+  if (me.hp > 0 && !me.out && !cams.pose && !(few.limit && $('fire').classList.contains('few'))) { // where your bolts go
     const p = P(S.wrap(me.x + Math.cos(me.a) * 300, W), S.wrap(me.y + Math.sin(me.a) * 300, H));
     if (p.front) { g.strokeStyle = 'rgba(127,231,255,.75)'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x, p.y, 13, 0, 7); for (const [x, y] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { g.moveTo(p.x + x * 8, p.y + y * 8); g.lineTo(p.x + x * 21, p.y + y * 21); } g.stroke(); }
   }
@@ -1085,13 +1134,13 @@ function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, s
   if (w.rts && p.claim[me.id] && p.owner !== me.id) circle(p.r + 16, -1.571, -1.571 + 6.283 * p.claim[me.id] / S.asks(p, me.id, true), colour(me.id), me.at === p.id ? 8 : 5);
   else if (lead && lead[0] !== p.owner) circle(p.r + 16, -1.571, -1.571 + 6.283 * lead[1] / S.price(p), colour(lead[0]), 4);
   if (me.at === p.id && me.over < S.DWELL && (me.bar || me.points || w.rts && me.bank && p.owner !== me.id)) circle(p.r + 4, -1.571, -1.571 + 6.283 * me.over / S.DWELL, '#fff', 3);
-  const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front || (lab3.only && lab3.only !== p.id)) return;
+  const top = P(p.x, p.y, p.r * .75 + 14); if (!top.front || (lab3.only && lab3.only !== p.id) || few.limit && !few.names) return;
   if (w.scraps && w.scraps.length && hq.base() === p) return;   // nothing written over the first fight
   if (deal.on(p)) return;   // the big counter speaks for this world now
   const size = Math.max(14, Math.min(21, 16 * Math.sqrt(top.k / 3)));
   g.font = `800 ${desk ? Math.round(size) : size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
   const note = S.worldNote(p, me.id, w.rts), nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name, hw = Math.max(g.measureText(nm).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
-  if (top.x < -hw || top.x > innerWidth + hw) return; if (!(lab3.tick-- > 0)) { const b = $('tray').getBoundingClientRect(); lab3.tick = 40; lab3.side = b.width && b.top < innerHeight * .5 ? {x: b.left, y: b.bottom} : null; } const side = lab3.side && Math.max(top.y, size * 2.6 + 64) - size * 2.2 < lab3.side.y ? innerWidth - lab3.side.x : 0, lx = Math.max(hw + 10, Math.min(innerWidth - hw - 10 - side, top.x));   // the words stay whole, 8 px inside the picture (2 more for their dark edge)
+  if (top.x < -hw || top.x > innerWidth + hw) return; if (!(lab3.tick-- > 0)) { const b = $('tray').getBoundingClientRect(); lab3.tick = 40; lab3.side = b.width && b.top < innerHeight * .5 ? {x: b.left, y: b.bottom} : null; const m = $('laser').getBoundingClientRect(); lab3.low = m.width && innerWidth > innerHeight ? {x: m.left, y: m.top} : null; } const side = lab3.side && Math.max(top.y, size * 2.6 + 64) - size * 2.2 < lab3.side.y ? innerWidth - lab3.side.x : lab3.low && top.y + 6 > lab3.low.y ? innerWidth - lab3.low.x : 0, lx = Math.max(hw + 10, Math.min(innerWidth - hw - 10 - side, top.x));   // the words stay whole, 8 px inside the picture (2 more for their dark edge)
   if (covered(lx - hw, top.y - size * 2.2, lx + hw, top.y + size * .3)) return;
   { const r = {x0: lx - hw, x1: lx + hw, y0: top.y - size * 2.2, y1: top.y + size * .3}; if (lab3.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) return; lab3.push(r); }
   g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const ty = Math.max(top.y, size * 2.6 + 64); (game.labels ||= {})[p.id] = {x: lx, y: ty - size * 1.2, line: size * 1.2, w: hw * 2, t: w.t};   // never above the top edge (the bars own the first 60 px)
@@ -1173,7 +1222,7 @@ function drawBursts() {
 }
 // the whole arena, top right, centred on you
 function radar() {
-  if (helper.fresh()) return;   // the first load needs a rock, a beam and a way home, no map
+  if (helper.fresh() || few.limit && !few.radar) return;   // the first load needs a rock, a beam and a way home, no map
   const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base) / zoom, k = R / W, // no wider on screen than the buttons under it allow
     ox = vw - R - 8, oy = 8;
   const TR = THEME.radar || {}; g.fillStyle = TR.back || 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = TR.line || '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
@@ -1200,7 +1249,8 @@ function arrows() {
   game.edges = []; game.homeAt = game.rentAt = null;
   const edge = (dx, dy) => Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1);
   // ships and guard ships that are coming but not on the screen yet
-  const out = (o, kind, size) => {
+  const lim = few.limit > 0, out = (o, kind, size) => {
+    if (lim && (few.arrow !== 'foe' || game.edges.length)) return;
     const [x, y] = at(o), dx = x - cx, dy = y - cy; if (seen(x, y, -6) || Math.hypot(dx, dy) > 900) return;
     const k = edge(dx, dy), [ax, ay] = aside((cx + dx * k) * zoom, (cy + dy * k) * zoom, 14), n = size / zoom;
     if (kind === 'drone' && game.edges.some((e) => Math.hypot(e.x - ax, e.y - ay) < 26)) return;   // a flock from one side is one arrow, not a pile of them
@@ -1216,7 +1266,7 @@ function arrows() {
     for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { g.moveTo(x + sx * n, y + sy * (n - c)); g.lineTo(x + sx * n, y + sy * n); g.lineTo(x + sx * (n - c), y + sy * n); }
     g.stroke(); g.restore();
   }
-  const hp = w.rts && !me.out && !w.winner && hq.base();   // the way home, always: the gold arrow at the edge with the distance, or a gold ring round it
+  const hp = (!lim || few.arrow === 'home') && w.rts && !me.out && !w.winner && hq.base();   // the way home, always: the gold arrow at the edge with the distance, or a gold ring round it
   if (hp) {
     const [x, y] = at(hp), n = base / zoom, away = Math.round(Math.hypot(...delta(me.x, me.y, hp.x, hp.y)) / 10);
     if (!seen(x, y, -hp.r)) {
@@ -1237,7 +1287,7 @@ function arrows() {
     } else if (!cams.on()) { const full = me.bar > 0; g.strokeStyle = full ? `rgba(255,${210 + 30 * Math.sin(w.t * 8) | 0},${102 + 80 * Math.max(0, Math.sin(w.t * 8)) | 0},1)` : '#ffd166'; g.lineWidth = (full ? 5 : 3) * n; g.beginPath(); g.arc(x, y, hp.r + 20 + (full ? 14 : 4) * Math.sin(w.t * (full ? 8 : 5)), 0, 7); g.stroke(); /* gems aboard: the ring beats, bigger and brighter */ if (!cams.on()) { g.fillStyle = '#ffd166'; g.font = `800 ${12 * n}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillText('HOME', x, y - hp.r - 26 * n); } }
   }
 
-  const rp = w.rent?.at && !me.out && !w.winner && (w.rent.live || w.rent.in <= S.RENT.warn) && w.worlds.find((p) => p.id === w.rent.at);
+  const rp = (!lim || w.rent?.at && (w.rent.live || w.rent.in <= S.RENT.warn) && !game.edges.length) && w.rent?.at && !me.out && !w.winner && (w.rent.live || w.rent.in <= S.RENT.warn) && w.worlds.find((p) => p.id === w.rent.at);
   if (rp) {
     const [x, y] = at(rp), k0 = w.rent.live ? 1 : 1 - w.rent.in / S.RENT.warn, label = w.rent.live ? 'DEFEND' : `${Math.ceil(w.rent.in)}`, n = base / zoom;
     let ax = x, ay = y, rr = rp.r + 16;
@@ -1255,7 +1305,7 @@ function arrows() {
     g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(ax, ay, rr, -1.571, -1.571 + 6.283 * k0); g.stroke();
   }
   { // the ORE arrow: one gold diamond to the biggest deposit left (a giant while there is one), with the way and the gems; HOME is the teal dart
-    const dep = !w.winner && !me.out && w.rts !== false && (desk?.first(w, me) || S.deposits(w)[0]);
+    const dep = (!lim || few.arrow === 'ore') && !w.winner && !me.out && w.rts !== false && (desk?.first(w, me) || S.deposits(w)[0]);
     if (dep) {
       if (ore.id && ore.id !== dep.id) audio.play('arrowswitch', 1); ore.id = dep.id;
       const [x, y] = at(dep), n = base / zoom, dxm = delta(me.x, me.y, dep.x, dep.y), away = Math.round(Math.hypot(dxm[0], dxm[1]) / 10), pulse = 1 + .1 * Math.sin(w.t * 4), lab = `BIGGEST ORE ${away} \u00b7 ${dep.gems} GEMS`;
@@ -1277,7 +1327,7 @@ function arrows() {
     }
   }
   { // a countdown against you: an arrow to the nearest world of the captain who holds them
-    const cd = !w.winner && (w.lead && w.lead.id !== me.id ? w.lead : w.alone && w.alone.id !== me.id ? w.alone : null);
+    const cd = !lim && !w.winner && (w.lead && w.lead.id !== me.id ? w.lead : w.alone && w.alone.id !== me.id ? w.alone : null);
     const tw = cd && w.worlds.filter((p) => p.owner === cd.id && !p.home).sort((p, q) => Math.hypot(...delta(me.x, me.y, p.x, p.y)) - Math.hypot(...delta(me.x, me.y, q.x, q.y)))[0];
     if (tw && !(w.rts && tw.id === me.at)) {   // over it already: the counter speaks
       const [x, y] = at(tw), n = base / zoom, away = Math.round(Math.hypot(...delta(me.x, me.y, tw.x, tw.y)) / 10), pulse = 1 + .15 * Math.sin(w.t * 7);
@@ -1291,14 +1341,14 @@ function arrows() {
       } else { g.strokeStyle = '#ff5a4a'; g.lineWidth = 5 * n; g.beginPath(); g.arc(x, y, tw.r + 20 + 10 * Math.sin(w.t * 7), 0, 7); g.stroke(); }
     }
   }
-  for (const {p, by} of S.wanted(w, me.id)) {
+  for (const {p, by} of lim ? [] : S.wanted(w, me.id)) {
     const [x, y] = at(p); if (seen(x, y, -p.r) || w.rts && p.owner === by && by !== me.id) continue;   // (solo: the leader's nearest world has the big red arrow above)
     const dx = x - cx, dy = y - cy, k = Math.min(1, dx ? ((dx > 0 ? right : left) - cx) / dx : 1, dy ? ((dy > 0 ? bottom : top) - cy) / dy : 1); // level with you: only the side counts
     let ax = cx + dx * k, ay = cy + dy * k;
     g.font = `800 ${14 / zoom}px "Chakra Petch",system-ui`; g.textAlign = 'center';
     [ax, ay] = aside(ax * zoom, ay * zoom, Math.max(14, g.measureText(p.name).width * zoom / 2)).map((v) => v / zoom);
     { const nh = g.measureText(p.name).width * zoom / 2, X = ax * zoom, Y = ay * zoom, on = (id) => { const r = rc($(id)); return r.width && X + nh > r.left && X - nh < r.right && Y + 40 > r.top && Y - 14 < r.bottom; };
-      if (touch && (X < nh || X > innerWidth - nh || ['adv', 'fire', 'laser', 'build'].some(on))) { ax = innerWidth * (narrow() ? .82 : .33) / zoom; ay = Math.max(innerHeight / 2, (rc($('adv')).top || innerHeight - 40) - 44) / zoom; } game.edges.push({kind: 'wanted', x: ax * zoom, y: ay * zoom, name: p.name}); }   // not behind the step strip, nor on your own ship
+      if (touch && (X < nh || X > innerWidth - nh || ['adv', 'fire', 'laser', 'build', 'stick'].some(on) || cams.on() && Math.abs(X - innerWidth / 2) < nh + 80 && Y > innerHeight * .5)) [ax, ay] = freeSpot(dx > 0 ? innerWidth - nh - 6 : nh + 6, Y, nh, 26, innerHeight * .5).map((v) => v / zoom); game.edges.push({kind: 'wanted', x: ax * zoom, y: ay * zoom, name: p.name}); }   // not behind the step strip, nor on your own ship
     poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]].map((v) => v.map((n) => n * base / zoom)), colour(by), Math.atan2(dy, dx), '#fff');
     const nw = g.measureText(p.name).width * zoom / 2, ny = (ay + (14 * base + 9) / zoom) * zoom;
     g.fillStyle = colour(by); if (!covered(ax * zoom - nw, ny - 14, ax * zoom + nw, ny + 4)) g.fillText(p.name, ax, ay + (14 * base + 9) / zoom);
@@ -1581,7 +1631,7 @@ const hq = {
     if (!S.atBase(w, me)) { news = {text: `Fly to ${S.baseOf(w, me).name}, or any planet of yours, to build.`, until: w.t + 2.5}; return; }
     if (hq.site() !== hq.base() && !hq.base().levels.bay) { news = {text: `Build the Engineering Bay on ${hq.base().name} first. Then you can build here too.`, until: w.t + 4}; return; }
     if (S.shop(w, me).every((it) => it.done || it.why)) { news = {text: S.purse(w, me) ? 'Nothing you can buy yet. Mine more gems and bring them here.' : 'Nothing to spend yet. Mine gems, bring them here.', until: w.t + 3.5}; return; }   // no full-screen shop with empty pockets
-    hq.lead = hq.best(S.shop(w, me)); hq.open = true; hq.since = w.t; document.body.classList.add('hq'); $('base').querySelector('.box').prepend($('adv')); hq.render(); $('base').style.display = 'flex'; $('base').querySelector('.box').scrollTop = 0;
+    hq.lead = hq.best(S.shop(w, me)); hq.tab = null; hq.auto = 0; hq.shown = performance.now(); hq.open = true; hq.since = w.t; document.body.classList.add('hq'); $('base').querySelector('.box').prepend($('adv')); hq.render(); $('base').style.display = 'flex'; $('base').querySelector('.box').scrollTop = 0;
     if (mouse) mouse.left = mouse.right = false; fireId = laserId = null; audio.hum(false);
   },
   // the one thing to buy now: the bay, then the first ship upgrade (the lowest one), then whatever stands on the planet
@@ -1598,23 +1648,24 @@ const hq = {
       const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why.replace(/(build|needs) the Engineering Bay( first)?/, 'needs the Bay') : it.id === 'bot' ? `${it.level} of ${it.top}` : it.group === 'ship' && !it.done ? upLine(it.id.slice(3)) : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
       return `<button class="tile${it.done ? ' done' : it.why ? ' no' : it.id === firstId ? ' first' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
     };
-    const flying = `<div class="fly"><img alt="" src="${hullPic(me.cls)}"><b>YOU FLY THIS</b> ${S.CLASSES[me.cls].name}</div>`;
-    const part = (g0, title, cls = '') => { const l = items.filter((it) => it.group === g0).sort((a, b) => (b.id === hq.lead) - (a.id === hq.lead)); return l.length ? `<h3>${title}</h3><div class="grid ${cls}">${l.map(tile).join('')}</div>` : ''; };
+    // two tabs, the planet and the ship; each fits the screen whole, nothing scrolls. The first one shown is the one with the thing to buy now, and a gem on a tab says there is something you can pay for in it
+    const tabOf = (it) => it.group === 'build' ? 'build' : 'ship', can = (t) => items.some((it) => tabOf(it) === t && !it.why && !it.done), lead = items.find((it) => it.id === hq.lead); hq.tab ||= lead ? tabOf(lead) : 'build';
+    { const tabs = box.querySelector('.tabs'); html(tabs, [['build', 'PLANET'], ['ship', 'SHIP']].map(([t, n]) => `<button class="tab${hq.tab === t ? ' on' : ''}${can(t) ? ' can' : ''}" data-tab="${t}">${n}${can(t) ? ' <i class="gemi"></i>' : ''}</button>`).join('')); }
+    $('basedone').classList.toggle('go', !items.some((it) => !it.why && !it.done));
     html(box.querySelector('header b'), `${p.name}<i class="stg"> \u00b7 ${away ? S.GIFTS[S.giftOf(p)]?.name || 'yours' : S.STAGES[S.stage(p) - 1]}</i>`);
     html(box.querySelector('header span'), `You have <i class="gemi"></i> ${S.purse(w, me)}`);
-    const parts = [['build', part('build', away ? `ON ${p.name.toUpperCase()}` : 'ON YOUR PLANET')], ['ship', flying + part('ship', 'SHIP UPGRADES', 'ship')], ['hull', part('hull', 'NEW SHIPS')]], lead = items.find((it) => it.id === hq.lead)?.group; parts.sort((a, b) => (b[0] === lead) - (a[0] === lead));   // what you can buy stands first; the order holds while the shop is open, so no tile moves under a finger
-    box.querySelector('.list').innerHTML = `${S.purse(w, me) ? '' : '<p class="tip">Mine gems and fly them home. What you bring home is what you spend here.</p>'}${parts.map((x) => x[1]).join('')}`;
+    const l = items.filter((it) => tabOf(it) === hq.tab).sort((a, b) => (b.id === hq.lead) - (a.id === hq.lead)), n = l.length; box.querySelector('.list').innerHTML = `<div class="grid ${hq.tab}" style="--wide:${n > 8 ? 6 : 4};--tall:${n > 6 ? 3 : 2}">${l.map(tile).join('')}</div>`;
   },
   buy(id) {
     w.events = [];
     const it = S.shop(w, me).find((q) => q.id === id), name = it?.name || 'That';
     const before = me.cls, bought = S.buy(w, me, id); plog.bought(id, bought, it ? (it.done ? 'already built' : it.why || 'not possible') : 'not for sale', it?.cost, S.purse(w, me), plog.where(w, me));
-    if (bought) { sounds(); w.events = []; hq.render(); hq.mark(id, 'got'); hq.say(`${name}: bought`, true); if (id.startsWith('ship:')) newShip(before); if (id === 'yard') lookAtGuard(); }
+    if (bought) { sounds(); w.events = []; hq.render(); hq.mark(id, 'got'); hq.say(`${name}: bought`, true); { const at = hq.since, l = S.shop(w, me).filter((it) => !it.done && !it.why), of = (it) => it.group === 'build' ? 'build' : 'ship'; if (id === 'bay' || l.length && !l.some((it) => of(it) === hq.tab)) setTimeout(() => { if (hq.open && hq.since === at) { hq.tab = id === 'bay' ? 'ship' : of(l[0]); hq.render(); } }, 600); }   /* the bay opens the ship's upgrades, so they come forward; so does the other tab when there is nothing more to pay for in this one */ if (id.startsWith('ship:')) newShip(before); if (id === 'yard') lookAtGuard(); }
     else { hq.render(); hq.mark(id, 'shake'); hq.say(it ? (it.done ? `${name}: already built` : `${name}: ${it.why || 'not possible yet'}`) : 'Not possible', false); }
   },
   mark(id, cls) { const t = $('base').querySelector(`.tile[data-id="${id}"]`); if (t) { t.classList.add(cls); setTimeout(() => t.classList.remove(cls), 650); } },
   say(text, good) {   // one line inside the card, under the title, so it is never behind it
-    let m = $('shopmsg'); if (!m) { m = document.createElement('p'); m.id = 'shopmsg'; $('base').querySelector('header').insertAdjacentElement('afterend', m); }
+    let m = $('shopmsg'); if (!m) { m = document.createElement('p'); m.id = 'shopmsg'; $('base').querySelector('.box').prepend(m); }
     m.textContent = text; m.className = good ? 'good' : ''; clearTimeout(hq.msgT); hq.msgT = setTimeout(() => { m.textContent = ''; }, 3200);
   },
   tick() {
@@ -1629,7 +1680,7 @@ const hq = {
       if (!near) { b.classList.toggle('can', !!hq.due()); html(b, touch && cams.on() ? `<i class="house"></i>${Math.round(d / 10)}` : `HOME <i class="arr"></i> ${Math.round(d / 10)}`); put(b, 'title', `Fly HOME to ${p.name}`); put(b, 'ariaLabel', `HOME ${Math.round(d / 10)}`); }
     }
     $('place').style.display = me.carryHarv && !hq.open && !me.out && started && !paused && !w.winner ? 'block' : 'none';
-    if (hq.open && (!p || paused)) hq.hide();
+    if (hq.open && (!p || paused || hq.auto && performance.now() - hq.auto > 12000)) hq.hide();   // one that opened by itself shuts by itself when nobody touches it
     if (hq.open && p && w.t - (hq.since || 0) > .8 && Math.hypot(me.vx, me.vy) > 70 && Math.hypot(...delta(me.x, me.y, p.x, p.y)) > p.r + 60) hq.hide();   // fly off and the shop gets out of your way
     if (!p) return;
     const items = S.shop(w, me), ready = items.filter((it) => !it.why);
@@ -1675,19 +1726,22 @@ $('pauseq').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopP
 $('place').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tap.place = 1; });
 $('build').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if ($('build').classList.contains('away')) retreat.press(); else hq.show(); });
 let shopAt = null, tileId = '', tileAt = -1e9;
-$('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); shopAt = [e.clientX, e.clientY]; });
+$('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); hq.auto = 0; shopAt = [e.clientX, e.clientY]; });
+// a second finger (a thumb still on the stick) gets no click from the browser: its tap is made into one
+$('base').addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary && e.isTrusted) e.target.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: e.clientX, clientY: e.clientY})); });
 $('base').addEventListener('click', (e) => {
-  if (shopAt && Math.hypot(e.clientX - shopAt[0], e.clientY - shopAt[1]) > 10) return; // a swipe through the list buys nothing
+  const tb = e.target.closest('.tab'); if (tb) { hq.tab = tb.dataset.tab; hq.render(); return; }
+  if (shopAt && Math.hypot(e.clientX - shopAt[0], e.clientY - shopAt[1]) > 10) return; // a swipe over the tiles buys nothing
   const t = e.target.closest('.tile');
   if (t) { // a double tap on a tile buys once
     const now = performance.now(); if (t.dataset.id === tileId && now - tileAt < 400) return;
     tileId = t.dataset.id; tileAt = now; hq.buy(tileId);
   }
-  else if (e.target.id === 'basedone' || e.target === $('base')) hq.hide();
+  else if (e.target.id === 'basedone' || e.target === $('base') && performance.now() - hq.shown > 600) hq.hide();
 });
 addEventListener('keydown', (e) => { if (e.code === 'Escape' && hq.open) { e.stopImmediatePropagation(); hq.hide(); } }, true);
 // the shop stops the match while it is open: it closes by BACK, Escape, the dim area round the card, or a movement key (a touch on the card never closes it)
-$('base').addEventListener('pointerdown', (e) => { if (hq.open && e.pointerType === 'touch' && e.target === $('base')) hq.hide(); }, true);
+$('base').addEventListener('pointerdown', (e) => { if (hq.open && e.pointerType === 'touch' && e.target === $('base') && performance.now() - hq.shown > 600) hq.hide(); }, true);   // (a thumb that was on its way to BUILD does not shut what has just opened)
 addEventListener('keydown', (e) => { if (hq.open && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) hq.hide(); }, true);
 // the first run is taught by doing: one short line, and it waits until you have done it. SKIP ends it; MENU > Tutorial plays it again.
 const tut = {
@@ -1701,7 +1755,7 @@ const tut = {
     {say: () => hq.open ? 'Now buy any ship upgrade.' : 'Open BUILD and buy a ship upgrade. This one is on us.', point: 'build', enter: () => { me.bank = Math.max(me.bank || 0, 6 * S.CLASSES[me.cls].tier); }, done: () => S.STATS.some((k) => me.stat[k] > 0)},
     {say: () => w.rent?.live ? 'Repo men! Shoot them before they land on your planet.' : 'Rent day. Repo men are coming for your planet.', home: true,
       enter: () => { if (w.rent && !w.rent.live) w.rent.in = Math.min(w.rent.in, S.RENT.tell[0] + 1); tut.m.wave = w.rent?.n || 0; }, done: () => !w.raids || !hq.base() || (w.rent && w.rent.n > tut.m.wave && !w.rent.live)},
-    {say: () => { const p = hq.base(); return p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 260 && !retreat.on ? 'Good. Now fly well away from your planet.' : touch ? 'In trouble out here? Tap RETREAT.' : 'In trouble out here? Press R to retreat.'; }, point: 'retreat', done: () => tut.m.retreated || retreat.on || !hq.base()},
+    {say: () => { const p = hq.base(); return p && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 260 && !retreat.on ? 'Good. Now fly well away from your planet.' : touch ? 'In trouble out here? Tap the house button.' : 'In trouble out here? Press R to retreat.'; }, get point() { return touch ? 'build' : 'retreat'; }, done: () => tut.m.retreated || retreat.on || !hq.base()},
     {say: () => touch ? 'It flies you home. You have the gun: drag to aim, hold FIRE.' : 'It flies you home. You have the gun: mouse aims, click fires.', done: () => tut.m.gunfire > .35 || tut.t > 12},
     {say: () => 'That is the game. Hold 4 planets to win. Good luck.', done: () => tut.t > 6},
   ],
@@ -1799,7 +1853,7 @@ const adv = {
     for (const x of adv.raw()) if (x.done) adv.got[x.k] = 1;
     { const bayNow = !!hq.base()?.levels.bay; if (adv.got.bay && !bayNow && !adv.bayLost) { adv.bayLost = true; news = {text: 'Your bay was destroyed. Rebuild it: BUILD', until: w.t + 8}; } if (bayNow) adv.bayLost = false; }
     put($('advn'), 'textContent', `${t.filter((x) => x.done).length}/${t.length}`);
-    const txt = adv.next(t); if ($('advt').textContent !== txt) $('advt').textContent = txt; $('adv').classList.toggle('hot', !hq.open && !!adv.urgent());
+    const txt = adv.next(t).replace(/\b1 more gems/, '1 more gem'); if ($('advt').textContent !== txt) $('advt').textContent = txt; $('adv').classList.toggle('hot', !hq.open && !!adv.urgent());
   },
 };
 game.adv = adv;
@@ -1811,7 +1865,7 @@ function hud() {
   if (hudN++ & 1) return;   // the bars and text change slowly: every other frame is enough, and the page is not asked for its layout twice as often
   tut.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); adv.tick();
   hq.tick(); deal.tick();
-  { const dt = Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000); retreat.tick(dt); helper.tick(dt); fight.tick(); }
+  { const dt = Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000); retreat.tick(dt); fight.tick(); helper.tick(dt); }
   coach.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); coach.at = performance.now();
   spent();
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
@@ -1828,12 +1882,12 @@ function hud() {
   const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next.filter((id) => !q.has('online') || (net && net.v >= 3) || ['kite', 'maul', 'heron', 'bastion'].includes(id)) : [];   // a shared arena still on version 2 knows the first ships only
   if ($('tier').dataset.for !== can.join()) {
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
-    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.innerHTML = `<img alt="" src="${hullPic(id)}"><span>${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}Refit: ${k.name}<small>${k.about}</small></span>`; b.title = `${k.name}: ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
+    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.innerHTML = `<img alt="" src="${hullPic(id)}"><span>${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}<i>Refit: </i>${k.name}<small>${k.about}</small></span>`; b.title = `${k.name}: ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
   }
   const ship = $('ship'); if (ship.dataset.cls !== me.cls) { ship.dataset.cls = me.cls; ship.firstElementChild.src = hullPic(me.cls); }
   html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
   $('bar').firstElementChild.style.width = Math.min(100, 100 * me.bar / (w.rts ? 25 : S.hold(me))) + '%';
-  put($('bar').querySelector('b span'), 'textContent', w.rts ? ((me.bar ? `CARGO ${me.bar}${deal.at() ? '' : ` \u00b7 ${touch ? 'FLY HOME' : 'FLY IT HOME'}`}` : 'CARGO 0') + (S.incomeOf(w, me.id) && !(me.bar && innerWidth < 500) ? ` \u00b7 +${Math.round(S.incomeOf(w, me.id) * 60)} A MIN` : '')) : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
+  put($('bar').querySelector('b span'), 'textContent', w.rts ? ((me.bar ? `CARGO ${me.bar}${deal.at() ? '' : ` \u00b7 ${touch ? 'FLY HOME' : 'FLY IT HOME'}`}` : 'CARGO 0') + (S.incomeOf(w, me.id) && !(me.bar && (touch || innerWidth < 500)) ? ` \u00b7 +${Math.round(S.incomeOf(w, me.id) * 60)} A MIN` : '')) : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
   const away = pocket();
   html($('prompt'), me.hp <= 0 || away ? '' : can.length ? '<span>Pick a new ship (upgrades start over, like everything else)</span>' : me.points && !S.maxed(me) ? `<span>${tuck.can ? (touch ? 'Tap an upgrade' : 'Upgrade: press 1-6') : `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}`}</span>` : '');
   for (const b of $('stats').children) {
@@ -1843,7 +1897,7 @@ function hud() {
   // on a phone the upgrade buttons take room only while there is something to pick
   $('stats').style.display = (innerHeight < 460 || narrow()) && (!me.points || away) ? 'none' : '';
   document.body.classList.toggle('nocargo', !me.bar && !(!w.rts && me.points));
-  stackTop(); oneCard(); danger(v);
+  stackTop(); oneCard(); few.tick(); danger(v);
 }
 // a phone shows ONE card: what cannot wait first (wrecked, a rival about to win, an alarm, repo men), then the mission; the others are held back until it is gone
 function oneCard() {
@@ -2076,7 +2130,7 @@ $('start').style.display = started ? 'none' : '';
 // the glows of the flat canvas, drawn small behind the title for a second: the first burst of a match cost a third of a second otherwise
 function warmCanvas() {
   const cv = document.createElement('canvas'), t0 = performance.now(); cv.width = 844; cv.height = 600; cv.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;z-index:2147483647;pointer-events:none'; document.body.append(cv); const c = cv.getContext('2d');
-  const draw = () => { const k = (performance.now() - t0) / 1000; c.clearRect(0, 0, 844, 600); c.fillStyle = 'rgba(40,60,120,.5)'; c.beginPath(); c.moveTo(20, 580); c.bezierCurveTo(100, 10 + k * 9, 500, 700, 820, 30); c.quadraticCurveTo(500, 200, 400, 590); c.bezierCurveTo(300, 100, 200, 500, 20, 580); c.fill();   /* a big curved shape: with one in the picture the browser takes the smooth-edged way, as in a match */ c.globalCompositeOperation = 'lighter'; const r = c.createRadialGradient(80, 80, 0, 80, 80, 60); r.addColorStop(0, 'rgba(255,240,200,.9)'); r.addColorStop(.4, 'rgba(255,160,60,.5)'); r.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = r; c.fillRect(20, 20, 120, 120); c.beginPath(); c.arc(80, 80, 60, 0, 6.3); c.fill(); c.fillStyle = 'rgba(255,200,80,.6)'; c.fillRect(200, 40, 30, 30);
+  const draw = () => { const k = (performance.now() - t0) / 1000; c.clearRect(0, 0, 844, 600); c.fillStyle = 'rgba(40,60,120,.5)'; c.beginPath(); c.moveTo(20, 580); c.bezierCurveTo(100, 10 + k * 9, 500, 700, 820, 30); c.quadraticCurveTo(500, 200, 400, 590); c.bezierCurveTo(300, 100, 200, 500, 20, 580); c.fill();   /* a big curved shape: with one in the picture the browser takes the smooth-edged way, as in a match */ c.beginPath(); for (let i = 0; i < 90; i++) { const a = i * .07 + k * .01, r = i % 2 ? 270 : 200; c[i ? 'quadraticCurveTo' : 'moveTo'](420 + Math.cos(a - .03) * r * 1.4, 300 + Math.sin(a - .03) * 290, 420 + Math.cos(a) * r * 1.4, 300 + Math.sin(a) * r); } c.fill();   /* and a big one of many pieces: that is drawn in yet another way (a stop of 80 ms at the first burst) */ c.globalCompositeOperation = 'lighter'; const r = c.createRadialGradient(80, 80, 0, 80, 80, 60); r.addColorStop(0, 'rgba(255,240,200,.9)'); r.addColorStop(.4, 'rgba(255,160,60,.5)'); r.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = r; c.fillRect(20, 20, 120, 120); c.beginPath(); c.arc(80, 80, 60, 0, 6.3); c.fill(); c.fillStyle = 'rgba(255,200,80,.6)'; c.fillRect(200, 40, 30, 30);
     c.lineWidth = 2; c.strokeStyle = 'rgba(255,220,120,.7)'; c.beginPath(); c.moveTo(300, 40); c.lineTo(380, 90 + k); c.stroke(); c.setLineDash([12, 8]); c.stroke(); c.setLineDash([]); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .5; c.beginPath(); c.moveTo(420, 40); c.quadraticCurveTo(480, 60 + k, 440, 120); c.lineTo(420, 90); c.fill(); c.globalAlpha = 1; if (k < 1) requestAnimationFrame(draw); else cv.remove(); };
   draw();
 }

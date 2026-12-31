@@ -6,7 +6,7 @@ line = "document.querySelector('#tut b') ? document.querySelector('#tut b').text
 def at(pg, n):
     try: pg.wait_for_function(f'game.tut.on && game.tut.at === {n}', timeout=40000); return True
     except Exception: return False
-for tag, pg in pages(['side', 'tall', 'desk'], query='seed=11&bots=0&intro=0&rts=1&tut=1'):
+for tag, pg in pages(['side', 'tall', 'desk'], query='seed=11&bots=0&intro=0&rts=1&tut=1', seen=False):
     pg.evaluate("""window.hold = null; window.pin = setInterval(() => { const {me, w, S} = game; me.safe = 1e9; me.hp = 999; w.rocks = []; w.refill = 1e9; game.inputs = {}; const p = S.baseOf(w, me);
         if (hold === 'home') { me.x = p.x; me.y = p.y; me.vx = me.vy = 0 } if (hold === 'away') { me.x = (p.x + 1000) % 2400; me.y = (p.y + 500) % 2400; me.vx = me.vy = 0 } }, 20); hold = 'away'""")
     drawn(pg); drawn(pg)
@@ -27,7 +27,9 @@ for tag, pg in pages(['side', 'tall', 'desk'], query='seed=11&bots=0&intro=0&rts
     pg.locator('#base .tile[data-id=bay]').click(); ok(at(pg, 4), f'{tag}: bay built: now buy an upgrade')
     drawn(pg)
     if not pg.evaluate('game.base.open'): pg.click('#build', force=True); drawn(pg)
-    t = pg.locator('#base .tile[data-id="up:speed"]'); t.scroll_into_view_if_needed(); t.click()
+    pg.wait_for_timeout(900); t = pg.locator('#base .tile[data-id="up:speed"]'); ok(t.count() == 1, f'{tag}: the ship\'s upgrades came forward by themselves')
+    if not t.count(): pg.locator('.tab[data-tab=ship]').click()
+    t.click()
     ok(at(pg, 5), f'{tag}: upgrade bought: now rent day')
     pg.evaluate("game.base.hide()")
     try: pg.wait_for_function('game.w.rent && game.w.rent.live > 0', timeout=40000); came = True
@@ -35,8 +37,10 @@ for tag, pg in pages(['side', 'tall', 'desk'], query='seed=11&bots=0&intro=0&rts
     ok(came, f'{tag}: and the repo men really come')
     pg.evaluate("for (const d of game.w.drones) if (d.repo) d.hp = 0"); ok(at(pg, 6) and 'away' in pg.evaluate(line), f'{tag}: seen off: now fly away from the planet')
     pg.evaluate("hold = 'away'"); pg.wait_for_timeout(700); drawn(pg)
-    ok('etreat' in pg.evaluate(line) or 'RETREAT' in pg.evaluate(line), f'{tag}: out there it says retreat ({pg.evaluate(line)})')
-    pg.click('#retreat', force=True); ok(at(pg, 7) and 'gun' in pg.evaluate(line), f'{tag}: retreating: now use the gun')
+    way = 'retreat' if tag == 'desk' else 'build'   # on a phone the button that flies you home is the house (BUILD, away from home); RETREAT stands beside it only with a mouse
+    ok(('house button' if way == 'build' else 'to retreat') in pg.evaluate(line), f'{tag}: out there it names the button that flies you home ({pg.evaluate(line)})')
+    ok(pg.is_visible('#' + way) and pg.evaluate(f"document.getElementById('{way}').classList.contains('tutpoint')"), f'{tag}: that button is on the screen and flashes')
+    pg.click('#' + way, force=True); ok(at(pg, 7) and 'gun' in pg.evaluate(line), f'{tag}: retreating: now use the gun')
     pg.evaluate("game.tut.m.gunfire = 1"); ok(at(pg, 8) and '4 planets' in pg.evaluate(line), f'{tag}: and it ends on how to win')
     try: pg.wait_for_function('!game.tut.on', timeout=30000)
     except Exception: pass

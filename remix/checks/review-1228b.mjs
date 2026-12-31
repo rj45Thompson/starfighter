@@ -40,7 +40,7 @@ for (const [tag, view] of [['desktop', DESK], ['phone', PHONE(390, 844)]]) await
 
 await guard('double', async () => {
   const p = await open('?test=1&seed=4&bots=0&raids=0&tut=0&intro=0&cam=a', PHONE(390, 844)); await until(p, () => window.__astro && window.game?.me); await p.click('#play'); await p.waitForTimeout(1000);
-  await p.evaluate(() => { const { w, me, S } = game, h = S.homeOf(w, me); h.levels.bay = 1; me.bank = 999; me.delivered = 1; me.scrapDone = 1; me.safe = 1e9; me.x = h.x; me.y = h.y; me.vx = me.vy = 0; game.hq.show(); document.querySelector('#base .tile[data-id="up:shield"]').scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const { w, me, S } = game, h = S.homeOf(w, me); h.levels.bay = 1; me.bank = 999; me.delivered = 1; me.scrapDone = 1; me.safe = 1e9; me.x = h.x; me.y = h.y; me.vx = me.vy = 0; game.hq.show(); game.hq.tab = 'ship'; game.hq.render(); document.querySelector('#base .tile[data-id="up:shield"]').scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(500);
   const spot = () => p.evaluate(() => { const r = document.querySelector('#base .tile[data-id="up:shield"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }), lv = () => p.evaluate(() => game.me.stat.shield), [x, y] = await spot();
   await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); await p.waitForTimeout(100); ok(await lv() === 1, `double: two quick taps buy one level (${await lv()})`);
   await p.waitForTimeout(500); await p.touchscreen.tap(...await spot()); await p.waitForTimeout(100); ok(await lv() === 2, `double: a later tap buys the next (${await lv()})`); await p.context().close();

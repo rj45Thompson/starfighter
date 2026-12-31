@@ -1,6 +1,6 @@
 // The 3D view's effects, all in blocks and all instanced: solid gems, exhaust, wrecks that come apart, the dust you fly through, gems poured home, the shield.
 // The view asks for one update() a frame; nothing here changes the match.
-export function makeJuice(T, S, scene, phone, theme = {}, at = null, cut = null) {   // at: the ground's height, where a world has ground
+export function makeJuice(T, S, scene, phone, theme = {}, at = null, cut = null, finish = null) {   // at: the ground's height, where a world has ground
   const G = theme.gravity || 0, gem3 = theme.gem || [0x58e890, 0x22b85c, 0x0c8a3e], lift = theme.muzzle || 1;
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
   const box = new T.BoxGeometry(1, 1, 1);
@@ -9,7 +9,7 @@ export function makeJuice(T, S, scene, phone, theme = {}, at = null, cut = null)
 
   // flying blocks: hull pieces take the light, hot pieces are light
   const MAX = phone ? 240 : 420, bits = [];
-  const solid = layer(box, new T.MeshLambertMaterial(), MAX), hot = layer(box, new T.MeshBasicMaterial({toneMapped: false}), MAX); if (cut) for (const m of [solid, hot]) cut(m.material, 110);
+  const solid = layer(box, new T.MeshLambertMaterial(), MAX), hot = layer(box, new T.MeshBasicMaterial({toneMapped: false}), MAX); if (cut) for (const m of [solid, hot]) cut(m.material, 110); finish?.on(solid.material, 'metal');
   const add = (b) => { if (bits.length >= MAX) bits.shift(); bits.push(b); };
   const R = (a, b) => a + Math.random() * (b - a);
 
@@ -37,7 +37,7 @@ export function makeJuice(T, S, scene, phone, theme = {}, at = null, cut = null)
   const BMAX = 90, core = layer(box, new T.MeshBasicMaterial({toneMapped: false}), BMAX), coat = layer(box, new T.MeshBasicMaterial({transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false}), BMAX);
 
   // gems lie in space as gems: solid, turning, lit from inside
-  const GMAX = 120, gem = layer(new T.OctahedronGeometry(1, 0), new T.MeshLambertMaterial({emissive: gem3[2], emissiveIntensity: .8, flatShading: true}), GMAX);
+  const GMAX = 120, gem = layer(new T.OctahedronGeometry(1, 0), new T.MeshLambertMaterial({emissive: gem3[2], emissiveIntensity: .8, flatShading: true}), GMAX); finish?.on(gem.material, 'gem');
 
   // gems on their way home: an arc from the hold down to the ground
   const pour = []; let pourN = 0;

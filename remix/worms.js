@@ -87,7 +87,7 @@ export function rules(S) {
       else if (d < 620 && q.mood !== 'grub') q.atk = {k: 'spit', t: 0}; else q.atkAt = q.t + 1;
       return;
     }
-    A.t += dt;
+    A.t += dt; if (A.k === 'spit' && !A.shot && !s) { q.atk = null; q.atkAt = q.t + 1; return; }   // whom it aimed at is gone: this stopped the whole match with an error
     if (A.k === 'spit' && !A.shot && A.t > WORM.spit.wind) { A.shot = 1; for (let i = 0; i < 3; i++) { const a = rnd(w) * 6.283, r = i ? 48 + rnd(w) * 26 : 0; tell(w, 'spit', s.x + (s.vx || 0) * .35 * (i % 2) + Math.cos(a) * r, s.y + (s.vy || 0) * .35 * (i % 2) + Math.sin(a) * r); Object.assign(w.tells.at(-1), {fx: h.x, fy: h.y, fz: h.z + h.r * .4}); } say(w, 'spit', h.x, h.y); }
     if (A.t > (A.k === 'slam' ? A.T + WORM.slam.stun + .7 : 1.2)) { const again = A.k === 'slam' && M.slams > 1 && !q.twice; q.twice = again; q.atk = null; q.atkAt = q.t + (again ? .9 : M.every); if (again) q.n = 0; }
   }

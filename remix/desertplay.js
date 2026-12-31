@@ -50,7 +50,29 @@ export function make(x) {
   const sound = (e) => e.k === 'thud' ? 'worm_slam' : e.k === 'wormtell' && e.mood ? (e.mood === 'grub' ? 'worm_grub' : 'worm_rear') : e.k === 'wormup' ? (e.mood === 'ma' ? 'worm_ma' : e.mood === 'grub' ? 'worm_grub' : 'worm_rise') : null;
   const tell = (k, w, again = 40) => { if (said[k] !== undefined && w.t - said[k] < again) return null; said[k] = w.t; const n = theme.news[k]; return n && {text: n[0], until: w.t + n[1]}; };
   function news(e, w) { if (e.k === 'wormcome') return e.mood === 'ma' ? tell('loud', w, 5) : tell('wormcome', w, 20); if (e.k === 'wormup') return tell({grub: 'grubup', ma: 'maup'}[e.mood] || 'wormup', w, 25); if (e.k === 'wormtell') { const t = w.tells.at(-1); return t && (t.k === 'slam' || t.k === 'mine') ? tell(t.k, w) : null; } if (e.k === 'throat' && w.tells.some((t) => t.at > w.t)) return null; return theme.news[e.k] ? tell(e.k, w) : null; }   // the warning stays up until the blow has landed
-  function hud(g, P, w, me, vw, vh, font) {
+  // standing in a red circle: chevrons on the sand run from the tank over the nearest open edge. A way that ends under a button, outside the picture, in another circle or in a worm is taken only when there is no other
+  let way = null;
+  function escape(g, P, w, me, vw, vh) {
+    const t = me.hp > 0 && (w.tells || []).filter((k) => k.at > w.t && S.dist(k, me) < k.r + 6).sort((a, b) => a.at - b.at)[0], cl = document.body.classList; if (cl.contains('dodge') !== !!t) cl.toggle('dodge', !!t); if (!t) { way = null; return; }
+    const [cx, cy] = S.delta(t.x, t.y, me.x, me.y), R = t.r + 24, run = (a) => { const q = cx * Math.cos(a) + cy * Math.sin(a); return -q + Math.sqrt(Math.max(0, q * q - cx * cx - cy * cy + R * R)); };
+    if (!way || way.of !== t || w.t > way.next) {
+      const rs = ['stick', 'laser', 'fire', 'pauseq', 'vitals', 'bar'].map((id) => document.getElementById(id)?.getBoundingClientRect()).filter((r) => r?.width), old = way?.of === t ? way.a : null; let best = 1e9, a0 = 0;
+      for (let i = 0; i < 20; i++) {
+        const a = i * Math.PI / 10, c = Math.cos(a), s = Math.sin(a), d = run(a), z = P(me.x + c * d, me.y + s * d); let cost = d - (old !== null && Math.abs(ang(a - old)) < .1 ? 30 : 0);
+        if (!z.front || z.x < 16 || z.x > vw - 16 || z.y < 70 || z.y > vh - 42 || rs.some((r) => z.x > r.left - 14 && z.x < r.right + 14 && z.y > r.top - 14 && z.y < r.bottom + 14)) cost += 90;
+        if ((w.tells || []).some((k) => k !== t && k.at > w.t && S.dist(k, {x: me.x + c * d, y: me.y + s * d}) < k.r)) cost += 200;
+        for (const o of [...(w.worms || []).filter((q) => q.st !== 'travel' && q.st !== 'gone').flatMap((q) => q.parts), ...w.rocks]) { if (o.dead) continue; const [x, y] = S.delta(me.x, me.y, o.x, o.y), u = clamp(x * c + y * s, 0, d + 16); if (Math.hypot(x - c * u, y - s * u) < (o.r || 0) + 13) { cost += 300; break; } }
+        if (cost < best) { best = cost; a0 = a; }
+      }
+      way = {of: t, a: a0, next: w.t + .25};
+    }
+    const c = Math.cos(way.a), s = Math.sin(way.a), d = run(way.a), n = Math.max(2, Math.round((d - 14) / 17)), at = (u, v) => P(me.x + c * u - s * v, me.y + s * u + c * v, 3);
+    g.save(); g.lineJoin = 'round'; for (let i = 0; i <= n; i++) {
+      const u = 20 + (d - 14) * i / n, big = i === n ? 1.7 : 1, L = [[9, 0], [-3, 11], [-9, 11], [3, 0], [-9, -11], [-3, -11]].map(([a, b]) => at(u + a * big, b * big)); if (L.some((z) => !z.front)) continue; const lit = .55 + .45 * Math.cos(w.t * 13 - i * 1.25);
+      g.beginPath(); L.forEach((z, k) => k ? g.lineTo(z.x, z.y) : g.moveTo(z.x, z.y)); g.closePath(); g.strokeStyle = 'rgba(20,10,8,.9)'; g.lineWidth = 4; g.stroke(); g.fillStyle = lit > .6 || i === n ? '#fffbe6' : '#ffd24a'; g.fill();
+    } g.restore();
+  }
+  function hud(g, P, w, me, vw, vh, font) { escape(g, P, w, me, vw, vh);
     const p = P(me.x, me.y, -14); if (p.front && w.noise > .22 && me.hp > 0) {   // how loud you are: full wakes a big one
       const bw = 74, x0 = Math.round(p.x - bw / 2), y0 = Math.round(Math.min(p.y + 26, vh - 40)); g.fillStyle = 'rgba(20,10,8,.72)'; g.fillRect(x0 - 2, y0 - 2, bw + 4, 9); const n = 12; for (let i = 0; i < n; i++) if (i / n < w.noise) { g.fillStyle = i > 8 ? '#ff4a22' : i > 5 ? '#ffc040' : '#e8d8b0'; g.fillRect(x0 + i * bw / n + 1, y0, bw / n - 2, 5); }
       g.font = font(11); g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(20,10,8,.85)'; g.strokeText('NOISE', p.x, y0 + 18); g.fillStyle = w.noise > .75 ? '#ff7a50' : '#f0e0c0'; g.fillText('NOISE', p.x, y0 + 18);

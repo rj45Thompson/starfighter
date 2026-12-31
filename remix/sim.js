@@ -175,8 +175,8 @@ export function shop(w, s, p = siteOf(w, s)) {
     const n = s.stat[k], top = cap(s);
     add('up:' + k, {group: 'ship', name: k[0].toUpperCase() + k.slice(1), level: n, top, done: n >= top, cost: Math.ceil(UP[Math.min(n, 3)] * CLASSES[s.cls].tier * school(w, s)), lock: L.bay ? null : 'needs the Engineering Bay'});
   }
-  add('bot', {group: 'ship', name: 'Miner bot', about: 'a tiny helper: hops out while you hold MINE, hauls one gem at a time', level: nBots(s), top: MINER.max, done: nBots(s) >= MINER.max, cost: MINER.cost, lock: L.bay ? null : 'needs the Engineering Bay'});
-  add('harvester', {group: 'build', name: 'Harvester', about: 'a scoop platform you set down beside a rock: bots bring gems to it, it banks them home', done: !!(s.carryHarv || w.harvs.some((h) => h.by === s.id)), cost: MINER.harvCost, lock: !L.bay ? 'build the Engineering Bay first' : null});
+  add('bot', {group: 'ship', name: 'Miner bot', about: 'hops out while you hold MINE and hauls gems', level: nBots(s), top: MINER.max, done: nBots(s) >= MINER.max, cost: MINER.cost, lock: L.bay ? null : 'needs the Engineering Bay'});
+  add('harvester', {group: 'build', name: 'Harvester', about: 'set it down by a rock: its bots mine and bank for you', done: !!(s.carryHarv || w.harvs.some((h) => h.by === s.id)), cost: MINER.harvCost, lock: !L.bay ? 'build the Engineering Bay first' : null});
   for (const id of CLASSES[s.cls].next) {
     const c = CLASSES[id];
     add('ship:' + id, {group: 'hull', name: c.name, about: c.about, done: false, cost: HULL[c.tier], lock: !L.yard ? 'needs a Shipyard' : st < c.tier ? `needs a ${STAGES[c.tier - 1]}` : null});

@@ -59,9 +59,9 @@ for tag in (*PHONES, 'desk'):
             screen(pg, tag, 'refit', '#hud', '#tier button', '#tier button, #vitals .meter, #barrow')
             ship_clear(pg, tag, 'refit', HUD)
             pg.wait_for_function("[...document.querySelectorAll('#tier img')].every(e=>e.complete)", timeout=20000)
-            ok(pg.evaluate("[...document.querySelectorAll('#tier img')].filter(e=>e.complete&&e.naturalWidth).length") == 2, f'{tag}: each refit shows its ship')
+            ok(pg.evaluate("[...document.querySelectorAll('#tier img')].filter(e=>e.complete&&e.naturalWidth).length") == pg.evaluate("game.S.CLASSES[game.me.cls].next.length"), f'{tag}: each refit shows its ship')
             pg.evaluate("(()=>{const {me,w,S}=game; w.worlds[6].owner=me.id; me.safe=0; S.hurt(w,me,9999)})()"); drawn(pg); drawn(pg)
-            screen(pg, tag, 'destroyed', '#note', '#mute, #pause, #tray', '#note .pill')
+            screen(pg, tag, 'destroyed', '#note', '#mute, #pause, #tray, #pauseq', '#note .pill')
             pg.evaluate("(()=>{const {w,me}=game; w.worlds.slice(0,6).forEach(p=>Object.assign(p,{owner:me.id,pop:3}))})()"); drawn(pg); drawn(pg)
             crossed(pg, tag, 'destroyed', '#note .pill, #clock .pill')
         if which == 'cards':

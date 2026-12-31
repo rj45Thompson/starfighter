@@ -1,7 +1,7 @@
 // what to buy next, as a phone shows it: the strip says what the upgrade does, the arrow and BUILD glow, the tile stands first; one number for hand and bank; a saved match for the grader (?minute=12).   node checks/shop-page.mjs [folder of the page] [folder for stills] [name old|new]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import {fileURLToPath, pathToFileURL} from 'node:url';
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), root = path.resolve(process.argv[2] || here), out = process.argv[3], tag = process.argv[4] || 'new';
-const {chromium} = await import(pathToFileURL(path.join(process.env.PLAYWRIGHT_DIR || 'node_modules/playwright-core', 'index.mjs')).href);
+const {chromium} = await import(process.env.PLAYWRIGHT || 'playwright');
 let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIME = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.woff2': 'font/woff2'};
 const srv = http.createServer((q, r) => { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname); const f = p === '/_hook.js' ? path.join(here, 'testhook.js') : path.join(root, p === '/' ? 'index.html' : p); if (!f.startsWith(root) && p !== '/_hook.js' || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store'}); fs.createReadStream(f).pipe(r); });

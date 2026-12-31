@@ -10,14 +10,14 @@ const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -
 });
 const GEMS = [0x3fe6ff, 0xff5adc, 0x7dff6a];
 
-export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim = 0x151a2a) {
+export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim = 0x151a2a, finish = null) {
   const full = new WeakMap(), forms = {}, live = new Map(), idle = [], SLOTS = phone ? 7 : 12;
   const mat = new T.MeshLambertMaterial({vertexColors: true, color: 0xcfcfcf, emissive: dim});
   mat.onBeforeCompile = (sh) => {   // aGlow: x a gem (its own colour, unshaded), y heat of a fresh cut
     sh.vertexShader = 'attribute vec2 aGlow; varying vec2 vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = aGlow;');
     sh.fragmentShader = 'varying vec2 vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * vGlow.x + mix(vec3(.9, .16, .02), vec3(1.5, .95, .4), vGlow.y) * vGlow.y;').replace('#include <lights_fragment_begin>', 'diffuseColor.rgb *= 1. - vGlow.x;\n#include <lights_fragment_begin>');
   };
-  if (land) land.cut(mat);
+  if (land) land.cut(mat); finish?.on(mat, 'cut');
   const index = new Uint16Array(FACE * 6); for (let f = 0; f < FACE; f++) index.set([0, 1, 2, 0, 2, 3].map((k) => k + f * 4), f * 6); const idx = new T.BufferAttribute(index, 1);
 
   // the block grid of one rock shape: the outside as everybody sees it, the inside made up here

@@ -13,6 +13,7 @@ export function install({game, S, doc = document, win = window, canvas = doc.get
   const down = new Map(); let next = 900, want = null, stick = null, live = false;
   const send = (el, type, id, x, y) => el.dispatchEvent(new win.PointerEvent(type, {bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: 'touch', isPrimary: false, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y}));
   const at = (name) => {
+    if (name.startsWith('tile:') && game.hq?.open && !doc.querySelector(`#base .tile[data-id="${name.slice(5)}"]`)) doc.querySelector('#base .tab:not(.on)')?.click();   // it is in the other tab
     const el = doc.querySelector(name.startsWith('tile:') ? `#base .tile[data-id="${name.slice(5)}"]` : BUTTONS[name] || '#none'); if (!el) return null;
     if (name.startsWith('tile:')) el.scrollIntoView?.({block: 'center'});   // a finger would scroll the list to it
     const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = r.width ? doc.elementFromPoint(x, y) : null;
