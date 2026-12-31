@@ -8,6 +8,7 @@ import {make as makePlanets} from './planet3d.js';
 import {shipModel} from './ship3d.js';
 import {buildingModel} from './bldg3d.js';
 import {rockModel} from './rock3d.js';
+import {makeChipper} from './chip3d.js';
 import {makeJuice} from './juice3d.js';
 import {Vox as VoxB} from './voxel.js';
 import {makeRock} from './carve/carve.js';
@@ -248,7 +249,7 @@ export async function make(S, art, before) {
   }
 
   const kicks = {};
-  const juice = makeJuice(T, S, scene, phone), jo = {size: (c) => SIZE[c] || 20};
+  const NOCHIP = new URLSearchParams(location.search).get('chip') === '0' || new URLSearchParams(location.search).has('online'), juice = makeJuice(T, S, scene, phone), chipper = makeChipper(T, scene, juice, phone), jo = {size: (c) => SIZE[c] || 20};
   // buildings stand upright on the rim of the planet that faces you: left shoulder, top, right shoulder, base on the ground, top pointing away from the planet,
   // each on a flat pad with a contact shadow; they face the camera (the planet turns under them), and carry the owner's colour as a lamp and lit windows
   const bld = {}, SLOT = {bay: [-.7, .42], tower: [0, .74], yard: [.7, .42]}, UP3 = new T.Vector3(0, 1, 0);
@@ -409,8 +410,9 @@ export async function make(S, art, before) {
           else if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) g3.visible = false; } }
         carveStat.ms += performance.now() - t0; continue;
       }
-      const L = art.rockLook(rk, w.t), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + L.kind + (de > 380 + rk.r * 2 ? '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
+      const L = art.rockLook(rk, w.t), full = rk.r0 ?? rk.r, whole = models['rock' + L.kind], cutUp = !NOCHIP && whole && (rk.bites || rk.cut > .02 || rk.hp !== undefined), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + L.kind + (de > 380 + rk.r * 2 ? '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
       if (!src) { want(nm).catch(() => {}); continue; }
+      if (!NOCHIP && whole && !whole.userData.warm) { whole.userData.warm = 1; chipper.warm(L.kind, whole); }
       if (de < rk.r * 1.25 + 8) continue;   // never look out from inside a rock
       { // what lies between the camera and your ship is cleared away, so the ship and the crosshair are never hidden behind a rock or a giant's section
         const ex = eye.x, ey = eye.y, ez = eye.z, sx = -ex, sy = 4 - ey, sz = -ez, L2 = sx * sx + sy * sy + sz * sz, t = ((dx - ex) * sx + (0 - ey) * sy + (dy - ez) * sz) / L2;
@@ -418,13 +420,16 @@ export async function make(S, art, before) {
       }
       // one instanced mesh per rock model (a draw call for all of its rocks) and one for their gem cubes, which shrink when the rock is close
       let inst = rockInst[nm]; if (!inst) { const mat = src.children[0].material; inst = rockInst[nm] = {mesh: new T.InstancedMesh(src.children[0].geometry, mat, 160), gems: new T.InstancedMesh(src.userData.gems, blockGem, 160), n: 0}; for (const k of [inst.mesh, inst.gems]) { k.frustumCulled = false; k.count = 0; scene.add(k); } }
-      if (inst.n >= 160) continue;
+
       const spin = L.turn * 5, gs = clamp(de / (rk.r * 7 + 60), .4, 1) * (H0 > W0 ? .75 : 1);
-      rEul.set(spin * .7 + L.kind, spin, spin * .4, 'YXZ'); rQ.setFromEuler(rEul); rP.set(dx, 0, dy);
-      rS.set(rk.r * 1.06 * L.sx * L.flip, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06); rM.compose(rP, rQ, rS); inst.mesh.setMatrixAt(inst.n, rM);
+      rEul.set(spin * .7 + L.kind, spin, spin * .4 + (L.flip < 0 ? 3.1416 : 0), 'YXZ'); rQ.setFromEuler(rEul); rP.set(dx, 0, dy);   // (turned over, not mirrored: a mirrored rock shows the insides of its blocks)
+      if (cutUp) { const z = full * 1.06; rS.set(z * L.sx, z * (2 - L.sx), z); rM.compose(rP, rQ, rS); if (chipper.draw(rk, whole, L.kind, rM, z, dx, dy, w, frameNo, S.bitesFor, S.toughness)) continue; }
+      if (inst.n >= 160) continue;
+      rS.set(rk.r * 1.06 * L.sx, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06); rM.compose(rP, rQ, rS); inst.mesh.setMatrixAt(inst.n, rM);
       rS.multiplyScalar(gs); rM.compose(rP, rQ, rS); inst.gems.setMatrixAt(inst.n, rM); inst.n++;
     }
     for (const nm in rockInst) { const k = rockInst[nm]; k.mesh.count = k.gems.count = k.n; k.mesh.instanceMatrix.needsUpdate = k.gems.instanceMatrix.needsUpdate = true; k.n = 0; }
+    chipper.end(frameNo, w);
     miners(w, o, performance.now() / 1000, me.cls);
     for (const [id, c] of carved) if (c.now !== frameNo) { scene.remove(c.rm.group); c.rm.dispose(); carved.delete(id); }   // a carved rock that is gone or far
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
@@ -454,7 +459,7 @@ export async function make(S, art, before) {
   }
 
   return {
-    want, frame, project, canvas, SIZE, stand, cam, burst, juice, fired(id) { kicks[id] = 1; },
+    want, frame, project, canvas, SIZE, stand, cam, burst, juice, chipper: NOCHIP ? null : chipper, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
     loaded: (name) => !!models[name], info: () => ({calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, programs: R.info.programs?.length}), carveStat, carvedCount: () => carved.size,

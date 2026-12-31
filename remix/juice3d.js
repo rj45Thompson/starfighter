@@ -7,7 +7,7 @@ export function makeJuice(T, S, scene, phone) {
   const done = (m, n) => { m.count = n; if (!n) return; m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; };
 
   // flying blocks: hull pieces take the light, hot pieces are light
-  const MAX = phone ? 150 : 260, bits = [];
+  const MAX = phone ? 240 : 420, bits = [];
   const solid = layer(box, new T.MeshLambertMaterial(), MAX), hot = layer(box, new T.MeshBasicMaterial({toneMapped: false}), MAX);
   const add = (b) => { if (bits.length >= MAX) bits.shift(); bits.push(b); };
   const R = (a, b) => a + Math.random() * (b - a);
@@ -66,7 +66,7 @@ export function makeJuice(T, S, scene, phone) {
     for (let i = bits.length - 1; i >= 0; i--) {
       const d = bits[i]; d.t += dt; if (d.t >= d.life) { bits.splice(i, 1); continue; }
       d.x += d.vx * dt; d.y += d.vy * dt; d.h += d.vh * dt; d.vh -= d.g * dt; const drag = 1 - dt * 1.1; d.vx *= drag; d.vy *= drag;
-      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y), k = 1 - d.t / d.life; e.set(d.t * d.w, d.t * d.w * .7 + d.z, 0); q.setFromEuler(e); p.set(dx, d.h, dy); s.setScalar(d.z * (d.hot ? .25 + .75 * k : Math.min(1, k * 2.5))); m4.compose(p, q, s);
+      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y), k = 1 - d.t / d.life; e.set(d.t * d.w, d.t * d.w * .7 + d.z, 0); q.setFromEuler(e); p.set(dx, d.h, dy); s.setScalar(d.z * (d.hot ? .25 + .75 * k : Math.min(1, k * 2.5)) * Math.max(0, Math.min(1, (64 - d.h) / 40)) * Math.min(1, 7 / d.z + .35));   // a block on its way into the camera shrinks away: none ever fills the picture m4.compose(p, q, s);
       if (d.hot) { hot.setMatrixAt(a, m4); hot.setColorAt(a++, c.setHex(d.c)); } else { solid.setMatrixAt(b, m4); solid.setColorAt(b++, c.setHex(d.c)); }
     }
     for (let i = pour.length - 1; i >= 0; i--) {
@@ -101,5 +101,5 @@ export function makeJuice(T, S, scene, phone) {
     shield.visible = me.hp > 0 && !me.out && up && (lv > 0 || hit > 0) && !o.still;
     if (shield.visible) { shield.scale.setScalar(size * (1.12 + .06 * lv)); shield.rotation.y = w.t * .15; shieldMat.uniforms.uT.value = w.t; shieldMat.uniforms.uHit.value = hit; shieldMat.uniforms.uK.value = Math.min(1, lv / 2) * (.5 + .5 * Math.min(1, (me.shield || 0) / 40)); }
   }
-  return {update, wreck, bank, ring, count: () => ({bits: bits.length, pour: pour.length, gems: gem.count})};
+  return {update, wreck, bank, ring, block: add, count: () => ({bits: bits.length, pour: pour.length, gems: gem.count})};
 }

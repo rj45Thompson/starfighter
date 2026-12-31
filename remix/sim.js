@@ -312,7 +312,7 @@ export function step(w, inputs = {}, dt = DT) {
     if (o.g || o.fromG) say(w, 'carve', {x: b.x, y: b.y}, b.by);   // every shot that lands on a giant's section chips it (block chips + pop)
     o.hp = (o.hp ?? toughness(o)) - (b.ore ?? b.dmg);
     if (o.hp > 0) continue;
-    w.rocks.splice(i, 1); say(w, 'break', o, b.by);
+    w.rocks.splice(i, 1); say(w, 'break', o, b.by, o.r0 ?? o.r);
     if (o.r > 22 && !o.g && !o.fromG) for (const side of [-1, 1]) w.rocks.push({x: o.x, y: wrap(o.y + side * o.r * .6, H), r: o.r * .6, vx: o.vx - b.vy * side * .05, vy: o.vy + b.vx * side * .05});
     for (let k = 0; k < Math.ceil(o.r / 14); k++) dropGem(w, o.x + (k - 1) * 9, o.y, (k - 1) * 14, (rnd(w) - .5) * 30, o.g || o.fromG ? 'g' : 0);
     spill(w, o);
@@ -336,7 +336,8 @@ export function step(w, inputs = {}, dt = DT) {
 // the mining laser: a held beam that bites craters out of the first rock it meets; each bite pops a gem that flies to the ship
 export const LASER = {range: 250, drain: 24, bite: .12, least: 10, pull: 200, pullBots: 60};   // MINE: three times the old bite rate, gems within 200 fly to the beam's ship; it never hurts a ship
 export const GIANT_SECTION = 14, GIANT_CORE = 22, BOT_VS_GIANT = .7;   // a giant lasts: sections take 3.5x the bites of a plain rock, the core 6x, and a computer captain's beam cuts them at half speed (a player takes detours, a bot does not)
-export const bitesFor = (o) => Math.max(3, Math.ceil((o.r0 ?? o.r) / 6)) * (o.core ? GIANT_CORE : o.g || o.fromG ? GIANT_SECTION : 1);
+export const big = (o) => !!(o.core || o.g || o.fromG);
+export const bitesFor = (o) => big(o) ? Math.max(3, Math.ceil((o.r0 ?? o.r) / 6)) * (o.core ? GIANT_CORE : GIANT_SECTION) : Math.max(7, Math.ceil((o.r0 ?? o.r) / 2.3));   // a plain rock comes apart in 1.5 to 2 s, long enough to see it go; with a gem every third bite a miner earns what it did (165 gems a minute, 166 before)
 function beam(w, s, m, dt) {
   const c = Math.cos(s.a), n = Math.sin(s.a); let hit = null, len = LASER.range;
   for (const o of w.rocks) {
@@ -360,9 +361,9 @@ function beam(w, s, m, dt) {
   say(w, 'carve', {x: px, y: py}, s.id);
   if (hit.carve) carveHit(hit, px, py);
   const [gx, gy] = delta(px, py, s.x, s.y), gd = Math.hypot(gx, gy) || 1;
-  if (hit.bites % 2 === 0) dropGem(w, px, py, gx / gd * 150, gy / gd * 150, hit.g || hit.fromG ? 'g' : 0); // pops out and flies to the ship
+  if (hit.bites % (big(hit) ? 2 : 3) === 0) dropGem(w, px, py, gx / gd * 150, gy / gd * 150, hit.g || hit.fromG ? 'g' : 0); // pops out and flies to the ship
   if (hit.bites >= bitesFor(hit)) { // carved through: it crumbles, no halves
-    w.rocks.splice(w.rocks.indexOf(hit), 1); say(w, 'break', hit, s.id);
+    w.rocks.splice(w.rocks.indexOf(hit), 1); say(w, 'break', hit, s.id, hit.r0);
     for (let k = 0; k < 1 + Math.floor(hit.r0 / 30); k++) dropGem(w, hit.x + (k - 1) * 8, hit.y, gx / gd * 90, gy / gd * 90, hit.g || hit.fromG ? 'g' : 0);
     spill(w, hit);
   }
@@ -469,8 +470,8 @@ function botBite(w, o, m) {
   say(w, 'hack', {x: m.x, y: m.y}, m.by);
   o.cut = (o.cut || 0) + LASER.bite * 1.0 * (o.g || o.fromG ? BOT_VS_GIANT * 2 : 1); if (o.cut < LASER.bite) return;
   if (shelled(w, o)) return; o.cut -= LASER.bite; o.r0 ??= o.r; o.bites = (o.bites || 0) + 1; o.r = Math.max(LASER.least, o.r0 * (1 - .55 * o.bites / bitesFor(o)));
-  say(w, 'carve', {x: o.x, y: o.y}, m.by); dropGem(w, o.x, o.y, 0, 0, o.g || o.fromG ? 'g' : 0);
-  if (o.bites >= bitesFor(o)) { w.rocks.splice(w.rocks.indexOf(o), 1); say(w, 'break', o, m.by); for (let k = 0; k < Math.floor((o.r0 ?? o.r) / 30); k++) dropGem(w, o.x + (k - 1) * 8, o.y, 0, 0, o.g || o.fromG ? 'g' : 0); spill(w, o); }
+  say(w, 'carve', {x: o.x, y: o.y}, m.by); if (big(o) || o.bites % 3) dropGem(w, o.x, o.y, 0, 0, o.g || o.fromG ? 'g' : 0);
+  if (o.bites >= bitesFor(o)) { w.rocks.splice(w.rocks.indexOf(o), 1); say(w, 'break', o, m.by, o.r0 ?? o.r); for (let k = 0; k < Math.floor((o.r0 ?? o.r) / 30); k++) dropGem(w, o.x + (k - 1) * 8, o.y, 0, 0, o.g || o.fromG ? 'g' : 0); spill(w, o); }
 }
 /** put the harvester you carry down where the ship is */
 export function placeHarvester(w, s) {

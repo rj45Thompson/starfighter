@@ -15,5 +15,6 @@ export function rockModel(T, kind, lo = false) {
   const size = 1.9 / (2 * N + 1) * (lo ? 1 : 1), grp = new T.Group();
   grp.add(new T.Mesh(v.geometry(T, {size, jitter: .05, seed: 5 + kind, center: true}), new T.MeshLambertMaterial({vertexColors: true, color: 0xcfcfcf, emissive: 0x151a2a})));
   grp.userData.gems = g.geometry(T, {size, jitter: 0, seed: 1, center: false}); grp.userData.gems.translate(-.5 * size, -.5 * size, -.5 * size);
+  grp.userData.vox = {v, g, size};   // the blocks themselves, for the rocks that are cut (chip3d.js)
   return grp;
 }

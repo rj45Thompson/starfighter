@@ -922,7 +922,7 @@ function draw3(t00, dpr) {
   if (!cams.bare) { let best = 1e9; for (const p of w.worlds) { const q = P(p.x, p.y, p.r * .75 + 14); if (q.front && q.depth < 1500) { const d = Math.hypot(q.x - vw / 2, (q.y - vh * .4) * 1.4); if (d < best) { best = d; lab3.only = p.id; } } } }   // one world label at a time, the one nearest the middle
   if (!cams.bare) for (const p of w.worlds) world3(p, P, inView);
   if (!cams.bare) drawFloats((f) => { const q = P(f.x, f.y, f.r * 1.2); return q.front ? [q.x, q.y] : null; });
-  for (const o of w.rocks) if (o.holes) { // fresh cuts glow where they were made
+  for (const o of w.rocks) if (o.holes && !v3.chipper) { // fresh cuts glow where they were made
     const turn = art.rockLook(o, w.t).turn;
     g.save(); g.globalCompositeOperation = 'lighter';
     for (const h of o.holes) {
@@ -1890,7 +1890,8 @@ function sounds() {
     if (own && e.k === 'gift') news = {text: e.text, until: w.t + 6};
     if (v3 && cams.on() && e.x != null) {   // chips and sparks in the 3D view
       const gemc = [0x3fe6ff, 0xff5adc, 0x7dff6a], rock = [0xd8b07a, 0x9a7a5a, 0xf0e0c0];
-      if (e.k === 'carve') v3.burst(e.x, e.y, 0, [...rock, 0xffe08a], 6, 90, .5, .8);   // small hard chips that are seen flying, not a ball of light
+      if (e.k === 'carve') { if (v3.chipper) v3.burst(e.x, e.y, 0, [0xffe08a, 0xffb040, 0xffffff], 3, 100, .4, .35); else v3.burst(e.x, e.y, 0, [...rock, 0xffe08a], 6, 90, .5, .8); }   // small hard chips that are seen flying, not a ball of light
+      else if (e.k === 'break' && v3.chipper) v3.chipper.burst(e.x, e.y, e.r || 14);
       else if (e.k === 'break') v3.burst(e.x, e.y, 0, [...rock, ...gemc], 26, 150, Math.max(2, (e.r || 14) * .22), 1);
       else if (e.k === 'scrappop') { v3.burst(e.x, e.y, 0, [0xff9a3a, 0xffffff, 0xffc060, 0xff5a2a], 30, 160, 1.7, .9); }
       else if (e.k === 'scraphit') v3.burst(e.x, e.y, 0, [0xb8c0cc, 0xffd060], 4, 80, .6, .3);
