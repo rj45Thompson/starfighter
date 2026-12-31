@@ -66,7 +66,8 @@ export function makeJuice(T, S, scene, phone) {
     for (let i = bits.length - 1; i >= 0; i--) {
       const d = bits[i]; d.t += dt; if (d.t >= d.life) { bits.splice(i, 1); continue; }
       d.x += d.vx * dt; d.y += d.vy * dt; d.h += d.vh * dt; d.vh -= d.g * dt; const drag = 1 - dt * 1.1; d.vx *= drag; d.vy *= drag;
-      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y), k = 1 - d.t / d.life; e.set(d.t * d.w, d.t * d.w * .7 + d.z, 0); q.setFromEuler(e); p.set(dx, d.h, dy); s.setScalar(d.z * (d.hot ? .25 + .75 * k : Math.min(1, k * 2.5)) * Math.max(0, Math.min(1, (64 - d.h) / 40)) * Math.min(1, 7 / d.z + .35));   // a block on its way into the camera shrinks away: none ever fills the picture m4.compose(p, q, s);
+      // (a block on its way into the camera shrinks away: none ever fills the picture)
+      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y), k = 1 - d.t / d.life; e.set(d.t * d.w, d.t * d.w * .7 + d.z, 0); q.setFromEuler(e); p.set(dx, d.h, dy); s.setScalar(d.z * (d.hot ? .25 + .75 * k : Math.min(1, k * 2.5)) * (o.eye ? Math.max(0, Math.min(1, (Math.hypot(dx - o.eye.x, d.h - o.eye.y, dy - o.eye.z) - 22) / 60)) : 1)); m4.compose(p, q, s);
       if (d.hot) { hot.setMatrixAt(a, m4); hot.setColorAt(a++, c.setHex(d.c)); } else { solid.setMatrixAt(b, m4); solid.setColorAt(b++, c.setHex(d.c)); }
     }
     for (let i = pour.length - 1; i >= 0; i--) {

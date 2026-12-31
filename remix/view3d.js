@@ -441,7 +441,7 @@ export async function make(S, art, before) {
       s.visible = Math.hypot(dx, dy) < FAR; if (s.visible) decorate(s, p, p.owner ? o.colour(p.owner) : '#9aa8c8');
     });
     hideGone(w.worlds, planets, bld);
-    sparks(dt); jo.calm = o.calm; jo.still = o.still != null; juice.update(w, me, O, jo, dt, SIZE[me.cls] || 20);
+    sparks(dt); jo.calm = o.calm; jo.eye = eye; jo.still = o.still != null; juice.update(w, me, O, jo, dt, SIZE[me.cls] || 20);
     if (!baked && !skyWait) { bakeSky(); W0 = innerWidth; H0 = innerHeight; }
     if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
     R.render(scene, cam);
