@@ -329,6 +329,18 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   }
   const rockInst = {}, rEul = new T.Euler(), rQ = new T.Quaternion(), rP = new T.Vector3(), rS = new T.Vector3(), rM = new T.Matrix4();
   const roll = new Map();
+  // Everything a match can show is made and its shaders are handed to the graphics card while the start screen is up, one thing a frame: built at first sight each was a stop of 150 to 400 ms in play (12-30).
+  const FIRST = ['rock0_lo', 'rock1_lo', 'rock2_lo', 'guard', 'raider', 'cinder', 'laser'], todo = [...FIRST]; let ready = false;
+  function rehearse() {
+    const n = todo.shift(); if (ready) return;
+    if (n && n !== 'laser') { want(n).catch(() => {}); return; }
+    if (n) { if (!NOCHIP) for (const k of [0, 1, 2]) if (models['rock' + k] && !models['rock' + k].userData.warm) { models['rock' + k].userData.warm = 1; chipper.warm(k, models['rock' + k]); } return; }
+    if (!FIRST.slice(0, 6).every((k) => models[k])) return; ready = true;
+    const own = '#fff', made = [take('cinder', own), take('raider', '#ff4a3a', .6), take('guard', '#ff4a3a', 1.1)], tmp = new T.Group(), white = new T.Color(0xffffff); guardParts(); for (const m of [pim, lampMesh, gd?.lamp]) if (m && !m.instanceColor) m.setColorAt(0, white);
+    for (const k in BUILDINGS) { const m = (models['b_' + k] ||= buildingModel(T, k)).clone(true); tmp.add(m); } tmp.add(new T.Mesh(padGeo, padMat), new T.Mesh(padGeo, shadowMat), new T.Mesh(hvGeo, new T.MeshLambertMaterial({vertexColors: true})), new T.Mesh(gemMesh.geometry, new T.MeshBasicMaterial({toneMapped: false})));
+    for (const k of [0, 1, 2]) for (const e of ['', '_lo']) instOf('rock' + k + e, models['rock' + k + e], k);
+    scene.add(tmp); R.compile(scene, cam); scene.remove(tmp); for (const m of made) if (m) m.visible = false;
+  }
   let frameNo = 0, yaw = null, speedK = 0, W0 = 0, H0 = 0, last = null;
   const v = new T.Vector3(), eye = new T.Vector3(), look = new T.Vector3();
 
@@ -448,6 +460,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
     hideGone(w.worlds, planets, bld); if (D) { D.goneBases(w); D.frame(w, me, dt); }
     sparks(dt); jo.calm = o.calm; jo.eye = eye; jo.still = o.still != null; juice.update(w, me, O, jo, dt, SIZE[me.cls] || 20);
     if (!baked && !skyWait) { bakeSky(); W0 = innerWidth; H0 = innerHeight; }
+    if (!ready && !D) rehearse();
     if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
     R.render(scene, cam);
     return loose;
@@ -480,7 +493,7 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
     under, picture, event: (e) => D && D.event(e, juice), desert: D, want, frame, project, canvas, SIZE, stand, cam, burst, juice, chipper: NOCHIP ? null : chipper, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
-    loaded: (name) => !!models[name], info: () => ({calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, programs: R.info.programs?.length}), carveStat, carvedCount: () => carved.size,
+    loaded: (name) => !!models[name], ready: () => ready, info: () => ({calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, programs: R.info.programs?.length}), carveStat, carvedCount: () => carved.size,
     lighter() { if (ratio > 1) { ratio = 1; W0 = 0; } },
   };
 }

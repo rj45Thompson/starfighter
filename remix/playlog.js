@@ -63,7 +63,7 @@ export function createPlayLog({S, store = {}}) {
         if (e.k === 'hurt') st.hurt = 1; else if (e.k === 'shot') st.own.shots++;
         else if (e.k === 'pay') { const p = w.worlds.find((q) => q.x === e.x && q.y === e.y); if (p?.owner === me.id) { st.bank++; st.bankAt = w.t; st.bankP = p.name; } }
         else if (['raid', 'rent', 'due', 'paid'].includes(e.k)) put(`RENT ${e.text}`);
-        else if (['lost', 'gift', 'built'].includes(e.k)) put(`NEWS ${e.text}`);
+        else if (['lost', 'gift', 'built', 'hunt', 'left', 'respite', 'stopped'].includes(e.k)) put(`NEWS ${e.text || e.k}`);
         else if (['scrapwarn', 'scrappop', 'learned', 'hdown', 'halarm', 'hplace', 'armor', 'point'].includes(e.k)) put(`NEWS ${e.k}`);
       }
       if (me.beam) st.own.beams++;

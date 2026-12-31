@@ -94,5 +94,5 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
       juice.block({x: x + Math.cos(a) * r * .5 * Math.random(), y: y + Math.sin(a) * r * .5 * Math.random(), h: R() * r * .7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: R() * 110 + 16, g: 0, z: r * (.12 + Math.random() * .2), life: .9 + Math.random() * 1.1, t: 0, hot: ore ? 1 : 0, c, w: R() * 13}); }
     juice.ring(x, y, r * 1.9, 0xffd9a0, .32);
   }
-  return {draw, end, burst, has: (rk) => live.has(rk), stat: () => [...live.values()].map((c) => ({left: c.cells.length, of: c.f.cells.length})), warm: (kind, model) => form(kind, model)};
+  return {draw, end, burst, has: (rk) => live.has(rk), stat: () => [...live.values()].map((c) => ({left: c.cells.length, of: c.f.cells.length})), warm: (kind, model) => { form(kind, model); if (!idle.length) idle.push(slot()); }};
 }

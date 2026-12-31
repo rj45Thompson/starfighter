@@ -142,7 +142,7 @@ body.hq #base{padding-top:36px}
 @media (max-height:460px){#base .tile{min-height:50px;padding:0}#base .tile small{font-size:10px;line-height:11px}#base .tile b{font-size:12px;line-height:13px}#base .grid.ship .tile{min-height:46px}#base h3{margin:4px 0 2px}#base .tile svg,#base .tile img{height:24px}}
 body.hq #adv{top:6px!important;bottom:auto!important;left:52px!important;right:8px!important;width:auto!important;margin:0!important}
 body.cam3 #end #holds{display:none}body.cam3 #end .box{background:rgba(6,10,30,.72)!important;border:3px solid #3cc8cc!important;border-image:none!important;border-radius:0}
-body.cam3 #end .row .sendlog{flex:1 1 100%}#menu .sendlog{min-width:196px}body .row .sendlog:is(:hover,:active){border-image-source:url(ui/block-teal.svg)!important}body.cam3 #menu{background:rgba(5,7,24,.16)!important}body.cam3 #end{background:transparent!important}
+body.cam3 #end .row .sendlog{flex:1 1 100%}#menu .sendlog{min-width:196px}body.cam3 #menu{background:rgba(5,7,24,.16)!important}body.cam3 #end{background:transparent!important}
 body.cam3 .row{flex-wrap:wrap;justify-content:center;gap:10px}body.cam3 .row .big{min-width:130px!important;flex:1 1 130px;font-size:14px;padding:2px 10px}
 body:has(#start:not([style*="none"])) :is(#hud,#stick,#knob,#fire,#laser,#colonies,#tray,#traypanel,#note,#adv,#clock,#alert,#view,#gun,#pauseq,#mute,#pause,#build,#retreat,#tut){visibility:hidden!important}
 body:has(#start:not([style*="none"])) #c{opacity:0!important}
@@ -645,7 +645,7 @@ function endPose(P0, yaw, size) {
   const hb = (hq.base && hq.base()) || w.worlds[0], [dx, dy] = delta(me.x, me.y, hb.x, hb.y), a = w.t * .12, R = hb.r * 2.3 + 50;
   return {eye: {x: dx + Math.cos(a) * R, y: hb.r * .35, z: dy + Math.sin(a) * R}, look: {x: dx, y: -hb.r * .45, z: dy}, fov: 55};
 }
-const confetti = () => { if (!v3 || cams.pose !== endPose || Math.random() > .5) return; const hb = (hq.base && hq.base()) || w.worlds[0]; for (let i = 0; i < 2; i++) v3.burst(hb.x + (Math.random() - .5) * hb.r * 6, hb.y + (Math.random() - .5) * hb.r * 6, hb.r * (1.2 + Math.random()), [0x3fe6ff, 0xff5adc, 0x7dff6a, 0xffd166, 0xffffff], 1, 14, 1.7, 3.4); };
+const confetti = () => { if (!v3 || cams.pose !== endPose || w.winner !== me.id || Math.random() > .5) return; const hb = (hq.base && hq.base()) || w.worlds[0]; for (let i = 0; i < 2; i++) v3.burst(hb.x + (Math.random() - .5) * hb.r * 6, hb.y + (Math.random() - .5) * hb.r * 6, hb.r * (1.2 + Math.random()), [0x3fe6ff, 0xff5adc, 0x7dff6a, 0xffd166, 0xffffff], 1, 14, 1.7, 3.4); };
 // the start screen sits over the live 3D scene: the ship in front of the home planet
 function menuPose(P0, yaw, size) {
   const hb = (typeof hq !== 'undefined' && hq.base && hq.base()) || w.worlds[0], [dx, dy] = delta(me.x, me.y, hb.x, hb.y), L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, back = size * 3.6 + 40, up = size * 1.6 + 16;
@@ -1260,7 +1260,7 @@ function arrows() {
     g.font = `800 ${14 / zoom}px "Chakra Petch",system-ui`; g.textAlign = 'center';
     [ax, ay] = aside(ax * zoom, ay * zoom, Math.max(14, g.measureText(p.name).width * zoom / 2)).map((v) => v / zoom);
     { const nh = g.measureText(p.name).width * zoom / 2, X = ax * zoom, Y = ay * zoom, on = (id) => { const r = rc($(id)); return r.width && X + nh > r.left && X - nh < r.right && Y + 40 > r.top && Y - 14 < r.bottom; };
-      if (touch && (X < nh || X > innerWidth - nh || ['adv', 'fire', 'laser', 'build'].some(on))) { ax = innerWidth * (narrow() ? .82 : .33) / zoom; ay = ((rc($('adv')).top || innerHeight - 40) - 44) / zoom; } game.edges.push({kind: 'wanted', x: ax * zoom, y: ay * zoom, name: p.name}); }   // not behind the step strip, nor on your own ship
+      if (touch && (X < nh || X > innerWidth - nh || ['adv', 'fire', 'laser', 'build'].some(on))) { ax = innerWidth * (narrow() ? .82 : .33) / zoom; ay = Math.max(innerHeight / 2, (rc($('adv')).top || innerHeight - 40) - 44) / zoom; } game.edges.push({kind: 'wanted', x: ax * zoom, y: ay * zoom, name: p.name}); }   // not behind the step strip, nor on your own ship
     poly(ax, ay, [[14, 0], [-8, 10], [-3, 0], [-8, -10]].map((v) => v.map((n) => n * base / zoom)), colour(by), Math.atan2(dy, dx), '#fff');
     const nw = g.measureText(p.name).width * zoom / 2, ny = (ay + (14 * base + 9) / zoom) * zoom;
     g.fillStyle = colour(by); if (!covered(ax * zoom - nw, ny - 14, ax * zoom + nw, ny + 4)) g.fillText(p.name, ax, ay + (14 * base + 9) / zoom);
@@ -1442,7 +1442,7 @@ function match() {
     if (!w.winner && c) { const mineC = c.id === me.id; mine = mineC; left = c.left; t = c === l ? (mineC ? `YOU HOLD ${S.MOST} WORLDS. DEFEND THEM` : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} HOLDS ${S.MOST - 1 + over} WORLDS. TAKE ${over > 1 ? over : 'ONE'} BACK`) : (mineC ? 'YOU ARE THE LAST WITH A WORLD. HOLD ON' : `${who(c.id).replace(/^bot\s+/i, '').toUpperCase()} IS THE LAST WITH A WORLD. TAKE ONE`); }
     else if (!w.winner && !w.raids && end2 < 300) { t = 'TIME IS UP IN'; left = Math.max(0, end2); mine = true; }
     const saved4 = !t && !w.winner && deal.stop != null && w.t >= deal.stop && w.t - deal.stop < 5; if (saved4) { t = 'COUNTDOWN STOPPED'; mine = true; }
-    bn.style.display = t ? 'block' : 'none'; put(bn, 'className', mine ? 'mine' : ''); if (t) html(bn, saved4 ? t : `${t} <b>${mmss(Math.max(0, left))}</b>`);
+    bn.style.display = t && !me.out && !paused ? 'block' : 'none'; put(bn, 'className', mine ? 'mine' : ''); if (t) html(bn, saved4 ? t : `${t} <b>${mmss(Math.max(0, left))}</b>`);
     if (c && !w.winner && c.left <= 30 && Math.floor(c.left / 2) !== match.tick) { match.tick = Math.floor(c.left / 2); audio.play('countdown', 1); } }
   $('end').style.display = w.winner || me.out ? 'flex' : 'none';
   { const on = !!(w.winner || me.out) && cams.view === 'b' && started; if (on && !cams.pose) cams.pose = endPose; else if (!on && cams.pose === endPose) cams.pose = null; confetti(); }
@@ -1458,7 +1458,7 @@ function match() {
     html($('end').querySelector('span'), `${who(w.winner)} won before you got here. You play in the next match. Stretch.`);
   } else if (w.winner) {
     html($('end').querySelector('b'), w.winner === me.id ? `You ${((n) => n === 7 ? 'own everything now' : n > 3 ? 'own most of it now' : 'win')(w.worlds.slice(0, 7).filter((p) => p.owner === me.id).length)}. You are still broke.` : `${who(w.winner)} wins. You may keep the rock.`);
-    html($('end').querySelector('span'), `${{most: 'Most worlds, held for two minutes. The paperwork is a nightmare.', last: 'The last captain with a world. The rest are renting.', time: 'Twenty minutes of this. Most worlds wins; wrecks break ties.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
+    html($('end').querySelector('span'), `${{most: 'Most worlds, held to the end of the countdown. The paperwork is a nightmare.', last: 'The last captain with a world. The rest are renting.', time: 'Twenty minutes of this. Most worlds wins; wrecks break ties.'}[w.why]} ${mmss(w.t)} played. You wrecked ${me.kills} ship${me.kills === 1 ? '' : 's'} and were wrecked ${me.deaths || 0} time${me.deaths === 1 ? '' : 's'}.`);
   }
 }
 let match0 = null; // a new match starts with no old message
@@ -1979,9 +1979,9 @@ function sounds() {
     if (e.k === 'wreck' || e.k === 'pop') { const three = !!(v3 && cams.on()); if (three) v3.juice.wreck(e.x, e.y, e.r * 1.9); bursts.push({x: e.x, y: e.y, r: e.r, t: w.t, three}); }
     if (own && e.k === 'pay' && v3 && cams.on()) v3.juice.bank(me, e, w.worlds.find((p) => p.x === e.x && p.y === e.y)?.r || 60);
     if (MINE_ONLY.includes(e.k) && !own) continue;
-    if (e.k === 'lost' || e.k === 'built' || e.k === 'raid' || e.k === 'rent' || e.k === 'paid' || (e.k === 'due' && !/^Rent in/.test(e.text))) news = {text: e.text, until: w.t + (e.k === 'built' ? 3.5 : 5)};
+    if (e.k === 'lost' || e.k === 'built' || e.k === 'raid' || e.k === 'hunt' || e.k === 'rent' || e.k === 'paid' || (e.k === 'due' && !/^Rent in/.test(e.text))) news = {text: e.text, until: w.t + (e.k === 'built' ? 3.5 : 5)};
     if (e.k === 'countdown' && own) continue; // your own countdown is on the clock
-    const k = e.k === 'raid' || e.k === 'due' ? 'threat' : e.k === 'paid' ? 'pay' : e.k === 'rent' ? 'claim' : own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
+    const k = e.k === 'raid' || e.k === 'hunt' || e.k === 'due' ? 'threat' : e.k === 'paid' ? 'pay' : e.k === 'rent' ? 'claim' : own || e.k === 'threat' ? e.k : e.k === 'claim' ? 'theirclaim' : e.k === 'win' ? 'defeat' : e.k;
     const loud = own || EVERYWHERE.includes(e.k) ? 1 : .7 * (1 - Math.hypot(...delta(me.x, me.y, e.x, e.y)) / 600);
     if (own && e.k === 'pay' && w.t - (sounds.payAt ?? -9) > 1.5) audio.play('home', 1);   // the bell as you dock
     if (own && e.k === 'pay') sounds.payAt = w.t;

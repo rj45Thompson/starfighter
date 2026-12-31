@@ -84,6 +84,7 @@ const say = (w, k, o, by, r) => {   // r: how big the thing was, for a burst
 export function hurt(w, s, dmg, by = null) {
   if (s.safe > 0 || s.hp <= 0) return;
   if (by === 'scrap') dmg = Math.min(dmg, Math.max(0, s.hp + (s.shield || 0) - 2));   // the first fight can bruise, never wreck
+  if (w.rts && !s.bot && w.t - (s.wrecked ?? -1e9) < AGAIN) dmg = Math.min(dmg, Math.max(0, s.hp + s.shield - 1));   // solo: nobody is wrecked twice in a row before he could get away
   say(w, 'hurt', s, s.id);
   const soak = Math.min(s.shield, dmg); s.shield -= soak; s.hp = Math.max(0, s.hp - (dmg - soak));
   s.lastBy = by || (s.calm < 5 ? s.lastBy : null); s.calm = 0; // a rock long after a fight is not the other captain's doing
@@ -236,6 +237,11 @@ function makeGiant(w, x, y) {
 }
 export const shelled = (w, o) => !!o.shell && (w.t < (o.lock || 0) || o.shell.filter((id) => w.rocks.some((q) => q.id === id)).length >= (o.open ?? 3));   // the core is armoured until the shell round it is opened (sections gone) and never before its lock time (first giant 3 min, second 5.5 min)
 export const shellLeft = (w, o) => Math.max(0, o.shell.filter((id) => w.rocks.some((q) => q.id === id)).length - ((o.open ?? 3) - 1));   // rocks still to cut before the core opens
+// SOLO: no rock comes to rest on a world. One that lay over your home kept you from landing and ground you to death there (12-30: a home was covered for up to 138 s); now it slides off to the side.
+function clearGround(w, dt) {
+  const off = (o, p, need) => { const [dx, dy] = delta(p.x, p.y, o.x, o.y), d = Math.hypot(dx, dy) || 1; if (d >= need) return; const nx = dx / d, ny = dy / d, v = o.vx * nx + o.vy * ny; if (v < 0) { o.vx -= v * nx; o.vy -= v * ny; } o.x = wrap(o.x + nx * 40 * dt, W); o.y = wrap(o.y + ny * 40 * dt, H); };
+  for (const p of w.worlds) { for (const o of w.rocks) if (!o.g) off(o, p, p.r + o.r + 34); if (p.home) for (const G of w.giants || []) off(G, p, p.r + 300); }
+}
 function stepGiants(w, dt) {
   for (const G of w.giants) {
     G.a += G.spin * dt; for (const o of G.parts) if (!o.free) o.ang = G.a; G.x = wrap(G.x + G.vx * dt, W); G.y = wrap(G.y + G.vy * dt, H);
@@ -288,6 +294,7 @@ export function step(w, inputs = {}, dt = DT) {
   if (w.winner) return;
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
+  if (w.rts && !RULES[w.world]) clearGround(w, dt);
   if (w.giants.length) stepGiants(w, dt);
   stepMiners(w, dt); stepScraps(w, dt);
   stepDeposits(w); if (w.refill < 1e8 && !(Math.round(w.t / DT) % 30)) stepBelts(w);   // (a check that switches the refill off wants a world with no new ore at all)
@@ -326,7 +333,7 @@ export function step(w, inputs = {}, dt = DT) {
     if (b.seek) steer(w, b, dt);
     b.life -= dt; b.x = wrap(b.x + b.vx * dt, W); b.y = wrap(b.y + b.vy * dt, H);
     if (b.atGuard) { const d = b.life > 0 && w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < 12); if (d) { d.hp -= b.dmg; b.life = 0; } continue; }   // meant for a guard ship: nobody else is hit
-    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; hurt(w, s, b.dmg, b.by); const by = w.ships.find((q) => q.id === b.by); if (by && (!b.auto || by.bot)) by.safe = 0; break; }
+    if (b.life > 0) for (const s of w.ships) if (s.id !== b.by && s.hp > 0 && strikes(s, b)) { b.life = 0; const by = w.ships.find((q) => q.id === b.by); hurt(w, s, by?.bot && !b.auto && strong(w, s) ? b.dmg * RIVALS.gun : b.dmg, b.by); if (by && (!b.auto || by.bot && !w.rts)) by.safe = 0; if (w.rts && !b.auto) { s.shotBy = b.by; s.shotAt = w.t; } break; }
     if (b.life > 0) { const d = w.drones.find((q) => q.hp > 0 && q.by !== b.by && dist(q, b) < (q.big ? 30 : q.repo ? 15 : 9)); if (d) { d.hp -= b.dmg; b.life = 0; } }
     if (b.life > 0 && b.by !== 'scrap') { const sc = w.scraps.find((q) => dist(q, b) < 13); if (sc) { sc.hp -= b.dmg; b.life = 0; say(w, 'scraphit', sc, b.by); } }
     if (b.life > 0) { const hv = w.harvs.find((q) => q.by !== b.by && dist(q, b) < 26); if (hv) { hv.hp -= b.dmg; b.life = 0; if (!hv.alarm || w.t > hv.alarm) { hv.alarm = w.t + 4; say(w, 'halarm', hv, hv.by); } } }
@@ -348,6 +355,7 @@ export function step(w, inputs = {}, dt = DT) {
   stepWorlds(w, dt);
   stepDrones(w, dt);
   stepRent(w, dt);
+  if (w.rts) stepRivals(w);
   stepMatch(w, dt);
   // fresh rocks drift in, never on top of a ship
   if (w.t >= w.refill && w.rocks.length < ROCKS) {
@@ -526,10 +534,26 @@ function ram(w, s, m) {
     s.x = wrap(s.x + nx * (reach - d), W); s.y = wrap(s.y + ny * (reach - d), H);
     if (into <= 0) continue;
     s.vx += nx * into * 1.5; s.vy += ny * into * 1.5;
+    if (w.rts && !RULES[w.world] && into < 60) continue;   // solo: leaning on a rock is no crash
     if (!s.bump && !o.soft) { hurt(w, s, Math.min(25, 3 + into * .06)); s.bump = .5; }
   }
 }
-export const DOWN = 3;
+// SOLO, once you fly a mark 3 ship with ten upgrades (12-30, RJ: "somewhat invincible"): the rivals keep up with you. One that is far behind earns an upgrade every GROW seconds, a wrecked one comes back one mark
+// smaller instead of in a Rustbucket, towers hit you harder, and every EVERY seconds the healthy ones near you come for you, two at a time, for LAST seconds, WARN seconds after you are told; their guns take GUN of the usual from such a ship, or two mark 3 rivals would end it in three seconds. Before that nothing of this happens.
+export const RIVALS = {strong: 40, from: 300, grow: 25, gap: 8, every: 90, last: 40, two: 2, reach: 1500, tower: 1.5, gun: .6, warn: 4};
+export const strong = (w, s) => !!w.rts && !RULES[w.world] && !!s && !s.bot && s.hp > 0 && w.t > RIVALS.from && power(s) >= RIVALS.strong;
+// a ship that was just wrecked is left alone (solo: by guns, towers and guard ships alike), unless it has shot you itself since it came back (its towers and guard ships do not count)
+const spared = (w, o, id) => { if (!w.rts || w.t - (o.wrecked ?? -1e9) >= MERCY) return false; const s = w.ships.find((q) => q.id === id); return !(s && s.shotBy === o.id && s.shotAt > o.wrecked + DOWN) && !w.worlds.some((p) => p.owner === id && p.id === o.at); };
+function stepRivals(w) {
+  const you = w.ships.find((s) => !s.bot); if (!strong(w, you) || you.out) { w.hunt = null; return; }
+  if (w.t >= (w.growAt ??= w.t + RIVALS.grow)) { w.growAt = w.t + RIVALS.grow; for (const s of w.ships) if (s.bot && s.hp > 0 && power(s) < power(you) - RIVALS.gap) s.points++; }
+  if (w.hunt && (w.t > w.hunt.until || w.t - (you.wrecked ?? -1e9) < MERCY)) w.hunt = null;
+  if (w.t < (w.huntAt ??= w.t + RIVALS.every / 2)) return;
+  w.huntAt = w.t + RIVALS.every; if (spared(w, you, null)) return;
+  const fit = w.ships.filter((s) => { const m = stats(s); return s.bot && s.hp > 0 && !s.out && CLASSES[s.cls].tier > 1 && dist(s, you) < RIVALS.reach && s.hp + s.shield > .8 * (m.hullMax + m.shieldMax); }).sort((a, b) => dist(a, you) - dist(b, you)).slice(0, RIVALS.two); if (!fit.length) return;
+  w.hunt = {ids: fit.map((s) => s.id), go: w.t + RIVALS.warn, until: w.t + RIVALS.warn + RIVALS.last}; w.events.push({k: 'hunt', x: fit[0].x, y: fit[0].y, by: you.id, text: fit.length > 1 ? `${fit.map((s) => s.name.replace('BOT ', '')).join(' and ')} are coming for you` : `${fit[0].name.replace('BOT ', '')} is coming for you`});
+}
+export const DOWN = 3, AGAIN = 18;   // seconds out of the match; and from a wreck until the next one is possible (solo, you only)
 // a destroyed ship spills half of what it carried (bar plus unspent points) and some scrap, then returns small
 function wreck(w, s, dt) {
   if (!s.down) {
@@ -545,8 +569,8 @@ function wreck(w, s, dt) {
   if (s.down > 0) return;
   const tier = CLASSES[s.cls].tier; s.down = 0; s.lastBy = null;
   // a human keeps the ship and its upgrades (only the cargo is lost); computer captains still start over small, which keeps matches moving
-  if (s.bot) { s.cls = 'cinder'; for (const k of STATS) s.stat[k] = tier > 1 ? Math.min(1, Math.floor(s.stat[k] / 2)) : s.stat[k]; }
-  refill(s); s.calm = 9; s.safe = 3; // a first-mark ship has nothing to lose but its points: its upgrades stay
+  if (s.bot && tier > 1) { const back = strong(w, w.ships.find((q) => !q.bot)) && tier > 2 ? Object.keys(CLASSES).filter((k) => CLASSES[k].tier === tier - 1 && CLASSES[k].next.includes(s.cls))[0] : null; s.cls = back || 'cinder'; for (const k of STATS) s.stat[k] = back ? Math.min(tier - 1, s.stat[k]) : Math.min(1, Math.floor(s.stat[k] / 2)); }
+  refill(s); s.calm = 9; s.safe = w.rts && !s.bot ? 5 : 3; // a first-mark ship has nothing to lose but its points: its upgrades stay
   place(w, s);
 }
 // what the wrecked captain is told
@@ -664,11 +688,11 @@ function colony(w, p, dt) {
   const guns = p.levels.battery || 0;
   p.cool = Math.max(0, p.cool - dt);
   if (!guns || p.cool) return;
-  const foe = w.ships.find((s) => s.id !== p.owner && s.hp > 0 && !(s.safe > 0) && dist(p, s) < 260) || w.drones.find((q) => q.repo && q.hp > 0 && dist(p, q) < 260);
+  const foe = w.ships.find((s) => s.id !== p.owner && s.hp > 0 && !(s.safe > 0) && dist(p, s) < 260 && !spared(w, s, p.owner)) || w.drones.find((q) => q.repo && q.hp > 0 && dist(p, q) < 260);
   if (!foe) return;
   let [dx, dy] = delta(p.x, p.y, foe.x, foe.y); if (foe.repo) { const t = Math.max(0, Math.hypot(dx, dy) - p.r) / 420; dx += (foe.vx || 0) * t; dy += (foe.vy || 0) * t; }   // a tower aims ahead of repo men
   const d = Math.hypot(dx, dy) || 1;
-  w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: foe.repo ? GUARD.tower : 4 + 2 * guns, by: p.owner, auto: 1}); // auto: not the captain's own shot, it does not end their protection
+  w.shots.push({x: wrap(p.x + dx / d * p.r, W), y: wrap(p.y + dy / d * p.r, H), vx: dx / d * 420, vy: dy / d * 420, life: .8, dmg: foe.repo ? GUARD.tower : (4 + 2 * guns) * (strong(w, foe) ? RIVALS.tower : 1), by: p.owner, auto: 1}); // auto: not the captain's own shot, it does not end their protection
   p.cool = 1.4 - .25 * guns;
 }
 // the order a tap on a world sends: the next project after the current one that is not finished
@@ -742,7 +766,7 @@ const angry = (w, by, s) => { const c = w.ships.find((q) => q.id === by); return
 // whom a guard at home goes for: the repo man nearest to landing, then a drone or a stranger close to the world
 function guardFoe(w, p, by) {
   const near = (list, far) => list.filter((q) => q.hp > 0 && dist(p, q) < far).sort((a, b) => dist(p, a) - dist(p, b))[0];
-  return near(w.drones.filter((q) => q.repo && !q.landed), GUARD.see) || near(w.scraps, GUARD.ship) || near(w.ships.filter((s) => s.id !== by && !(s.safe > 0) && angry(w, by, s)), GUARD.ship);
+  return near(w.drones.filter((q) => q.repo && !q.landed), GUARD.see) || near(w.scraps, GUARD.ship) || near(w.ships.filter((s) => s.id !== by && !(s.safe > 0) && !spared(w, s, by) && angry(w, by, s)), GUARD.ship);
 }
 function stepDrones(w, dt) {
   // a ship belongs to the world that built it: when that world changes hands, it is gone
@@ -779,7 +803,7 @@ function stepDrones(w, dt) {
       const lx = gx + goes.vx * g / 440, ly = gy + goes.vy * g / 440, l = Math.hypot(lx, ly) || 1;
       w.shots.push({x: d.x, y: d.y, vx: lx / l * 440, vy: ly / l * 440, life: .7, dmg: w.drones.find((q) => !q.repo && q.home === d.home) === d ? GUARD.dmg : GUARD.dmgMore, by: d.by, auto: 1}); d.cool = GUARD.cool; return;
     }
-    const foe = w.ships.find((s) => s.id !== d.by && s.hp > 0 && !(s.safe > 0) && dist(d, s) < 230 && angry(w, d.by, s)) || w.drones.find((q) => q.by !== d.by && q.hp > 0 && dist(d, q) < 230);
+    const foe = w.ships.find((s) => s.id !== d.by && s.hp > 0 && !(s.safe > 0) && dist(d, s) < 230 && !spared(w, s, d.by) && angry(w, d.by, s)) || w.drones.find((q) => q.by !== d.by && q.hp > 0 && dist(d, q) < 230);
     if (!foe) return;
     const [ex, ey] = delta(d.x, d.y, foe.x, foe.y), e = Math.hypot(ex, ey) || 1;
     w.shots.push({x: d.x, y: d.y, vx: ex / e * 440, vy: ey / e * 440, life: .7, dmg: 4, by: d.by, auto: 1});
@@ -924,7 +948,8 @@ export function botInput(w, s) {
   // they pick a fight only up close, or with whoever is unloading at one of their worlds; hurt, they break off
   const mine = beat && w.worlds.find((p) => p.owner === s.id && p.build !== wish(p));
   if (mine) out.build = mine.id + ':' + wish(mine);
-  const foe = w.t > (w.gentle ? PEACE * 5 : PEACE) ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && (w.gentle && !o.bot ? s.lastBy === o.id || w.worlds.some((p) => p.owner === s.id && p.id === o.at) : power(o) >= .6 * power(s) || s.lastBy === o.id || w.worlds.some((p) => p.owner === s.id && p.id === o.at)) && !(w.t - (o.wrecked ?? -1e9) < MERCY && s.lastBy !== o.id) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
+  const prey = w.hunt?.ids.includes(s.id) && w.t > w.hunt.go ? w.ships.find((o) => !o.bot && o.hp > 0 && !(o.safe > 0)) : null, meek = w.rts && w.t - (s.wrecked ?? -1e9) < MERCY / 2 && !(s.calm < 3);   // (solo: a rival that just came back starts nothing)
+  const foe = prey || meek ? prey : w.t > (w.gentle ? PEACE * 5 : PEACE) ? nearest(w.ships, s, 420, (o) => o !== s && o.hp > 0 && !(o.safe > 0) && (w.gentle && !o.bot ? s.lastBy === o.id || w.worlds.some((p) => p.owner === s.id && p.id === o.at) : power(o) >= .6 * power(s) || s.lastBy === o.id || w.worlds.some((p) => p.owner === s.id && p.id === o.at)) && !(w.rts ? spared(w, o, s.id) : w.t - (o.wrecked ?? -1e9) < MERCY && s.lastBy !== o.id) && (dist(s, o) < 280 || s.lastBy === o.id && s.calm < 4 || w.worlds.some((p) => p.owner === s.id && p.id === o.at))) : null;
   const weak = (s.hp + s.shield) < .6 * (m.hullMax + m.shieldMax);
   const gem = nearest(w.gems, s, 450), rock = nearest(w.rocks, s, 2000);
   let goal = null, keep = 0, shoot = false, run = false;
@@ -933,7 +958,7 @@ export function botInput(w, s) {
   const dest = trained && (s.bar >= 5 || s.at && s.bar) ? nearest(w.worlds, s, 4000, (p) => !p.owner) || (!weak && (CLASSES[s.cls].tier > 1 || w.t > 60) ? nearest(w.worlds, s, 4000, (p) => p.owner !== s.id && !p.home) : null) : null;
   if (foe && weak) { goal = foe; run = true; }
   // a captain starts a fight only in good shape and in its hunting spells (every other 20 s), or to defend its world; else it only shoots back
-  else if (foe && (s.lastBy === foe.id && s.calm < 3 || (s.hp + s.shield) > .85 * (m.hullMax + m.shieldMax) && (foe.at && w.worlds.some((p) => p.owner === s.id && p.id === foe.at) || Math.floor(w.t / 20 + +s.id.slice(3)) % 2 === 0))) { goal = foe; keep = CLASSES[s.cls].keep || 190; shoot = true; }
+  else if (foe && (prey || s.lastBy === foe.id && s.calm < 3 || (s.hp + s.shield) > .85 * (m.hullMax + m.shieldMax) && (foe.at && w.worlds.some((p) => p.owner === s.id && p.id === foe.at) || Math.floor(w.t / 20 + +s.id.slice(3)) % 2 === 0))) { goal = foe; keep = CLASSES[s.cls].keep || 190; shoot = true; }
   else if (dest) { goal = dest; keep = dest.r * .6; }
   else if (gem) goal = gem;
   else if (rock) { goal = rock; keep = rock.r + 130; shoot = true; }
