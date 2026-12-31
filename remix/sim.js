@@ -1,5 +1,5 @@
 // Broke Astro Miner Simulator rules: pure and seeded (no DOM, no drawing), so every requirement is measured headless and the server can run the same file.
-export const PROTO = 2;   // the shared arena's version: a server that says a higher number than the page knows makes the page offer a reload
+export const PROTO = 3;   // the shared arena's version: a server that says a higher number than the page knows makes the page offer a reload
 export const W = 2840, H = 2840, DT = 1 / 60;   // 18 % wider than before: the extra room is the middle (two giants) and the rim
 export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 54, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];

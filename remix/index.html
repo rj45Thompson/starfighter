@@ -1729,7 +1729,7 @@ function hud() {
   document.body.classList.toggle('calm', me.hp >= v.hullMax - .5 && me.shield >= v.shieldMax - .5 && me.energy > v.energyMax * .4); // nothing wrong: the three bars and the colony cards step aside while you fly
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}${me.hp > 0 && me.energy < v.cost ? ' \u00b7 LOW' : ''}`);
   for (const id of ['fire', 'energy']) $(id).classList.toggle('dry', me.hp > 0 && me.energy < v.cost); // not enough for a volley
-  const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next.filter((id) => !q.has('online') || ['kite', 'maul', 'heron', 'bastion'].includes(id)) : [];   // the shared arena's server still knows the first ships only
+  const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next.filter((id) => !q.has('online') || (net && net.v >= 3) || ['kite', 'maul', 'heron', 'bastion'].includes(id)) : [];   // a shared arena still on version 2 knows the first ships only
   if ($('tier').dataset.for !== can.join()) {
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
     can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.innerHTML = `<img alt="" src="${art.url(id)}"><span>${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}Refit: ${k.name}<small>${k.about}</small></span>`; b.title = `${k.name}: ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
@@ -2000,7 +2000,7 @@ if (q.has('online')) {
   net.quiet = 0; const gone = () => { net.lost = true; document.body.classList.add('wait'); audio.hum(false); };
   ws.onmessage = (e) => {
     net.quiet = 0; const m = JSON.parse(e.data);
-    if (m.id) { id = m.id; net.fresh = m.fresh; }
+    if (m.id) { id = m.id; net.fresh = m.fresh; net.v = m.v; }
     if (m.v > S.PROTO && !$('newver')) { const b = document.createElement('button'); b.id = 'newver'; b.textContent = 'NEW VERSION: TAP TO RELOAD'; b.addEventListener('pointerdown', () => location.reload()); document.body.appendChild(b); }   // (a newer server than this page: offered once)
     if (m.w) { const mine = m.w.ships.find((s) => s.id === id); if (mine) { turning(w, m.w); w = m.w; me = mine; if (!net.joined) { net.hint = performance.now() + 7000; if (!(INTRO3 && intro.start()) && INTRO) fx.start(); } net.joined = true; document.body.classList.remove('wait'); net.ahead = 0; sounds(); } }
   };
