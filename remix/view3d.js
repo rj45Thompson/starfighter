@@ -32,14 +32,14 @@ export function hideGone(worlds, planets, bld) {
   for (const id in bld) bld[id].root.visible = planets[id].visible;
 }
 
-export async function make(S, art, before) {
+export async function make(S, art, before, theme = {}) {   // theme: a world's table (themes.js); D: how it looks, null in space
   const canvas = document.createElement('canvas');
   canvas.id = 'c3';
   canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:none;background:#04050c;pointer-events:none';
   const R = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'high-performance'}); // throws where there is no WebGL: the caller says so
   before.parentNode.insertBefore(canvas, before); before.style.position = 'relative'; // both layers paint in page order: the models, then what is written over them
   R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.4;
-  const phone = matchMedia('(pointer: coarse)').matches;
+  const phone = matchMedia('(pointer: coarse)').matches, D = theme.look ? (await import(theme.look)).make(T, S, theme.w, theme, {phone}) : null, gy = D ? D.at : () => 0, TC = theme.cam || {};
   let ratio = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
   const scene = new T.Scene(), sky = new T.Group(), cam = new T.PerspectiveCamera(52, 1, 2, 6000);
   scene.add(sky);
@@ -50,12 +50,12 @@ export async function make(S, art, before) {
 
   // the sky: the repo's own nebula and galaxy pictures, far off, and the arena's stars
   const tex = new T.TextureLoader();
-  let skyWait = 0, baked = false;   // nebula pictures still on their way; when all are in, the whole sky becomes one picture (bakeSky)
+  let skyWait = 0, baked = !!D;   // nebula pictures still on their way; when all are in, the whole sky becomes one picture (bakeSky)
   const shifted = (name, deg, bright) => { skyWait++;   // the repo's own nebula pictures, turned from orange to blue-violet
     const c = document.createElement('canvas'), t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; c.width = c.height = 4;
     const im = new Image(); im.onload = () => { c.width = c.height = 1024; const g = c.getContext('2d'); g.filter = `hue-rotate(${deg}deg) saturate(1.6) brightness(${bright})`; g.drawImage(im, 0, 0, 1024, 1024); t.needsUpdate = true; skyWait--; }; im.src = file(`sky-${name}.webp`); return t;
   };
-  const hang = (name, yaw, lift, size, strength, deg = 215, bright = 1.7) => {
+  const hang = (name, yaw, lift, size, strength, deg = 215, bright = 1.7) => { if (D) return;
     const s = new T.Sprite(new T.SpriteMaterial({map: shifted(name, deg, bright), blending: T.AdditiveBlending, depthWrite: false, depthTest: false, opacity: strength, toneMapped: false}));
     s.position.set(Math.cos(yaw) * 3600, lift, Math.sin(yaw) * 3600); s.scale.set(size, size, 1); s.renderOrder = -10; sky.add(s);
   };
@@ -83,6 +83,7 @@ export async function make(S, art, before) {
     }
   }
 
+  if (D) { scene.remove(sky); D.stage({T, scene, R, cam, lights: scene.children.filter((o) => o.isLight)}); }
   // The clouds and nebulae are some thirty big see-through sheets, a lot of painting for a phone every frame, and they never change: once their
   // pictures are in, they are drawn once in six directions and hung as one cube round the scene. The stars stay points, so they stay sharp.
   function bakeSky() {
@@ -106,8 +107,8 @@ export async function make(S, art, before) {
   // models, fetched when first wanted
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), models = {}, pending = {};
   function want(name) {
-    { const rm = /^rock(\d)(_hi|_lo)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = rockModel(T, +rm[1], rm[2] === '_lo'))); }
-    if (VOX.has(name)) return pending[name] ||= Promise.resolve().then(() => (models[name] = shipModel(T, name)));
+    { const rm = /^rock(\d)(_hi|_lo)?$/.exec(name); if (rm) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.rock(+rm[1]) || rockModel(T, +rm[1], rm[2] === '_lo', theme.stone, theme.ore, theme.stoneGlow))); }
+    if (VOX.has(name)) return pending[name] ||= Promise.resolve().then(() => (models[name] = D?.ship(name) || shipModel(T, name)));
     return pending[name] ||= loader.loadAsync(file(name + '.glb')).then((g) => {
       g.scene.traverse((o) => { if (o.isMesh) { const m = o.material; m.metalness = Math.min(m.metalness, .3); if (name.startsWith('rock')) { m.color.setRGB(1.6, 1.38, 1.1); m.emissive = new T.Color(0x241a38); } if (m.map) m.map.anisotropy = 4; o.frustumCulled = true; } });
       if (UNIT[name]) {   // the Tripo hulls arrive at any size, +Z front: bring the length to the number the game expects (ships 2 long, the guard 1) and centre them
@@ -237,7 +238,7 @@ export async function make(S, art, before) {
     }
     for (const p of parts) {
       const [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = 1 - p.t / p.life;
-      pv.set(dx, p.h, dy); ps.setScalar(p.s * (.3 + k * .7)); pm.compose(pv, pq, ps); pim.setMatrixAt(n, pm); pim.setColorAt(n, pc.setHex(p.c)); n++;
+      pv.set(dx, p.h + gy(dx, dy), dy); ps.setScalar(p.s * (.3 + k * .7)); pm.compose(pv, pq, ps); pim.setMatrixAt(n, pm); pim.setColorAt(n, pc.setHex(p.c)); n++;
     }
     pim.count = n; pim.instanceMatrix.needsUpdate = true; if (pim.instanceColor) pim.instanceColor.needsUpdate = true;
   }
@@ -249,7 +250,7 @@ export async function make(S, art, before) {
   }
 
   const kicks = {};
-  const NOCHIP = new URLSearchParams(location.search).get('chip') === '0' || new URLSearchParams(location.search).has('online'), juice = makeJuice(T, S, scene, phone), chipper = makeChipper(T, scene, juice, phone), jo = {size: (c) => SIZE[c] || 20};
+  const NOCHIP = new URLSearchParams(location.search).get('chip') === '0' || new URLSearchParams(location.search).has('online'), juice = makeJuice(T, S, scene, phone, theme, D && D.at), chipper = makeChipper(T, scene, juice, phone, D, theme.ore, theme.stoneGlow), jo = {size: (c) => SIZE[c] || 20};
   // buildings stand upright on the rim of the planet that faces you: left shoulder, top, right shoulder, base on the ground, top pointing away from the planet,
   // each on a flat pad with a contact shadow; they face the camera (the planet turns under them), and carry the owner's colour as a lamp and lit windows
   const bld = {}, SLOT = {bay: [-.7, .42], tower: [0, .74], yard: [.7, .42]}, UP3 = new T.Vector3(0, 1, 0);
@@ -311,7 +312,7 @@ export async function make(S, art, before) {
     for (const m of w.miners || []) {
       if (m.st === 'dock' || m.st === 'dead' || n >= MAXB) continue;
       const [dx, dy] = S.delta(O.x, O.y, m.x, m.y); if (Math.hypot(dx, dy) < (SIZE[myCls] || 24) * 1.4) continue;   // none of your own bots is drawn on top of your ship
-      const face = Math.atan2(m.vy || 0, m.vx || 1), bob = 2.2 + Math.sin(now * 9 + n) * 1.2 + (m.st === 'mine' ? Math.abs(Math.sin(now * 14 + n)) * 2.5 : 0);
+      const face = Math.atan2(m.vy || 0, m.vx || 1), bob = gy(dx, dy) + 2.2 + Math.sin(now * 9 + n) * 1.2 + (m.st === 'mine' ? Math.abs(Math.sin(now * 14 + n)) * 2.5 : 0);
       tmpQ.setFromAxisAngle(upY, -face + Math.PI / 2); tmpV.set(dx, 9 + bob, dy); tmpS.setScalar(14); tmpM.compose(tmpV, tmpQ, tmpS); botMesh.setMatrixAt(n, tmpM);
       tmpV.set(dx, 9 + bob + 9, dy); tmpM.compose(tmpV, tmpQ, tmpS); lampMesh.setMatrixAt(n, tmpM); lampMesh.setColorAt(n, tmpC.setStyle(o.colour(m.by)));
       tmpV.set(dx, 9 + bob + 5, dy); tmpS.setScalar(m.gem ? 14 : 0); tmpM.compose(tmpV, tmpQ, tmpS); gemMesh.setMatrixAt(n, tmpM);
@@ -322,7 +323,7 @@ export async function make(S, art, before) {
     for (const h of w.harvs || []) {
       seen.add(h.id); let g3 = harvMeshes.get(h.id);
       if (!g3) { g3 = new T.Group(); g3.add(new T.Mesh(hvGeo, new T.MeshLambertMaterial({vertexColors: true, color: 0xd8d8d8, emissive: 0x30343c}))); const lp = new T.Mesh(lampGeo, new T.MeshBasicMaterial({color: o.colour(h.by), toneMapped: false})); lp.scale.setScalar(5); lp.position.set(0, 10.5, 0); g3.add(lp); g3.userData.lamp = lp; scene.add(g3); harvMeshes.set(h.id, g3); }
-      const [dx, dy] = S.delta(O.x, O.y, h.x, h.y); g3.position.set(dx, -2, dy); g3.scale.setScalar(26); g3.rotation.y = now * .1; g3.visible = true; g3.userData.lamp.material.color.set(o.colour(h.by));
+      const [dx, dy] = S.delta(O.x, O.y, h.x, h.y); g3.position.set(dx, gy(dx, dy) - 2, dy); g3.scale.setScalar(26); g3.rotation.y = now * .1; g3.visible = true; g3.userData.lamp.material.color.set(o.colour(h.by));
     }
     for (const [id, g3] of harvMeshes) if (!seen.has(id)) { scene.remove(g3); harvMeshes.delete(id); }
   }
@@ -332,24 +333,26 @@ export async function make(S, art, before) {
   const v = new T.Vector3(), eye = new T.Vector3(), look = new T.Vector3();
 
   function chasePose(me, out) {
-    const s = SIZE[me.cls] || 20, tall = H0 > W0 ? 1 : 0, back = (s * 3.6 + 38) * (tall ? 1 : .9) * (1 + .1 * speedK), up = back * .75, ahead = s * 3 + 60;
+    const s = SIZE[me.cls] || 20, tall = H0 > W0 ? 1 : 0, back = (s * 3.6 + 38) * (tall ? 1 : .9) * (1 + .1 * speedK) * (TC.back || 1), up = back * (TC.up || .75), ahead = s * 3 + 60;
     out.eye.set(-Math.cos(yaw) * back, up, -Math.sin(yaw) * back);
-    out.look.set(Math.cos(yaw) * ahead, up - (tall ? .46 : .52) * (ahead + back), Math.sin(yaw) * ahead);   // the ship rides in the lower third, a fifth to a quarter of the height
-    out.fov = tall ? 68 : 50; return out;
+    out.look.set(Math.cos(yaw) * ahead, up - (tall ? TC.lookTall || .46 : TC.look || .52) * (ahead + back), Math.sin(yaw) * ahead);   // the ship rides in the lower third, a fifth to a quarter of the height
+    out.fov = tall ? TC.fovTall || 68 : TC.fov || 50; return out;
   }
   const P0 = {eye: new T.Vector3(), look: new T.Vector3(), fov: 50};
 
   function frame(w, me, o) {
     const dt = o.dt || .016;
     if (W0 !== innerWidth || H0 !== innerHeight) { W0 = innerWidth; H0 = innerHeight; R.setPixelRatio(ratio); R.setSize(W0, H0, false); }
-    O.x = me.x; O.y = me.y;
+    O.x = me.x; O.y = me.y; if (D) D.centre(me);
     const speed = Math.hypot(me.vx, me.vy);
     speedK += (Math.min(1, speed / 420) - speedK) * (1 - Math.exp(-dt * 2));
     if (yaw === null || last !== me.id) { yaw = me.a; last = me.id; }
-    if (me.hp > 0) yaw += turnTo(yaw, me.a) * (1 - Math.exp(-dt * 4.2));
+    if (o.yaw != null) yaw = o.yaw; else if (me.hp > 0) yaw += turnTo(yaw, me.a) * (1 - Math.exp(-dt * 4.2));
     chasePose(me, P0);
     eye.copy(P0.eye); look.copy(P0.look); let fov = P0.fov, up = [0, 1, 0];
     if (o.pose) { const p = o.pose(P0, yaw, SIZE[me.cls] || 20); eye.copy(p.eye); look.copy(p.look); fov = p.fov; if (p.up) up = p.up; }
+    if (D && !o.pose) D.clear(eye, look, w, dt);
+    if (D) eye.y = Math.max(eye.y, gy(eye.x, eye.z) + 9, gy(eye.x * .5, eye.z * .5) + 7);   // never under a dune
     cam.position.copy(eye); cam.up.set(...up); cam.lookAt(look);
     if (o.shake) { cam.position.x += o.shake.x * .35; cam.position.y += o.shake.y * .35; }
     cam.fov = fov; cam.aspect = W0 / H0; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -373,7 +376,7 @@ export async function make(S, art, before) {
       r.b = r.b === undefined ? s.a : r.b + turnTo(r.b, s.a) * (1 - Math.exp(-dt * 6));   // the hull follows the aim a little late: the turret is what swivels
       m.rotation.set(held ? 0 : r.v, s === me && o.spin !== undefined ? o.spin : -r.b, 0);
       { const t = m.userData.inner.getObjectByName('turret'); if (t) { t.rotation.y = r.b - s.a; const k = kicks[s.id] = Math.max(0, (kicks[s.id] || 0) - dt * 6); t.position.z = t.userData.base.z - k * t.userData.unit * 1.6; const fl = t.getObjectByName('flash'); if (fl) fl.visible = k > .82; } }
-      m.scale.setScalar(SIZE[cls]);
+      m.scale.setScalar(SIZE[cls]); if (D) D.pose(s, m, dx, dy, dt, w);
       { const hd = m.userData.inner.getObjectByName('head'); if (hd) { const k = Math.max(0, Math.sin(w.t * .9 + dx * .01) * 2 - 1); hd.rotation.y = Math.PI * smooth(Math.min(1, k)); } }   // now and then the miner looks back at you
       { const fl = m.userData.inner.getObjectByName('flames'); if (fl) fl.scale.set(1, 1, (.45 + speedK * 1.1 + .12 * Math.sin(w.t * 38 + dx)) * (1 + .35 * (s.stat?.speed || 0))); }   // the speed upgrades are a longer flame, for good
       m.userData.inner.rotation.y = Math.PI / 2; // the hulls' noses point +Z (Tripo): turn them onto the arena's +x
@@ -381,13 +384,13 @@ export async function make(S, art, before) {
     for (const d of w.drones) {
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
       if (!d.repo) {
-        if (inFace(dx, dy, SIZE.guard)) continue; gP.set(dx, -4, dy);
+        if (inFace(dx, dy, SIZE.guard)) continue; gP.set(dx, D ? gy(dx, dy) + 26 : -4, dy);
         if (d.born !== undefined && w.t - d.born < 1) { const y = yardAt(d.home); if (y) gP.lerpVectors(y, tmpV.set(dx, -4, dy), smooth(Math.max(0, w.t - d.born))); }   // it lifts off the shipyard's roof
         guardAt(gP, d.a || 0, SIZE.guard * (d.big ? 2.3 : 1), o.colour(d.by)); continue;
       }
       const m = take('raider', '#ff4a3a', .6); if (!m) continue;
       if (inFace(dx, dy, SIZE.guard)) m.visible = false;
-      m.position.set(dx, -4, dy);
+      m.position.set(dx, D ? gy(dx, dy) + 24 : -4, dy);
       if (d.born !== undefined && w.t - d.born < 1) { const y = yardAt(d.home); if (y) m.position.lerpVectors(y, m.position.clone(), smooth(Math.max(0, w.t - d.born))); }   // it lifts off the shipyard's roof
  m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (d.big ? 2.3 : d.repo ? 1.35 : 1)); m.userData.inner.rotation.y = Math.PI / 2; // the guard's front is +Z; the gunner's cannon (drone.glb) still points +x
     }
@@ -395,10 +398,10 @@ export async function make(S, art, before) {
     for (const d of w.scraps || []) {   // the newcomer's scrap drone: the block drone with red lamps, glowing up before it fires
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y); if (Math.hypot(dx, dy) > FAR) continue;
       const m = take('guard', '#ff4a3a', 1.1); if (!m) continue;
-      m.position.set(dx, 2 + Math.sin(w.t * 3 + d.t0) * 2, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (1.5 + (d.wind ? .25 : 0))); m.userData.inner.rotation.y = Math.PI / 2;
+      m.position.set(dx, (D ? gy(dx, dy) + 20 : 2) + Math.sin(w.t * 3 + d.t0) * 2, dy); m.rotation.set(0, -(d.a || 0), 0); m.scale.setScalar(SIZE.guard * (1.5 + (d.wind ? .25 : 0))); m.userData.inner.rotation.y = Math.PI / 2;
     }
     let hiLeft = 8;
-    for (const rk of w.rocks) {
+    for (const rk of D ? D.things(w) : w.rocks) {
       const [dx, dy] = S.delta(O.x, O.y, rk.x, rk.y); if (Math.hypot(dx, dy) > FAR) continue;
       if (rk.carve && !NOCARVE) {
         const c = carveOf(rk), t0 = performance.now(); c.now = frameNo;
@@ -410,20 +413,20 @@ export async function make(S, art, before) {
           else if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) g3.visible = false; } }
         carveStat.ms += performance.now() - t0; continue;
       }
-      const L = art.rockLook(rk, w.t), full = rk.r0 ?? rk.r, whole = models['rock' + L.kind], cutUp = !NOCHIP && whole && (rk.bites || rk.cut > .02 || rk.hp !== undefined), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + L.kind + (de > 380 + rk.r * 2 ? '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
+      const L = art.rockLook(rk, w.t), kd = D?.kindOf(rk) ?? L.kind, full = rk.r0 ?? rk.r, whole = models['rock' + kd], cutUp = !NOCHIP && whole && (rk.bites || rk.cut > .02 || rk.hp !== undefined), de = Math.hypot(dx - eye.x, eye.y, dy - eye.z), nm = 'rock' + kd + (de > 380 + rk.r * 2 && kd < 3 ? '_lo' : ''), src = models[nm];   // far rocks are the coarse 9-cell blob: a third of the triangles
       if (!src) { want(nm).catch(() => {}); continue; }
-      if (!NOCHIP && whole && !whole.userData.warm) { whole.userData.warm = 1; chipper.warm(L.kind, whole); }
-      if (de < rk.r * 1.25 + 8) continue;   // never look out from inside a rock
-      { // what lies between the camera and your ship is cleared away, so the ship and the crosshair are never hidden behind a rock or a giant's section
+      if (!NOCHIP && whole && !whole.userData.warm) { whole.userData.warm = 1; chipper.warm(kd, whole); }
+      if (de < rk.r * 1.25 + (D && o.pose && !rk.worm ? 90 : 8)) continue;   // never look out from inside a rock
+      if (!rk.worm) { // what lies between the camera and your ship is cleared away, so the ship and the crosshair are never hidden behind a rock or a giant's section
         const ex = eye.x, ey = eye.y, ez = eye.z, sx = -ex, sy = 4 - ey, sz = -ez, L2 = sx * sx + sy * sy + sz * sz, t = ((dx - ex) * sx + (0 - ey) * sy + (dy - ez) * sz) / L2;
         if (t > .02 && t < 1.05) { const qx = ex + sx * t - dx, qy = ey + sy * t, qz = ez + sz * t - dy; if (Math.hypot(qx, qy, qz) < rk.r * 1.15 + 14) continue; }
       }
       // one instanced mesh per rock model (a draw call for all of its rocks) and one for their gem cubes, which shrink when the rock is close
-      let inst = rockInst[nm]; if (!inst) { const mat = src.children[0].material; inst = rockInst[nm] = {mesh: new T.InstancedMesh(src.children[0].geometry, mat, 160), gems: new T.InstancedMesh(src.userData.gems, blockGem, 160), n: 0}; for (const k of [inst.mesh, inst.gems]) { k.frustumCulled = false; k.count = 0; scene.add(k); } }
+      let inst = rockInst[nm]; if (!inst) { const mat = src.children[0].material; inst = rockInst[nm] = {mesh: new T.InstancedMesh(src.children[0].geometry, mat, 160), gems: new T.InstancedMesh(src.userData.gems, blockGem, 160), n: 0}; for (const k of [inst.mesh, inst.gems]) { k.frustumCulled = false; k.count = 0; scene.add(k); } inst.mesh.castShadow = inst.mesh.receiveShadow = !!D; }
 
-      const spin = L.turn * 5, gs = clamp(de / (rk.r * 7 + 60), .4, 1) * (H0 > W0 ? .75 : 1);
-      rEul.set(spin * .7 + L.kind, spin, spin * .4 + (L.flip < 0 ? 3.1416 : 0), 'YXZ'); rQ.setFromEuler(rEul); rP.set(dx, 0, dy);   // (turned over, not mirrored: a mirrored rock shows the insides of its blocks)
-      if (cutUp) { const z = full * 1.06; rS.set(z * L.sx, z * (2 - L.sx), z); rM.compose(rP, rQ, rS); if (chipper.draw(rk, whole, L.kind, rM, z, dx, dy, w, frameNo, S.bitesFor, S.toughness)) continue; }
+      const spin = L.turn * 5, gs = rk.worm ? 1 : clamp(de / (rk.r * 7 + 60), .4, 1) * (H0 > W0 ? .75 : 1);
+      rEul.set(spin * .7 + L.kind, spin, spin * .4 + (L.flip < 0 ? 3.1416 : 0), 'YXZ'); rQ.setFromEuler(rEul); rP.set(dx, 0, dy); if (D) { D.place(rk, dx, dy, rP, rQ, L.kind); if (rk.worm) L.sx = 1; }   // (turned over, not mirrored: a mirrored rock shows the insides of its blocks)
+      if (cutUp) { const z = full * 1.06; rS.set(z * L.sx, z * (2 - L.sx), z); rM.compose(rP, rQ, rS); if (chipper.draw(rk, whole, kd, rM, z, dx, dy, w, frameNo, S.bitesFor, S.toughness)) continue; }
       if (inst.n >= 160) continue;
       rS.set(rk.r * 1.06 * L.sx, rk.r * 1.06 * (2 - L.sx), rk.r * 1.06); rM.compose(rP, rQ, rS); inst.mesh.setMatrixAt(inst.n, rM);
       rS.multiplyScalar(gs); rM.compose(rP, rQ, rS); inst.gems.setMatrixAt(inst.n, rM); inst.n++;
@@ -434,13 +437,14 @@ export async function make(S, art, before) {
     for (const [id, c] of carved) if (c.now !== frameNo) { scene.remove(c.rm.group); c.rm.dispose(); carved.delete(id); }   // a carved rock that is gone or far
     for (const id in pools) for (let i = used[id] || 0; i < pools[id].length; i++) pools[id][i].visible = false;
     w.worlds.forEach((p, n) => {
+      if (D) { const [dx, dy] = S.delta(O.x, O.y, p.x, p.y); D.base(p, dx, dy, p.owner ? o.colour(p.owner) : '#6a5a50', buildingModel, Math.hypot(dx, dy) < FAR); return; }   // where there is ground a world is a base on it
       const s = planet(p), [dx, dy] = S.delta(O.x, O.y, p.x, p.y), k = art.worldKind(p);
       s.position.set(dx, -p.r * 1.04, dy); s.scale.setScalar(p.r * 1.02);
       s.rotation.y = w.t * .05 + n; s.rotation.x = .25; if (s.userData.clouds) s.userData.clouds.rotation.y = w.t * .02;
       PL.rim(s, p.owner ? new T.Color(o.colour(p.owner)).lerp(new T.Color(PL.base(s, k)), .35) : PL.base(s, k));
       s.visible = Math.hypot(dx, dy) < FAR; if (s.visible) decorate(s, p, p.owner ? o.colour(p.owner) : '#9aa8c8');
     });
-    hideGone(w.worlds, planets, bld);
+    hideGone(w.worlds, planets, bld); if (D) { D.goneBases(w); D.frame(w, me, dt); }
     sparks(dt); jo.calm = o.calm; jo.eye = eye; jo.still = o.still != null; juice.update(w, me, O, jo, dt, SIZE[me.cls] || 20);
     if (!baked && !skyWait) { bakeSky(); W0 = innerWidth; H0 = innerHeight; }
     if (o.extra) o.extra({T, scene, take, stand, pedestal, size: SIZE[me.cls] || 20, cls: SIZE[me.cls] ? me.cls : 'cinder'});
@@ -451,6 +455,7 @@ export async function make(S, art, before) {
   // where an arena point (h units above the flying height) is on the screen, and how many pixels one unit is there
   function project(x, y, h = 0) {
     const [dx, dy] = S.delta(O.x, O.y, x, y);
+    if (D) h += gy(dx, dy) + (h ? 0 : theme.muzzle);   // things stand on the ground, and a bare point is meant at the height of the gun
     v.set(dx, h, dy).applyMatrix4(cam.matrixWorldInverse);
     const depth = -v.z, side = v.x, rise = v.y;
     if (depth < 4) return {x: W0 / 2 + side * 1e4, y: H0 / 2 + (Math.abs(rise) + 4 - depth) * 1e4, k: 0, depth, front: false};
@@ -458,8 +463,18 @@ export async function make(S, art, before) {
     return {x: W0 / 2 + side / depth * f, y: H0 / 2 - rise / depth * f, k: f / depth, depth, front: true};
   }
 
+  // the arena point (from you) under a point of the screen, on the flat your gun shoots over; null above the horizon
+  function under(px, py) { v.set(px / W0 * 2 - 1, 1 - py / H0 * 2, .5).unproject(cam).sub(cam.position); if (v.y > -.02 * v.length()) return [v.x, v.z]; const k = ((theme.muzzle || 0) - cam.position.y) / v.y; return [cam.position.x + v.x * k, cam.position.z + v.z * k]; }
+  // a small picture of a hull for the shop, taken from the model itself
+  const shots = {}; function picture(name) {
+    if (!D || !HULLS.has(name)) return null; if (shots[name]) return shots[name]; if (!models[name]) { want(name).catch(() => {}); return null; }
+    const N = 176, sc = new T.Scene(), oc = new T.OrthographicCamera(-1.12, 1.12, 1.12, -1.12, .1, 20), rt = new T.WebGLRenderTarget(N, N, {samples: 4}), px = new Uint8Array(N * N * 4), m = models[name].clone(true), sun = new T.DirectionalLight(0xffe0b8, 3.6), a0 = R.getClearAlpha(), c0 = R.getClearColor(new T.Color());
+    sun.position.set(3, 5, 2); sc.add(m, sun, new T.HemisphereLight(0xc8d0ff, 0xc08050, 1.8)); oc.position.set(4, 3.2, 5); oc.lookAt(0, .42, 0); R.setClearColor(0, 0); R.setRenderTarget(rt); R.clear(); R.render(sc, oc); R.readRenderTargetPixels(rt, 0, 0, N, N, px); R.setRenderTarget(null); R.setClearColor(c0, a0); rt.dispose();
+    const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), im = g.createImageData(N, N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4, j = ((N - 1 - y) * N + x) * 4; for (let k = 0; k < 3; k++) im.data[i + k] = 255 * Math.pow(px[j + k] / 255, 1 / 2.2); im.data[i + 3] = px[j + 3]; } g.putImageData(im, 0, 0); return shots[name] = cv.toDataURL();
+  }
+
   return {
-    want, frame, project, canvas, SIZE, stand, cam, burst, juice, chipper: NOCHIP ? null : chipper, fired(id) { kicks[id] = 1; },
+    under, picture, event: (e) => D && D.event(e, juice), desert: D, want, frame, project, canvas, SIZE, stand, cam, burst, juice, chipper: NOCHIP ? null : chipper, fired(id) { kicks[id] = 1; },
     show(on) { canvas.style.display = on ? 'block' : 'none'; },
     get yaw() { return yaw; }, set yaw(a) { yaw = a; },
     loaded: (name) => !!models[name], info: () => ({calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, programs: R.info.programs?.length}), carveStat, carvedCount: () => carved.size,

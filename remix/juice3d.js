@@ -1,6 +1,7 @@
 // The 3D view's effects, all in blocks and all instanced: solid gems, exhaust, wrecks that come apart, the dust you fly through, gems poured home, the shield.
 // The view asks for one update() a frame; nothing here changes the match.
-export function makeJuice(T, S, scene, phone) {
+export function makeJuice(T, S, scene, phone, theme = {}, at = null) {   // at: the ground's height, where a world has ground
+  const G = theme.gravity || 0, gem3 = theme.gem || [0x58e890, 0x22b85c, 0x0c8a3e], lift = theme.muzzle || 1;
   const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3(), c = new T.Color(), UP = new T.Vector3(0, 1, 0);
   const box = new T.BoxGeometry(1, 1, 1);
   const layer = (geo, mat, max) => { const m = new T.InstancedMesh(geo, mat, max); m.count = 0; m.frustumCulled = false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); m.setColorAt(0, c.setHex(0xffffff)); scene.add(m); return m; };
@@ -36,14 +37,14 @@ export function makeJuice(T, S, scene, phone) {
   const BMAX = 90, core = layer(box, new T.MeshBasicMaterial({toneMapped: false}), BMAX), coat = layer(box, new T.MeshBasicMaterial({transparent: true, opacity: .5, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false}), BMAX);
 
   // gems lie in space as gems: solid, turning, lit from inside
-  const GMAX = 120, gem = layer(new T.OctahedronGeometry(1, 0), new T.MeshLambertMaterial({emissive: 0x0c8a3e, emissiveIntensity: .8, flatShading: true}), GMAX);
+  const GMAX = 120, gem = layer(new T.OctahedronGeometry(1, 0), new T.MeshLambertMaterial({emissive: gem3[2], emissiveIntensity: .8, flatShading: true}), GMAX);
 
   // gems on their way home: an arc from the hold down to the ground
   const pour = []; let pourN = 0;
   function bank(from, to, r) { if (pour.length > 40) pour.shift(); const a = R(0, 6.283); pour.push({x0: from.x + R(-6, 6), y0: from.y + R(-6, 6), x1: to.x + Math.cos(a) * r * .3, y1: to.y + Math.sin(a) * r * .3, r, t: -(pourN++ % 6) * .045, life: R(.5, .7), up: R(14, 30)}); }
 
   // dust: it stands still in the arena, so it runs past you, and it stretches as you speed up
-  const DN = phone ? 70 : 120, CELL = 560, dustMat = new T.MeshBasicMaterial({color: 0x9fc4ff, transparent: true, opacity: .55, depthWrite: false, toneMapped: false}), dust = layer(box, dustMat, DN), seeds = [];
+  const DN = phone ? 70 : 120, CELL = 560, dustMat = new T.MeshBasicMaterial({color: theme.air || 0x9fc4ff, transparent: true, opacity: .55, depthWrite: false, toneMapped: false}), dust = layer(box, dustMat, DN), seeds = [];
   { let sd = 77; const rr = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < DN; i++) seeds.push([rr() * CELL, rr() * CELL, rr() * 85 - 70, .35 + rr() * .55]); for (let i = 0; i < DN; i++) dust.setColorAt(i, c.setHex(i % 5 ? 0xffffff : 0xffd9a0)); dust.instanceColor.needsUpdate = true; }
 
   // the shield: clear in the middle, bright at the edge, and it lights up where it takes a hit
@@ -60,14 +61,14 @@ export function makeJuice(T, S, scene, phone) {
 
   function update(w, me, O, o, dt, size) {
     // drives
-    puff += dt; if (puff > (phone ? .034 : .022)) { puff = 0;
+    puff += dt; if (!at && puff > (phone ? .034 : .022)) { puff = 0;
       for (const sh of w.ships) { if (!sh.thr || sh.hp <= 0 || sh.out) continue; const [dx, dy] = S.delta(O.x, O.y, sh.x, sh.y); if (dx * dx + dy * dy > 360000) continue; exhaust(sh.x, sh.y, sh.a, o.size(sh.cls), sh.vx || 0, sh.vy || 0, sh === me ? 0xff8a2a : 0x6fb8ff); } }
     let a = 0, b = 0;
     for (let i = bits.length - 1; i >= 0; i--) {
       const d = bits[i]; d.t += dt; if (d.t >= d.life) { bits.splice(i, 1); continue; }
-      d.x += d.vx * dt; d.y += d.vy * dt; d.h += d.vh * dt; d.vh -= d.g * dt; const drag = 1 - dt * 1.1; d.vx *= drag; d.vy *= drag;
+      d.x += d.vx * dt; d.y += d.vy * dt; d.h += d.vh * dt; d.vh -= (d.g + G) * dt; if (at && d.h < d.z * .4 && d.vh < 0) { d.h = d.z * .4; d.vh *= -.3; d.vx *= .55; d.vy *= .55; d.w *= .5; } const drag = 1 - dt * 1.1; d.vx *= drag; d.vy *= drag;
       // (a block on its way into the camera shrinks away: none ever fills the picture)
-      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y), k = 1 - d.t / d.life; e.set(d.t * d.w, d.t * d.w * .7 + d.z, 0); q.setFromEuler(e); p.set(dx, d.h, dy); s.setScalar(d.z * (d.hot ? .25 + .75 * k : Math.min(1, k * 2.5)) * (o.eye ? Math.max(0, Math.min(1, (Math.hypot(dx - o.eye.x, d.h - o.eye.y, dy - o.eye.z) - 22) / 60)) : 1)); m4.compose(p, q, s);
+      const [dx, dy] = S.delta(O.x, O.y, d.x, d.y), k = 1 - d.t / d.life; e.set(d.t * d.w, d.t * d.w * .7 + d.z, 0); q.setFromEuler(e); p.set(dx, d.h + (at ? at(dx, dy) : 0), dy); s.setScalar(d.z * (d.hot ? .25 + .75 * k : Math.min(1, k * 2.5)) * (o.eye ? Math.max(0, Math.min(1, (Math.hypot(dx - o.eye.x, d.h - o.eye.y, dy - o.eye.z) - 22) / 60)) : 1)); m4.compose(p, q, s);
       if (d.hot) { hot.setMatrixAt(a, m4); hot.setColorAt(a++, c.setHex(d.c)); } else { solid.setMatrixAt(b, m4); solid.setColorAt(b++, c.setHex(d.c)); }
     }
     for (let i = pour.length - 1; i >= 0; i--) {
@@ -76,18 +77,18 @@ export function makeJuice(T, S, scene, phone) {
       p.set(dx0 + (dx1 - dx0) * ease, 4 + Math.sin(k * 3.1416) * d.up - ease * 6, dy0 + (dy1 - dy0) * ease); e.set(k * 7, k * 9, 0); q.setFromEuler(e); s.setScalar(2.6 * (1.15 - k * .5)); m4.compose(p, q, s); hot.setMatrixAt(a, m4); hot.setColorAt(a++, c.setHex(0x6dff9a));
     }
     done(hot, a); done(solid, b);
-    for (const m of rings) { const u = m.userData; if (u.t > 5) { m.visible = false; continue; } u.t += dt; const k = u.t / u.life; if (k >= 1) { u.t = 9; m.visible = false; continue; } const [dx, dy] = S.delta(O.x, O.y, u.x, u.y); m.visible = true; m.position.set(dx, 1, dy); m.scale.setScalar(u.r * (1 - (1 - k) * (1 - k))); m.material.opacity = (1 - k) * .85; }
+    for (const m of rings) { const u = m.userData; if (u.t > 5) { m.visible = false; continue; } u.t += dt; const k = u.t / u.life; if (k >= 1) { u.t = 9; m.visible = false; continue; } const [dx, dy] = S.delta(O.x, O.y, u.x, u.y); m.visible = true; m.position.set(dx, at ? at(dx, dy) + 3 : 1, dy); m.scale.setScalar(u.r * (1 - (1 - k) * (1 - k))); m.material.opacity = (1 - k) * .85; }
 
     let sn = 0; for (const h of w.shots) {
       if (sn >= BMAX) break; const [dx, dy] = S.delta(O.x, O.y, h.x, h.y); if (dx * dx + dy * dy > 1.9e6) continue;
-      const own = h.by === me.id, z = own ? 1 : 1.25; q.setFromAxisAngle(UP, -Math.atan2(h.vy, h.vx)); p.set(dx, 1, dy);
+      const own = h.by === me.id, z = own ? 1 : 1.25; q.setFromAxisAngle(UP, -Math.atan2(h.vy, h.vx)); p.set(dx, at ? at(dx, dy) + lift : 1, dy);
       s.set(17 * z, 2.5 * z, 2.5 * z); m4.compose(p, q, s); core.setMatrixAt(sn, m4); core.setColorAt(sn, c.setHex(own ? 0xfffbe0 : 0xffe2b0));
       s.set(27 * z, 5.6 * z, 5.6 * z); m4.compose(p, q, s); coat.setMatrixAt(sn, m4); coat.setColorAt(sn++, own ? c.setHex(0x35d8ff) : c.setHex(0xff4a1a));
     }
     done(core, sn); done(coat, sn);
     let n = 0; for (const g of w.gems) {
       if (n >= GMAX) break; const [dx, dy] = S.delta(O.x, O.y, g.x, g.y); if (dx * dx + dy * dy > 1.9e6) continue;
-      const r = g.n > 1 ? 7.5 : 4.6; q.setFromAxisAngle(UP, w.t * 2.2 + g.x); p.set(dx, 1 + Math.sin(w.t * 2.6 + g.x * .1) * 1.6, dy); s.set(r * .72, r, r * .72); m4.compose(p, q, s); gem.setMatrixAt(n, m4); gem.setColorAt(n++, c.setHex(g.n > 1 ? 0x58e890 : 0x22b85c));
+      const r = g.n > 1 ? 7.5 : 4.6; q.setFromAxisAngle(UP, w.t * 2.2 + g.x); p.set(dx, (at ? at(dx, dy) + 6 : 1) + Math.sin(w.t * 2.6 + g.x * .1) * 1.6, dy); s.set(r * .72, r, r * .72); m4.compose(p, q, s); gem.setMatrixAt(n, m4); gem.setColorAt(n++, c.setHex(g.n > 1 ? gem3[0] : gem3[1]));
     }
     done(gem, n);
 

@@ -10,6 +10,7 @@ import {FILES as PICTURES, SCALE} from './art.js';
 const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/sim.js': ['sim.js', 'text/javascript'], '/dark.css': ['dark.css', 'text/css'], '/sound.js': ['sound.js', 'text/javascript'], '/art.js': ['art.js', 'text/javascript']};
 for (const f of readdirSync(new URL('./sound/', import.meta.url))) FILES['/sound/' + f] = ['sound/' + f, f.endsWith('.mp3') ? 'audio/mpeg' : 'audio/ogg'];
 FILES['/CREDITS'] = ['CREDITS', 'text/plain'];
+for (const f of ['themes.js', 'worms.js', 'desert3d.js', 'desertplay.js']) FILES['/' + f] = [f, 'text/javascript'];   // the worlds
 FILES['/view3d.js'] = ['view3d.js', 'text/javascript']; // camera B and what it loads
 for (const d of ['3d/', '3d/lib/', 'fonts/', 'art/plates/', 'ui/']) for (const f of readdirSync(new URL('./' + d, import.meta.url))) { const type = {js: 'text/javascript', glb: 'model/gltf-binary', webp: 'image/webp', woff2: 'font/woff2', svg: 'image/svg+xml'}[f.split('.').pop()]; if (type) FILES['/' + d + f] = [d + f, type]; }
 for (const set of Object.keys(SCALE)) for (const name of PICTURES) FILES[`/art/${set}/${name}.webp`] = [`art/${set}/${name}.webp`, 'image/webp'];

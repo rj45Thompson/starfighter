@@ -8,11 +8,11 @@ const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -
   const u = n[0] ? [0, 1, 0] : n[1] ? [0, 0, 1] : [1, 0, 0], v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], step = (a) => a[0] + a[1] * D + a[2] * D2, no = step(n);
   return {n, no, c: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({p: [0, 1, 2].map((i) => (n[i] + a * u[i] + b * v[i]) / 2), s1: no + a * step(u), s2: no + b * step(v), s3: no + a * step(u) + b * step(v)}))};
 });
-const ORE = [0x3fe6ff, 0xff5adc, 0x7dff6a];
+const GEMS = [0x3fe6ff, 0xff5adc, 0x7dff6a];
 
-export function makeChipper(T, scene, juice, phone) {
+export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim = 0x151a2a) {
   const full = new WeakMap(), forms = {}, live = new Map(), idle = [], SLOTS = phone ? 7 : 12;
-  const mat = new T.MeshLambertMaterial({vertexColors: true, color: 0xcfcfcf, emissive: 0x151a2a});
+  const mat = new T.MeshLambertMaterial({vertexColors: true, color: 0xcfcfcf, emissive: dim});
   mat.onBeforeCompile = (sh) => {   // aGlow: x a gem (its own colour, unshaded), y heat of a fresh cut
     sh.vertexShader = 'attribute vec2 aGlow; varying vec2 vGlow;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vGlow = aGlow;');
     sh.fragmentShader = 'varying vec2 vGlow;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * vGlow.x + mix(vec3(.9, .16, .02), vec3(1.5, .95, .4), vGlow.y) * vGlow.y;').replace('#include <lights_fragment_begin>', 'diffuseColor.rgb *= 1. - vGlow.x;\n#include <lights_fragment_begin>');
@@ -34,7 +34,7 @@ export function makeChipper(T, scene, juice, phone) {
   function slot() {
     const s = idle.pop(); if (s) return s; const g = new T.BufferGeometry(), a = (A, n, norm) => { const b = new T.BufferAttribute(new A(FACE * 4 * n), n, norm); b.setUsage(T.DynamicDrawUsage); return b; };
     g.setAttribute('position', a(Float32Array, 3, false)); g.setAttribute('normal', a(Int8Array, 3, true)); g.setAttribute('color', a(Uint8Array, 3, true)); g.setAttribute('aGlow', a(Uint8Array, 2, true)); g.setIndex(idx);
-    const m = new T.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); return {mesh: m, on: new Uint8Array(CELLS), heat: new Float32Array(CELLS)};
+    const m = new T.Mesh(g, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; m.castShadow = m.receiveShadow = !!land; scene.add(m); return {mesh: m, on: new Uint8Array(CELLS), heat: new Float32Array(CELLS)};
   }
   // only what can be seen is built: a side with a block in front of it is left out
   function build(c, now) {
@@ -58,10 +58,10 @@ export function makeChipper(T, scene, juice, phone) {
     for (let k = 0; k < N; k++) { const i = c.cells[k], x = i % D - MID, y = (i / D | 0) % D - MID, z = (i / D2 | 0) - MID, a = x - lp.x, b = y - lp.y, e = z - lp.z, v = Math.sqrt(a * a + b * b + e * e) - .45 * Math.sqrt(x * x + y * y + z * z); score[k] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
     const sc = (BIN - 1) / (hi - lo || 1); for (let k = 0; k < N; k++) bins[(score[k] - lo) * sc | 0]++; let sum = 0, top = 0; while (top < BIN && (sum += bins[top]) < n) top++;
     const list = [], stay = []; for (let k = 0; k < N; k++) if (list.length < n && ((score[k] - lo) * sc | 0) <= top) { const i = c.cells[k]; list.push([0, i, i % D - MID, (i / D | 0) % D - MID, (i / D2 | 0) - MID]); } else stay.push(c.cells[k]);
-    const gone = new Set(), cube = size * r, hd = Math.hypot(hx, hy) || 1, show = Math.max(1, Math.ceil(list.length / (phone ? 5 : 10)));
+    const gone = new Set(), cube = size * r, hd = Math.hypot(hx, hy) || 1, show = Math.max(1, Math.ceil(list.length / (phone ? 5 : 10) / (land ? 2.2 : 1)));
     list.forEach(([, i, x, y, z], k) => { on[i] = 0; gone.add(i); if (k % show && !(gem[i] && k % 2)) return;
       wp.set(x, y, z).multiplyScalar(size).applyMatrix4(c.s.mesh.matrix); const ox = wp.x - c.dx, oy = wp.z - c.dy, ol = Math.hypot(ox, wp.y, oy) || 1, R = () => Math.random() - .5, fast = 30 + Math.random() * 65;
-      juice.block({x: rk.x + ox, y: rk.y + oy, h: wp.y, vx: ox / ol * fast + hx / hd * 45 + R() * 46, vy: oy / ol * fast + hy / hd * 45 + R() * 46, vh: wp.y / ol * fast + 14 + R() * 40, g: 0, z: cube * (show > 3 ? 1.35 : 1.1) * (.8 + Math.random() * .4), life: .6 + Math.random() * .8, t: 0, hot: gem[i], c: (col[i * 3] << 16) | (col[i * 3 + 1] << 8) | col[i * 3 + 2], w: R() * 12}); });
+      juice.block({x: rk.x + ox, y: rk.y + oy, h: land ? wp.y - land.at(wp.x, wp.z) : wp.y, vx: ox / ol * fast + hx / hd * 45 + R() * 46, vy: oy / ol * fast + hy / hd * 45 + R() * 46, vh: wp.y / ol * fast + 14 + R() * 40, g: 0, z: (land ? Math.min(cube, 3.6) : cube) * (show > 3 ? 1.35 : 1.1) * (.8 + Math.random() * .4), life: .6 + Math.random() * .8, t: 0, hot: gem[i], c: (col[i * 3] << 16) | (col[i * 3 + 1] << 8) | col[i * 3 + 2], w: R() * 12}); });
     c.cells = stay; if (hotCut) for (const i of gone) for (const s of SIDES) if (on[i + s.no]) heat[i + s.no] = now - Math.random() * .25;
     c.dirty = true;
   }

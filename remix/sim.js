@@ -1,6 +1,7 @@
 // Broke Astro Miner Simulator rules: pure and seeded (no DOM, no drawing), so every requirement is measured headless and the server can run the same file.
 export const PROTO = 3;   // the shared arena's version: a server that says a higher number than the page knows makes the page offer a reload
 export const W = 2840, H = 2840, DT = 1 / 60;   // 18 % wider than before: the extra room is the middle (two giants) and the rim
+export const RULES = {};   // other worlds hang their own ground rules here by name (w.world; see themes.js): none is set in space
 export const BAR = 10, PICK = 16, MAGNET = 90, ROCKS = 54, GEM_LIFE = 90;
 export const STATS = ['shield', 'energy', 'speed', 'turn', 'damage', 'fire'];
 // ship classes: a gun is [sideways offset, angle, damage share, bolt speed]; one volley costs `cost` energy
@@ -251,7 +252,7 @@ function stepGiants(w, dt) {
 export const gemsIn = (o) => (o.rich || 0) + 1 + Math.floor((o.r0 ?? o.r) / 30);
 export function deposits(w) {
   const out = (w.giants || []).map((G) => ({id: G.id, x: G.x, y: G.y, gems: w.rocks.reduce((n, o) => n + (o.g === G.id ? gemsIn(o) : 0), 0), giant: true, name: 'GIANT ROCK'}));
-  for (const o of w.rocks) if (!o.g && (o.r0 ?? o.r) >= 40) out.push({id: 'r' + Math.round(o.x) + ',' + Math.round(o.y), x: o.x, y: o.y, gems: gemsIn(o), name: 'BIG ROCK'});
+  for (const o of w.rocks) if (!o.g && !o.spire && (o.r0 ?? o.r) >= 40) out.push({id: 'r' + Math.round(o.x) + ',' + Math.round(o.y), x: o.x, y: o.y, gems: gemsIn(o), name: 'BIG ROCK'});
   return out.sort((a, b) => b.gems - a.gems);
 }
 const wrapd = (d, n) => ((d + n * 1.5) % n) - n / 2;
@@ -276,13 +277,14 @@ function clearSpawn(w, s) {
   for (let r = 0; r <= 400; r += 40) for (let k = 0; k < (r ? 12 : 1); k++) { const x = W / 2 + r * Math.cos(k * .5236), y = H / 2 + r * Math.sin(k * .5236); if (gap(x, y) > 70) { s.x = x; s.y = y; return; } }
 }
 export function step(w, inputs = {}, dt = DT) {
-  w.events = [];
+  w.events = []; const rule = RULES[w.world];
   if (w.winner) return;
   w.t += dt;
   for (const o of w.rocks) { o.x = wrap(o.x + o.vx * dt, W); o.y = wrap(o.y + o.vy * dt, H); }
   if (w.giants.length) stepGiants(w, dt);
   stepMiners(w, dt); stepScraps(w, dt);
   stepDeposits(w); if (w.refill < 1e8 && !(Math.round(w.t / DT) % 30)) stepBelts(w);   // (a check that switches the refill off wants a world with no new ore at all)
+  if (rule) rule.step(w, inputs, dt);
   for (const s of w.ships) {
     if (s.hp <= 0) { wreck(w, s, dt); continue; }
     const i = inputs[s.id] || (s.bot ? botInput(w, s) : {});
@@ -303,12 +305,12 @@ export function step(w, inputs = {}, dt = DT) {
     if (s.calm >= MEND_WAIT) s.hp = Math.min(m.hullMax, s.hp + MEND * dt);
     s.a += (i.aim == null ? (i.turn || 0) : Math.max(-1, Math.min(1, (wrap(i.aim - s.a + Math.PI, 2 * Math.PI) - Math.PI) / (m.turnRate * dt)))) * m.turnRate * dt;
     s.thr = i.thrust ? 1 : 0; // drawn as an engine flame
-    if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
+    if (rule) rule.drive(w, s, i, m, dt); else if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
     s.cool = Math.max(0, (s.cool || 0) - dt);
     s.gun = Number.isFinite(i.gun) ? i.gun : null; // the gunner's seat: bolts leave along the gun, not the nose
     if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);
     s.beam = null; if (i.laser && s.energy > 6) beam(w, s, m, dt);
-    const drag = !i.thrust && s.at && (s.bar || s.points) ? 4.5 : .5; // letting go over a world you can pay settles you there
+    const drag = rule && !(s.at && (s.bar || s.points)) ? rule.drag : !i.thrust && s.at && (s.bar || s.points) ? 4.5 : .5; // letting go over a world you can pay settles you there
     s.vx *= 1 - drag * dt; s.vy *= 1 - drag * dt; s.x = wrap(s.x + s.vx * dt, W); s.y = wrap(s.y + s.vy * dt, H);
     ram(w, s, m);
   }
@@ -330,7 +332,7 @@ export function step(w, inputs = {}, dt = DT) {
     o.hp = (o.hp ?? toughness(o)) - (b.ore ?? b.dmg);
     if (o.hp > 0) continue;
     w.rocks.splice(i, 1); say(w, 'break', o, b.by, o.r0 ?? o.r);
-    if (o.r > 22 && !o.g && !o.fromG) for (const side of [-1, 1]) w.rocks.push({x: o.x, y: wrap(o.y + side * o.r * .6, H), r: o.r * .6, vx: o.vx - b.vy * side * .05, vy: o.vy + b.vx * side * .05});
+    if (o.r > 22 && !o.g && !o.fromG && !o.worm) for (const side of [-1, 1]) w.rocks.push({x: o.x, y: wrap(o.y + side * o.r * .6, H), r: o.r * .6, vx: o.vx - b.vy * side * .05, vy: o.vy + b.vx * side * .05});
     for (let k = 0; k < Math.ceil(o.r / 14); k++) dropGem(w, o.x + (k - 1) * 9, o.y, (k - 1) * 14, (rnd(w) - .5) * 30, o.g || o.fromG ? 'g' : 0);
     spill(w, o);
   }
@@ -354,7 +356,7 @@ export function step(w, inputs = {}, dt = DT) {
 export const LASER = {range: 250, drain: 24, bite: .12, least: 10, pull: 200, pullBots: 60};   // MINE: three times the old bite rate, gems within 200 fly to the beam's ship; it never hurts a ship
 export const GIANT_SECTION = 14, GIANT_CORE = 22, BOT_VS_GIANT = .7;   // a giant lasts: sections take 3.5x the bites of a plain rock, the core 6x, and a computer captain's beam cuts them at half speed (a player takes detours, a bot does not)
 export const big = (o) => !!(o.core || o.g || o.fromG);
-export const bitesFor = (o) => big(o) ? Math.max(3, Math.ceil((o.r0 ?? o.r) / 6)) * (o.core ? GIANT_CORE : GIANT_SECTION) : Math.max(7, Math.ceil((o.r0 ?? o.r) / 2.3));   // a plain rock comes apart in 1.5 to 2 s, long enough to see it go; with a gem every third bite a miner earns what it did (165 gems a minute, 166 before)
+export const bitesFor = (o) => o.bitesN ? o.bitesN : big(o) ? Math.max(3, Math.ceil((o.r0 ?? o.r) / 6)) * (o.core ? GIANT_CORE : GIANT_SECTION) : Math.max(7, Math.ceil((o.r0 ?? o.r) / 2.3));   // a plain rock comes apart in 1.5 to 2 s, long enough to see it go; with a gem every third bite a miner earns what it did (165 gems a minute, 166 before)
 function beam(w, s, m, dt) {
   const c = Math.cos(s.a), n = Math.sin(s.a); let hit = null, len = LASER.range;
   for (const o of w.rocks) {
@@ -517,7 +519,7 @@ function ram(w, s, m) {
     s.x = wrap(s.x + nx * (reach - d), W); s.y = wrap(s.y + ny * (reach - d), H);
     if (into <= 0) continue;
     s.vx += nx * into * 1.5; s.vy += ny * into * 1.5;
-    if (!s.bump) { hurt(w, s, Math.min(25, 3 + into * .06)); s.bump = .5; }
+    if (!s.bump && !o.soft) { hurt(w, s, Math.min(25, 3 + into * .06)); s.bump = .5; }
   }
 }
 export const DOWN = 3;
