@@ -72,7 +72,7 @@ export function player(base = 'sound/') {
         const master = ac.createGain(), lim = ac.createDynamicsCompressor();
         master.gain.setValueAtTime(1.9, 0); lim.threshold.setValueAtTime(-3, 0); lim.ratio.setValueAtTime(12, 0); master.connect(lim); lim.connect(ac.destination); bus = master; // one master level and a limiter: many sounds at once do not clip
         const names = new Set([MUSIC.file, HUM.file]); for (const s of Object.values(SOUNDS)) for (const f of s.files) names.add(f);
-        names.forEach(load);
+        const wait = [...names], some = () => { for (const f of wait.splice(0, 6)) load(f); if (wait.length) setTimeout(some, 40); }; some();   // a few at a time: all of them at once held the first picture of the game back
         if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { try { (document.hidden ? ac.suspend() : ac.resume())?.catch?.(() => {}); } catch (e) {} });
       }
       try { if (ac.state !== 'running') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } } catch (e) {}

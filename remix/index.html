@@ -144,7 +144,8 @@ body.hq #adv{top:6px!important;bottom:auto!important;left:52px!important;right:8
 body.cam3 #end #holds{display:none}body.cam3 #end .box{background:rgba(6,10,30,.72)!important;border:3px solid #3cc8cc!important;border-image:none!important;border-radius:0}
 body.cam3 #end .row .sendlog{flex:1 1 100%}#menu .sendlog{min-width:196px}body.cam3 #menu{background:rgba(5,7,24,.16)!important}body.cam3 #end{background:transparent!important}
 body.cam3 .row{flex-wrap:wrap;justify-content:center;gap:10px}body.cam3 .row .big{min-width:130px!important;flex:1 1 130px;font-size:14px;padding:2px 10px}
-body:has(#start:not([style*="none"])) :is(#hud,#stick,#knob,#fire,#laser,#colonies,#tray,#traypanel,#note,#adv,#clock,#alert,#view,#gun,#pauseq,#mute,#pause,#build,#retreat,#tut){visibility:hidden!important}
+body:not(.warmup):has(#start:not([style*="none"])) :is(#hud,#stick,#knob,#fire,#laser,#colonies,#tray,#traypanel,#note,#adv,#clock,#alert,#view,#gun,#pauseq,#mute,#pause,#build,#retreat,#tut){visibility:hidden!important}
+body.warmup :is(#hud,#stick,#knob,#fire,#laser,#colonies,#tray,#traypanel,#note,#adv,#clock,#alert,#view,#gun,#pauseq,#mute,#pause,#build,#retreat,#tut,#vitals){visibility:visible!important;opacity:.012!important;pointer-events:none!important}   /* one second behind the title, all but unseen: the browser builds its way of drawing each control before the first second of play needs it */
 body:has(#start:not([style*="none"])) #c{opacity:0!important}
 #menuHow,#menuHome,#howNav,#hwSub{display:none}
 body.cam3 #menu:not(.showhow) .how{display:none!important}
@@ -355,10 +356,12 @@ body .big:focus-visible,body #mute:focus-visible,body #pause:focus-visible,#gun:
 #traypanel{display:contents}
 body.touch #tray{display:block;position:fixed;right:8px;top:calc(min(120px, 24vh) + 14px);min-width:84px;height:44px;box-sizing:border-box;padding:0;border:6px solid transparent;border-image:url(ui/quiet.svg) 14 fill / 6px;background:none;color:var(--ink);font:900 14px Cinzel,serif;letter-spacing:.06em}
 body.touch #tray:active{border-image-source:url(ui/quiet-down.svg)}
-body.touch #traypanel{display:none;position:fixed;right:100px;top:50%;transform:translateY(-50%);z-index:7;flex-direction:column;gap:8px;padding:12px;border:12px solid transparent;border-image:url(ui/card.svg) 16 fill;background:#0b090cf6 padding-box}
-body.touch.tray #traypanel{display:flex}
+body.touch #traypanel{display:none;position:fixed;right:112px;top:4px;z-index:7;gap:6px 8px;padding:4px;border:12px solid transparent;border-image:url(ui/card.svg) 16 fill;background:#0b090cf6 padding-box}
+body.touch.tray #traypanel{display:grid;grid-template-columns:150px 150px}
 body.touch #traypanel>*{position:static!important;transform:none!important;width:150px!important;min-width:150px!important;height:46px!important;margin:0!important;display:block!important}
-body.touch #traypanel #view{display:grid!important}
+body.touch #traypanel #view{display:flex!important;align-items:center;justify-content:center;gap:4px}body.touch #traypanel #view small{font-size:12px}body.touch #traypanel #view b{width:auto;padding:0 5px}
+@media (max-width:500px){body.touch #traypanel{right:8px;top:150px}body.touch.tray #traypanel{grid-template-columns:150px}}
+body.young #build.away,body.fresh :is(#tray,#bell,#retreat,#retreathint,#alert,#clock,#coach,#colonies),body.young:not(.hurt) #vitals,body.young :is(#tray,#bell,#retreat,#retreathint,#coach,#colonies),body.young.building #adv,body.young:has(#alert[style*="block"],#alert[style*="flex"]) #adv,body.young.building:not(.hurt):not(.fight) #alert,body.fight :is(#build:not(.can),#clock,#tray,#adv,#coach,#colonies){visibility:hidden!important}
 body.touch.wait #tray{display:none}
 @media (max-width:500px){body.touch #tray{top:98px}}
 body.touch #traypanel #gun.flash{animation:none}
@@ -628,7 +631,7 @@ const cams = {
   },
   pose: null, // a camera move that owns the picture for a while (the intro, the gun)
   load() {
-    return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c, {...THEME, w})).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => { v3 = x; x.warm?.(me.cls); desk?.prime(); return x; }));
+    return cams.loading ||= import('./view3d.js').then((m) => m.make(S, art, c, {...THEME, w})).then((x) => Promise.all(['rock0', 'rock1', 'rock2', me.cls].map((n) => x.want(n))).then(() => { v3 = x; x.warm?.(me.cls); desk?.prime(); if (!started) { warmCanvas(); document.body.classList.add('warmup'); setTimeout(() => document.body.classList.remove('warmup'), 1100); } return x; }));
   },
   set(to, save) { if (THEME.view) { to = THEME.view; save = false; }
     cams.view = to; if (save) local.emberCam = to;
@@ -800,6 +803,40 @@ const gun = {
 };
 game.gun = gun;
 // retreat: one press and the ship runs for home, round the planets and rocks, with you in the turret shooting whoever follows
+// the very first load of somebody new (solo): who has gems aboard and does not find home is brought there, who finds no gems is brought to a rock and shown the beam. The hands get the ship back at once; it never comes again once a load is home
+const helper = {
+  on: null, lost: 0, idle: 0, had: 0, done: !!local.emberLoad, first: !local.emberLoad && q.get('tut') !== '0' && !q.has('demo'),
+  fresh() { return !helper.done && !q.has('online') && w.raids && !q.has('demo') && q.get('tut') !== '0' && started && !me.out && !w.winner; },
+  gem() { let g = null, d = 420; for (const o of w.gems) { const k = Math.hypot(...delta(me.x, me.y, o.x, o.y)); if (k < d) { d = k; g = o; } } return g; },
+  rock() { let g = null, d = 1200; for (const o of w.rocks) if (!o.spire && !o.worm && o.r >= 13 && !S.shelled(w, o)) { const k = Math.hypot(...delta(me.x, me.y, o.x, o.y)) - o.r; if (k < d) { d = k; g = o; } } return g; },
+  tick(dt) {
+    if (!helper.done && ((me.brought || 0) >= S.LOAD)) { helper.done = true; local.emberLoad = 1; if (helper.on) news = {text: 'Load is home. The ship is yours.', until: w.t + 3}; helper.on = null; }
+    const live = helper.fresh() && !paused && !intro.running() && me.hp > 0 && !retreat.on && !hq.open; document.body.classList.toggle('fresh', helper.fresh()); document.body.classList.toggle('young', helper.first && w.raids && me.hp > 0 && !q.has('online') && w.t < 62 && !me.out); if (!(helper.look > w.t) || helper.look > w.t + 1) { helper.look = w.t + .3; const b = $('build'); document.body.classList.toggle('building', !b.classList.contains('away') && b.getClientRects().length > 0); } document.body.classList.toggle('hurt', me.hp < S.stats(me).hull * .6); if (!live) { helper.on = null; helper.lost = 0; return; }
+    const have = me.bar + (me.bank || 0), h = S.homeOf(w, me), full = have >= S.LOAD || me.bar > 5 && w.t > 32;
+    if (have > helper.had) helper.idle = 0; else helper.idle += dt; helper.had = have;
+    if (full && h && me.bar) {
+      const [dx, dy] = delta(me.x, me.y, h.x, h.y), d = Math.hypot(dx, dy) || 1, closing = (me.vx * dx + me.vy * dy) / d; helper.lost += d < h.r + 40 || closing > 90 ? -dt : dt; helper.lost = Math.max(0, helper.lost);
+      if (helper.on !== 'home' && helper.lost > 2.5) { helper.on = 'home'; news = {text: 'First load: taking you home.', until: w.t + 5}; }
+    } else if (helper.on === 'home') { helper.on = null; helper.lost = 0; }
+    else if (!full && !helper.on && helper.idle > 7) { helper.on = 'dig'; helper.till = w.t + 9; news = {text: 'Watch: MINE cuts a rock, then scoop.', until: w.t + 5}; }
+    else if (helper.on === 'dig' && (w.t > helper.till || full)) { helper.on = null; helper.idle = 0; }
+  },
+  input() {
+    const to = helper.on === 'home' ? S.homeOf(w, me) : helper.gem() || helper.rock(), out = {aim: me.a, thrust: 0, fire: 0, laser: 0}; if (!to) return out;
+    const [dx, dy] = delta(me.x, me.y, to.x, to.y), d = Math.hypot(dx, dy), dig = helper.on === 'dig' && to.r >= 13, a = Math.atan2(dy, dx), near = dig && d - to.r < S.LASER.range * .7;
+    const f = retreat.fly(helper.on === 'home' ? to : {x: to.x, y: to.y, r: dig ? to.r + 100 : 0}), go = near ? 0 : 1;
+    if (desk) return {...desk.control(w, me, {keys: {}, stick: null, mouse: null, touch, fire: fireId !== null, laser: near || laserId !== null}, DT, near ? a : retreat.head), drive: {x: Math.cos(retreat.head) * go, y: Math.sin(retreat.head) * go}, ...(near ? {aim: a} : {})};
+    return near ? {aim: a, thrust: 0, brake: 1, fire: 0, laser: 1} : {...f, fire: fireId !== null ? 1 : 0, laser: 0};
+  },
+};
+// a fight clears the screen: the MORE menu shuts and the quiet things step back while something strikes at you or your hull drops
+const fight = {
+  until: -9, hp: 0, seed: 0,
+  tick() {
+    if (fight.seed !== w.seed) { fight.seed = w.seed; fight.until = -9; } const now = me.hp + (me.shield || 0); if (now < fight.hp - .5 || (w.tells || []).some((t) => Math.hypot(...delta(me.x, me.y, t.x, t.y)) < t.r + 160) || (w.worms || []).some((k) => k.st === 'up' && k.parts.some((p) => !p.dead && Math.hypot(...delta(me.x, me.y, p.x, p.y)) < p.r + 170))) fight.until = w.t + 3; fight.hp = now;
+    const on = started && w.t < fight.until; document.body.classList.toggle('fight', on); if (on && document.body.classList.contains('tray')) window.__trayShut?.();
+  },
+};
 const retreat = {
   on: false, took: false, aimed: false, clear: 0, flashLeft: 0,
   to() {
@@ -828,8 +865,8 @@ const retreat = {
     if (took) gun.leave();
     if (text) news = {text, until: w.t + 3};
   },
-  fly() {
-    const p = retreat.to(); let ax = 0, ay = 0, top = 290, far = 600;
+  fly(p = retreat.to()) {
+    let ax = 0, ay = 0, top = 290, far = 600;
     if (p) { [ax, ay] = delta(me.x, me.y, p.x, p.y); far = Math.hypot(ax, ay); top = Math.min(290, Math.max(90, (far - p.r) * 1.6)); }
     else {
       for (const t of retreat.chasers(900)) { ax -= t.dx / (t.d * t.d + 1); ay -= t.dy / (t.d * t.d + 1); }
@@ -843,7 +880,7 @@ const retreat = {
       const off = S.wrap(head - o.a + Math.PI, 2 * Math.PI) - Math.PI, half = Math.asin(Math.min(1, o.r / o.d)) + .12;
       if (Math.abs(off) < half) head = o.a + (off < 0 ? -half : half);
     }
-    const dvx = Math.cos(head) * top - me.vx, dvy = Math.sin(head) * top - me.vy, aim = Math.atan2(dvy, dvx);
+    retreat.head = head; const dvx = Math.cos(head) * top - me.vx, dvy = Math.sin(head) * top - me.vy, aim = Math.atan2(dvy, dvx);
     return {aim, thrust: Math.hypot(dvx, dvy) > 25 && Math.abs(S.wrap(aim - me.a + Math.PI, 2 * Math.PI) - Math.PI) < 1.2 ? 1 : 0};
   },
   input() {
@@ -1136,6 +1173,7 @@ function drawBursts() {
 }
 // the whole arena, top right, centred on you
 function radar() {
+  if (helper.fresh()) return;   // the first load needs a rock, a beam and a way home, no map
   const R = Math.min(120, innerHeight / base * .24) * Math.min(1, base) / zoom, k = R / W, // no wider on screen than the buttons under it allow
     ox = vw - R - 8, oy = 8;
   const TR = THEME.radar || {}; g.fillStyle = TR.back || 'rgba(12,16,36,.82)'; g.fillRect(ox, oy, R, R); g.strokeStyle = TR.line || '#333c66'; g.lineWidth = 1; g.strokeRect(ox, oy, R, R);
@@ -1773,7 +1811,7 @@ function hud() {
   if (hudN++ & 1) return;   // the bars and text change slowly: every other frame is enough, and the page is not asked for its layout twice as often
   tut.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); adv.tick();
   hq.tick(); deal.tick();
-  retreat.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000));
+  { const dt = Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000); retreat.tick(dt); helper.tick(dt); fight.tick(); }
   coach.tick(Math.min(.1, (performance.now() - (coach.at || performance.now())) / 1000)); coach.at = performance.now();
   spent();
   if (match0 !== w.seed) { match0 = w.seed; news = {text: '', until: 0}; }
@@ -1875,7 +1913,7 @@ const pic = (name, cls, style) => `<img alt="" class="${cls}" style="${style}" s
   addEventListener('keydown', (e) => { if (e.code === 'Escape') close(); });
 }
 { const panel = $('traypanel'), tray = $('tray'); for (const id of ['mute', 'view', 'gun', 'retreat', 'pause']) panel.appendChild($(id));   // the four buttons move into the tray (display:contents on a computer, so nothing changes there)
-  let t = 0; const set = (on) => { if (!on && window.__trayHold) return; document.body.classList.toggle('tray', on); clearTimeout(t); if (on) t = setTimeout(() => set(false), 9000); };
+  let t = 0; const set = (on) => { if (!on && window.__trayHold) return; document.body.classList.toggle('tray', on); clearTimeout(t); if (on) t = setTimeout(() => set(false), 6000); }; window.__trayShut = () => set(false); for (const id of ['fire', 'laser', 'c']) $(id).addEventListener('pointerdown', () => document.body.classList.contains('tray') && set(false));
   tray.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); set(!document.body.classList.contains('tray')); });
   panel.addEventListener('pointerup', () => setTimeout(() => set(false), 250));
 }
@@ -1926,7 +1964,7 @@ function control() {
   const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 + camDy() * zoom : 0; // the aim is taken back out of the camera's lean
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
   if (desk && retreat.on) desk.yaw = me.hull ?? me.a;
-  return {...(retreat.on ? retreat.input() : desk ? desk.control(w, me, {keys, stick, mouse, touch, fire: fireId !== null, laser: laserId !== null}, DT) : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...(retreat.on ? retreat.input() : helper.on ? helper.input() : desk ? desk.control(w, me, {keys, stick, mouse, touch, fire: fireId !== null, laser: laserId !== null}, DT) : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 if (THEME.sounds) Object.assign(SOUNDS, THEME.sounds);
 const audio = player(); audio.muted = window.__auMute ? __auMute.muted() : local.emberMute === '1';   // one switch for every game of the arcade (mute.js)
@@ -2035,7 +2073,14 @@ let last = performance.now(), acc = 0;
 // a solo match waits on the start screen; Play again, Restart and the shared arena go straight in
 let started = q.has('online') || !!session.emberGo; delete session.emberGo;
 $('start').style.display = started ? 'none' : '';
-function begin() { if (started) return; started = true; if (cams.pose === menuPose) cams.pose = null; mouse = null; audio.wake(); $('start').style.display = 'none'; intro.open(); }
+// the glows of the flat canvas, drawn small behind the title for a second: the first burst of a match cost a third of a second otherwise
+function warmCanvas() {
+  const cv = document.createElement('canvas'), t0 = performance.now(); cv.width = 844; cv.height = 600; cv.style.cssText = 'position:fixed;left:0;bottom:0;width:4px;height:4px;z-index:2147483647;pointer-events:none'; document.body.append(cv); const c = cv.getContext('2d');
+  const draw = () => { const k = (performance.now() - t0) / 1000; c.clearRect(0, 0, 844, 600); c.fillStyle = 'rgba(40,60,120,.5)'; c.beginPath(); c.moveTo(20, 580); c.bezierCurveTo(100, 10 + k * 9, 500, 700, 820, 30); c.quadraticCurveTo(500, 200, 400, 590); c.bezierCurveTo(300, 100, 200, 500, 20, 580); c.fill();   /* a big curved shape: with one in the picture the browser takes the smooth-edged way, as in a match */ c.globalCompositeOperation = 'lighter'; const r = c.createRadialGradient(80, 80, 0, 80, 80, 60); r.addColorStop(0, 'rgba(255,240,200,.9)'); r.addColorStop(.4, 'rgba(255,160,60,.5)'); r.addColorStop(1, 'rgba(255,80,20,0)'); c.fillStyle = r; c.fillRect(20, 20, 120, 120); c.beginPath(); c.arc(80, 80, 60, 0, 6.3); c.fill(); c.fillStyle = 'rgba(255,200,80,.6)'; c.fillRect(200, 40, 30, 30);
+    c.lineWidth = 2; c.strokeStyle = 'rgba(255,220,120,.7)'; c.beginPath(); c.moveTo(300, 40); c.lineTo(380, 90 + k); c.stroke(); c.setLineDash([12, 8]); c.stroke(); c.setLineDash([]); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .5; c.beginPath(); c.moveTo(420, 40); c.quadraticCurveTo(480, 60 + k, 440, 120); c.lineTo(420, 90); c.fill(); c.globalAlpha = 1; if (k < 1) requestAnimationFrame(draw); else cv.remove(); };
+  draw();
+}
+function begin() { if (started) return; document.body.classList.remove('warmup'); started = true; if (cams.pose === menuPose) cams.pose = null; mouse = null; audio.wake(); $('start').style.display = 'none'; intro.open(); }
 if (started && !q.has('online')) requestAnimationFrame(() => intro.open()); // Play again and Restart are runs too
 if (INTRO3) cams.load().catch((e) => { console.error(e); cams.loading = null; }); // fetched while the start screen is read
 $('play').addEventListener('click', begin);

@@ -7,11 +7,12 @@ export function make(x) {
     for (const o of w.rocks) if (!o.spire && !S.shelled(w, o)) look(o, o.r, o.worm ? 90 + (o.open ? 150 : 0) : 0); for (const o of w.scraps || []) look(o, 12, 120); for (const o of w.drones) if (o.repo) look(o, 12, 120);
     return mark = best;
   }
-  function control(w, me, i, dt) {   // i: {keys, stick, mouse, fire, laser}
+  function control(w, me, i, dt, face) {   // i: {keys, stick, mouse, fire, laser}
     yaw ??= me.a; const k = i.keys, key = (a, b) => (k[a] || k[b] ? 1 : 0); let f = key('KeyW', 'ArrowUp') - key('KeyS', 'ArrowDown'), s = key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft');
     if (i.stick) { f = -i.stick.y; s = i.stick.x; if (Math.hypot(f, s) < .15) f = s = 0; } const n = Math.hypot(f, s); if (n > 1) { f /= n; s /= n; }
     const free = i.mouse && !i.touch, edge = free ? (i.mouse.x / innerWidth - .5) * 2 : 0; yaw = ang(yaw + (s * 1.15 + Math.sign(edge) * Math.max(0, Math.abs(edge) - .5) * 2.6) * dt);   // the picture comes round when you drive sideways, or point at its edge
     const big = (w.worms || []).find((q) => q.st === 'up' || q.st === 'rise'), hit = big?.atk?.k === 'slam' && !big.parts[0].dead, to = big && (hit ? big.parts[0] : mark?.worm ? mark : big.parts[2]); if (to && !s && !drag && !edge && S.dist(me, to) < 480) { const [dx, dy] = S.delta(me.x, me.y, to.x, to.y), off = ang(Math.atan2(dy, dx) - yaw); if (Math.abs(off) > (hit ? .04 : .12)) yaw = ang(yaw + clamp(off * (hit ? 3 : 1.4), hit ? -2 : -1.1, hit ? 2 : 1.1) * dt); }   // hands off the wheel, the picture finds the worm
+    if (face !== undefined) yaw = ang(yaw + clamp(ang(face - yaw) * 4, -2.6, 2.6) * dt);
     const c = Math.cos(yaw), q = Math.sin(yaw), t = target(w, me); let aim = t ? Math.atan2(...S.delta(me.x, me.y, t.x, t.y).reverse()) : yaw;
     if (free) { const p = x.ground(i.mouse.x, i.mouse.y); if (p) aim = Math.atan2(p[1], p[0]); }
     const b = ring || k.KeyQ; ring = false; button(w, me);

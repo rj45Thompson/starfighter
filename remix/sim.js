@@ -186,7 +186,7 @@ export function shop(w, s, p = siteOf(w, s)) {
 export function buy(w, s, id) {
   const p = siteOf(w, s), it = shop(w, s, p).find((q) => q.id === id);
   if (!it || it.why || s.hp <= 0) return false;
-  { const hand = atBase(w, s) ? Math.min(s.bar || 0, it.cost) : 0; if (hand) { s.bar -= hand; s.delivered = 1; } s.bank = (s.bank || 0) - (it.cost - hand); }   // from the hand first, then from the bank
+  { const hand = atBase(w, s) ? Math.min(s.bar || 0, it.cost) : 0; if (hand) { s.bar -= hand; s.delivered = 1; s.brought = (s.brought || 0) + hand; } s.bank = (s.bank || 0) - (it.cost - hand); }   // from the hand first, then from the bank
   if (id.startsWith('up:')) s.stat[id.slice(3)]++;
   else if (id.startsWith('ship:')) { s.cls = id.slice(5); refill(s); s.safe = Math.max(s.safe || 0, 3.2); }   // nothing can hit you while the new hull turns in front of the camera
   else if (id === 'bot') s.nbots = nBots(s) + 1;
@@ -626,7 +626,7 @@ function stepWorlds(w, dt) {
     if (s.paying && s.paying !== s.at) { const q = w.worlds.find((x) => x.id === s.paying), n = q && q.owner !== s.id && q.claim[s.id]; s.paying = null; if (n && s.hp > 0) w.events.push({k: 'left', x: q.x, y: q.y, by: s.id, text: `Not yours yet: ${need(w, s, q) - n} more gems. Your ${n} are kept.`}); }
     if (solo(w, s) && (!p || p.owner === s.id || s.bar || s.points)) s.dip = 0;
     if (!p || s.unload || s.over < DWELL) continue; // crossing a world costs nothing
-    if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = w.rts ? .06 : .1; if (w.rts && !s.bot) { s.bank = (s.bank || 0) + 1; s.delivered = 1; } else p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
+    if (p.owner === s.id) { if (!s.bar) continue; s.bar--; s.unload = w.rts ? .06 : .1; if (w.rts && !s.bot) { s.bank = (s.bank || 0) + 1; s.delivered = 1; s.brought = (s.brought || 0) + 1; } else p.stock += GEM_STOCK; say(w, 'pay', p, s.id); continue; } // crystals brought home go into the base's project
     if (!s.bar && homeless(w, s) && s.bank > 0) { s.bank--; s.bar = 1; }   // nowhere to spend the bank: it pays for a world to live on
     if (!s.bar && s.points) { s.points--; s.bar = hold(s); } // stay, and a point not spent yet is gems again
     if (!s.bar && s.bank > 0 && solo(w, s) && (s.dip = (s.dip || 0) + dt) >= BANK_WAIT) { s.bank--; s.bar = 1; }   // the hold is empty: after a clear beat the bank goes on paying
@@ -814,6 +814,7 @@ function stepDrones(w, dt) {
 // each one that lands takes a person off the world, and a world with nobody left is repossessed. Every wave is bigger.
 // Every repo ship that lands collects FEE gems from the bank (the bailiff double); only what the bank cannot pay is taken in people. The last person goes no
 // sooner than after NOTICES unpaid rent days in a row and never in the first SAFE seconds, and every rent day is announced TELL seconds ahead with what to do about it.
+export const LOAD = 12;   // the first load: the price of the first building. No rent day before it is home
 export const RENT = {first: 80, every: 65, show: 45, warn: 20, from: 800, loot: 3, bigLoot: 14, most: 9, bonus: 4, fee: 10, tell: [30, 12], notices: 2, safe: 360};
 export const rentDue = (n) => { const v = wave(n); return RENT.fee * (v.ships + (v.big ? 1 : 0)); };
 // the line that says what the coming rent day costs and what to do about it
@@ -870,7 +871,7 @@ function stepRent(w, dt) {
   const p = homeOf(w, you) || w.worlds.find((q) => q.owner === you.id);
   r.at = p ? p.id : null;
   if (!p) { r.in = RENT.every; return; }
-  if (!you.delivered && !r.n) { r.in = Math.max(r.in, RENT.tell[0] + 3); return; }   // a new player meets no bailiff before the first delivery
+  if ((!you.delivered || you.brought < LOAD) && !r.n) { r.in = Math.max(r.in, RENT.tell[0] + 3); return; }   // a new player meets no bailiff before the first delivery
   const was = r.in; r.in -= dt;
   if (RENT.tell.some((s) => was > s && r.in <= s)) tell('due', p, rentLine(w, you));
   if (r.in > 0) return;
