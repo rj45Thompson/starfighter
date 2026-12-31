@@ -1,6 +1,6 @@
 // Stills and frame times of the desert world, played with real keys or touches: node tools/dunes-shots.mjs <out folder> <844x390|390x844|1280x720> [world] [marks in match seconds, comma separated]
 import {createServer} from 'node:http'; import {readFileSync, mkdirSync} from 'node:fs'; import {extname, join} from 'node:path'; import {fileURLToPath} from 'node:url';
-const {chromium} = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const {chromium} = await import(process.env.PLAYWRIGHT || 'playwright');
 const [out, size = '1280x720', world = 'dunes', marks = '3,10,rise,head,slam,plate,spit'] = process.argv.slice(2), [vw, vh] = size.split('x').map(Number), touch = vw < 1000; mkdirSync(out, {recursive: true});
 const root = fileURLToPath(new URL('..', import.meta.url)), type = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json'};
 const srv = createServer((q, r) => { try { const p = decodeURIComponent(q.url.split('?')[0]), b = readFileSync(join(root, p === '/' ? 'index.html' : p)); r.writeHead(200, {'content-type': type[extname(p) || '.html'] || 'application/octet-stream'}); r.end(b); } catch { r.writeHead(404); r.end(); } }); await new Promise((k) => srv.listen(0, '127.0.0.1', k));

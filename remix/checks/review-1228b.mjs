@@ -1,7 +1,7 @@
 // node checks/review-1228b.mjs <repo root> <folder for stills> [online words double first] : the rest of the 12-28 review in a real browser: a captain leaves the 3D arena and only their planet
 // goes, a line that goes dead says so, the top view's words, a double tap buys once, and a first visit on a phone with every file 2.5 s late
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
-const { chromium } = await import('file:///D:/code/Tami/.opus-tools/agi_proto/starfighter/node_modules/playwright-core/index.mjs');
+const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const [,, ROOT, OUT, ...parts] = process.argv, wants = (k) => !parts.length || parts.includes(k); let late = 0;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.webmanifest': 'application/json', '.svg': 'image/svg+xml' };
 const missing = [], srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(ROOT, p); setTimeout(() => fs.readFile(f, (e, d) => { if (e) { missing.push(p); r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); } }), p.endsWith('.html') ? 0 : late); }).listen(0);
