@@ -64,7 +64,7 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
     const gone = new Set(), cube = size * r, hd = Math.hypot(hx, hy) || 1, show = Math.max(1, Math.ceil(list.length / (phone ? 5 : 10) / (land ? 2.2 : 1)));
     list.forEach(([, i, x, y, z], k) => { on[i] = 0; gone.add(i); if (k % show && !(gem[i] && k % 2)) return;
       wp.set(x, y, z).multiplyScalar(size).applyMatrix4(c.s.mesh.matrix); const ox = wp.x - c.dx, oy = wp.z - c.dy, ol = Math.hypot(ox, wp.y, oy) || 1, R = () => Math.random() - .5, fast = 30 + Math.random() * 65;
-      juice.block({x: rk.x + ox, y: rk.y + oy, h: land ? wp.y - land.at(wp.x, wp.z) : wp.y, vx: ox / ol * fast + hx / hd * 45 + R() * 46, vy: oy / ol * fast + hy / hd * 45 + R() * 46, vh: wp.y / ol * fast + 14 + R() * 40, g: 0, z: (land ? Math.min(cube, 3.6) : cube) * (show > 3 ? 1.35 : 1.1) * (.8 + Math.random() * .4), life: .6 + Math.random() * .8, t: 0, hot: gem[i], c: land && gem[i] ? ORE[i % 3] : (col[i * 3] << 16) | (col[i * 3 + 1] << 8) | col[i * 3 + 2], w: R() * 12}); });
+      juice.block({x: rk.x + ox, y: rk.y + oy, h: land ? wp.y - land.at(wp.x, wp.z) : wp.y, vx: ox / ol * fast + hx / hd * 45 + R() * 46, vy: oy / ol * fast + hy / hd * 45 + R() * 46, vh: wp.y / ol * fast + 14 + R() * 40, g: 0, z: (land ? Math.min(cube, 3.6) : cube) * (show > 3 ? 1.35 : 1.1) * (.8 + Math.random() * .4), life: .6 + Math.random() * .8, t: 0, hot: gem[i], gem: gem[i], rock: !gem[i], c: land && gem[i] ? ORE[i % 3] : (col[i * 3] << 16) | (col[i * 3 + 1] << 8) | col[i * 3 + 2], w: R() * 12}); });
     c.cells = stay; if (hotCut) for (const i of gone) for (const s of SIDES) if (on[i + s.no]) heat[i + s.no] = now - Math.random() * .25;
     c.dirty = true;
   }
@@ -92,7 +92,7 @@ export function makeChipper(T, scene, juice, phone, land = null, ORE = GEMS, dim
   function burst(x, y, r, kind = 0) {
     const n = Math.round((phone ? 16 : 28) * Math.min(1.5, .6 + r / 40)), f = forms[kind] || Object.values(forms)[0], R = () => Math.random() - .5;
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 30 + Math.random() * 110, j = f ? f.cells[Math.random() * f.cells.length | 0] : 0, ore = i % 5 === 0, c = ore ? ORE[i % 3] : f && !f.gem[j] ? (f.col[j * 3] << 16) | (f.col[j * 3 + 1] << 8) | f.col[j * 3 + 2] : 0x7a6a62;
-      juice.block({x: x + Math.cos(a) * r * .5 * Math.random(), y: y + Math.sin(a) * r * .5 * Math.random(), h: R() * r * .7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: R() * 110 + 16, g: 0, z: r * (.12 + Math.random() * .2), life: .9 + Math.random() * 1.1, t: 0, hot: ore ? 1 : 0, c, w: R() * 13}); }
+      juice.block({x: x + Math.cos(a) * r * .5 * Math.random(), y: y + Math.sin(a) * r * .5 * Math.random(), h: R() * r * .7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: R() * 110 + 16, g: 0, z: r * (.12 + Math.random() * .2), life: .9 + Math.random() * 1.1, t: 0, hot: ore ? 1 : 0, gem: ore, rock: !ore, c, w: R() * 13}); }
     juice.ring(x, y, r * 1.9, 0xffd9a0, .32);
   }
   return {draw, end, burst, has: (rk) => live.has(rk), stat: () => [...live.values()].map((c) => ({left: c.cells.length, of: c.f.cells.length})), prime() { for (const s of idle) { s.mesh.geometry.setDrawRange(0, 3); s.mesh.matrix.makeTranslation(0, -9e3, 0); s.mesh.visible = true; } setTimeout(() => { for (const s of idle) s.mesh.visible = false; }, 400); },   // one draw of nothing builds the program

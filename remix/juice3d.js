@@ -10,6 +10,9 @@ export function makeJuice(T, S, scene, phone, theme = {}, at = null, cut = null,
   // flying blocks: hull pieces take the light, hot pieces are light
   const MAX = phone ? 240 : 420, bits = [];
   const solid = layer(box, new T.MeshLambertMaterial(), MAX), hot = layer(box, new T.MeshBasicMaterial({toneMapped: false}), MAX); if (cut) for (const m of [solid, hot]) cut(m.material, 110); finish?.on(solid.material, 'metal');
+  // a gem out of a cut rock: a cut stone, not a block, with light and dark sides next to each other, so it is told from rock without its colour
+  const WHITE = new T.Color(1, 1, 1), stone = new T.OctahedronGeometry(.95, 0); { const n = stone.attributes.position.count, v = new Float32Array(n * 3), F = [3.4, .3, 1.3, .55, .4, 2.4, .7, 1.7]; for (let i = 0; i < n; i++) v.fill(F[(i / 3 | 0) % 8], i * 3, i * 3 + 3); stone.setAttribute('color', new T.BufferAttribute(v, 3)); stone.scale(.8, 1.15, .8); }
+  const stones = layer(stone, new T.MeshBasicMaterial({vertexColors: true, toneMapped: false}), 90); if (cut) cut(stones.material, 110);
   const add = (b) => { if (bits.length >= MAX) bits.shift(); bits.push(b); };
   const R = (a, b) => a + Math.random() * (b - a);
 
@@ -63,20 +66,21 @@ export function makeJuice(T, S, scene, phone, theme = {}, at = null, cut = null,
     // drives
     puff += dt; if (!at && puff > (phone ? .034 : .022)) { puff = 0;
       for (const sh of w.ships) { if (!sh.thr || sh.hp <= 0 || sh.out) continue; const [dx, dy] = S.delta(O.x, O.y, sh.x, sh.y); if (dx * dx + dy * dy > 360000) continue; exhaust(sh.x, sh.y, sh.a, o.size(sh.cls), sh.vx || 0, sh.vy || 0, sh === me ? 0xff8a2a : 0x6fb8ff); } }
-    let a = 0, b = 0;
+    let a = 0, b = 0, j = 0;
     for (let i = bits.length - 1; i >= 0; i--) {
       const d = bits[i]; d.t += dt; if (d.t >= d.life) { bits.splice(i, 1); continue; }
       d.x += d.vx * dt; d.y += d.vy * dt; d.h += d.vh * dt; d.vh -= (d.g + G) * dt; if (at && d.h < d.z * .4 && d.vh < 0) { d.h = d.z * .4; d.vh *= -.3; d.vx *= .55; d.vy *= .55; d.w *= .5; } const drag = 1 - dt * 1.1; d.vx *= drag; d.vy *= drag;
       // (a block on its way into the camera shrinks away: none ever fills the picture)
       const [dx, dy] = S.delta(O.x, O.y, d.x, d.y), k = 1 - d.t / d.life; e.set(d.t * d.w, d.t * d.w * .7 + d.z, 0); q.setFromEuler(e); p.set(dx, d.h + (at ? at(dx, dy) : 0), dy); s.setScalar(d.z * (d.hot ? .25 + .75 * k : Math.min(1, k * 2.5)) * (o.eye ? Math.max(0, Math.min(1, (Math.hypot(dx - o.eye.x, d.h - o.eye.y, dy - o.eye.z) - 22) / 60)) : 1)); m4.compose(p, q, s);
-      if (d.hot) { hot.setMatrixAt(a, m4); hot.setColorAt(a++, c.setHex(d.c)); } else { solid.setMatrixAt(b, m4); solid.setColorAt(b++, c.setHex(d.c)); }
+      if (d.gem && j < 90) { stones.setMatrixAt(j, m4); stones.setColorAt(j++, c.setHex(d.c).lerp(WHITE, .22)); }
+      else if (d.hot) { hot.setMatrixAt(a, m4); hot.setColorAt(a++, c.setHex(d.c)); } else { solid.setMatrixAt(b, m4); c.setHex(d.c); solid.setColorAt(b++, d.rock ? c.multiplyScalar(.5) : c); }
     }
     for (let i = pour.length - 1; i >= 0; i--) {
       const d = pour[i]; d.t += dt; if (d.t < 0) continue; const k = d.t / d.life; if (k >= 1) { pour.splice(i, 1); ring(d.x1, d.y1, d.r * .45, 0x7dffa0, .3); continue; }
       const ease = k * k * (3 - 2 * k), [dx0, dy0] = S.delta(O.x, O.y, d.x0, d.y0), [dx1, dy1] = S.delta(O.x, O.y, d.x1, d.y1); if (a >= MAX) continue;
       p.set(dx0 + (dx1 - dx0) * ease, 4 + Math.sin(k * 3.1416) * d.up - ease * 6, dy0 + (dy1 - dy0) * ease); e.set(k * 7, k * 9, 0); q.setFromEuler(e); s.setScalar(2.6 * (1.15 - k * .5)); m4.compose(p, q, s); hot.setMatrixAt(a, m4); hot.setColorAt(a++, c.setHex(0x6dff9a));
     }
-    done(hot, a); done(solid, b);
+    done(hot, a); done(solid, b); done(stones, j);
     for (const m of rings) { const u = m.userData; if (u.t > 5) { m.visible = false; continue; } u.t += dt; const k = u.t / u.life; if (k >= 1) { u.t = 9; m.visible = false; continue; } const [dx, dy] = S.delta(O.x, O.y, u.x, u.y); m.visible = true; m.position.set(dx, at ? at(dx, dy) + 3 : 1, dy); m.scale.setScalar(u.r * (1 - (1 - k) * (1 - k))); m.material.opacity = (1 - k) * .85; }
 
     let sn = 0; for (const h of w.shots) {
