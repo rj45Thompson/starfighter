@@ -10,7 +10,7 @@ ok(GATE >= 600 && HOLD_RIVAL >= 240 && LAST_RIVAL >= 180 && HOLD === 120 && LAST
 let st = 7; const rng = () => (st = (st * 1664525 + 1013904223) >>> 0) / 4294967296; Math.random = rng;
 const quick = process.argv.includes('quick'), N = quick ? 1 : 20;   // quick: the same rules on fewer maps, and the staged matches start at minute 9, for publishing
 const ends = []; for (let k = 1; k <= N; k++) { const r = play('solo', k, rng); ends.push(r); }
-const early = ends.filter((r) => !r.won && r.end < 14 * 60 - 1), earlyWin = ends.filter((r) => r.won && r.end < 8 * 60 - 1);   // a player's own hold needs 90 s after 6:30, so a win can come at 8; a loss never before 14
+const early = ends.filter((r) => !r.won && r.end < 14 * 60 - .01), earlyWin = ends.filter((r) => r.won && r.end < 8 * 60 - 1);   // a player's own hold needs 90 s after 6:30, so a win can come at 8; a loss never before 14
 console.log('ends (min):', ends.map((r) => `${(r.end / 60).toFixed(1)}${r.won ? 'W' : ''}${r.why ? ':' + r.why : ''}`).join(' '));
 ok(!early.length && !earlyWin.length, `${N} seeds with a slow player: no loss before minute 14, no win before minute 8 (earliest ${(Math.min(...ends.map((r) => r.end)) / 60).toFixed(1)} min; before the change 16 of 20 ended by a hold at 5-14 min)`);
 // 2 a rival who holds four worlds from minute 1 starts no countdown before minute 10, then needs 4 minutes
@@ -21,7 +21,7 @@ ok(!early.length && !earlyWin.length, `${N} seeds with a slow player: no loss be
   ok(started === null, `solo: no countdown starts while the eight missions are not done (${started === null ? 'none before minute 14' : 'started at ' + (started / 60).toFixed(1) + ' min'})`);
   w.t = 9 * 60; me.done8 = 1; let t0 = null, end = null; for (let t = 0; t < 10 * 60 / DT && !w.winner; t++) { step(w, {}); if (!t0 && w.lead) t0 = w.t; } end = w.winner ? w.t : null;
   ok(t0 !== null && t0 >= GATE - 1, `with the missions done the countdown starts at ${(t0 / 60).toFixed(1)} min, not before 10`);
-  ok(end !== null && end - t0 >= HOLD_RIVAL - 1, `and the rival needs ${(end - t0).toFixed(0)} s to win (at least ${HOLD_RIVAL})`);
+  ok(end !== null && end - t0 >= HOLD_RIVAL - 1 && end >= 14 * 60, `and the rival needs ${(end - t0).toFixed(0)} s to win (at least ${HOLD_RIVAL}), not before the clock shows 14:00 (${end.toFixed(2)} s)`);
 }
 // 3 KEEP PLAYING: with w.keep no countdown runs
 {

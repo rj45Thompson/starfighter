@@ -911,8 +911,9 @@ function stepMatch(w, dt) {
     w.alone = rivals && ids.length === 1 && may(ids[0]) ? {id: ids[0], left: (w.alone?.id === ids[0] ? w.alone.left : lastFor(ids[0])) - dt} : null;
     for (const c of [w.lead, w.alone]) if (c && !before.includes(c.id)) say(w, 'countdown', {x: 0, y: 0}, c.id);
   } else { w.lead = null; w.alone = null; }
-  if (w.lead && w.lead.left <= 1e-6) { w.winner = w.lead.id; w.why = 'most'; }
-  else if (w.alone && w.alone.left <= 1e-6) { w.winner = w.alone.id; w.why = 'last'; }
+  const over = (c) => c && c.left <= 1e-6 && (!one || mine(c.id) || late);   // a rival's end waits until the clock shows 14:00
+  if (over(w.lead)) { w.winner = w.lead.id; w.why = 'most'; }
+  else if (over(w.alone)) { w.winner = w.alone.id; w.why = 'last'; }
   else if (!w.raids && w.t >= LIMIT && w.ships.length) { // a shared match only: time: most worlds, then most wrecks, then most gems carried
     const rank = (s) => (held[s.id] || 0) * 1e8 + s.kills * 1e4 + s.bar + s.points * hold(s);
     w.winner = w.ships.filter((s) => !s.out).sort((a, b) => rank(b) - rank(a))[0]?.id || w.ships[0].id; w.why = 'time';
