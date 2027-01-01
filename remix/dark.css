@@ -44,7 +44,7 @@ html body.touch #pauseq{border:3px solid #3cc8cc;background:#0d1636;width:40px;h
 html body.touch #pauseq i{background:#fff;top:11px}
 /* ?clean=1: nothing but the 3D scene (for trailers) */
 html body.clean :is(#hud,#colonies,#tut,#note,#alert,#clock,#fire,#laser,#stick,#knob,#tray,#traypanel,#pause,#pauseq,#mute,#view,#gun,#tag,#barrow,#build,#vitals,#adv,#coach,#gunhint,#retreat,#retreathint,#banner,#fsBack,#fsPrompt,#start,#menu,#end,#vig){display:none !important}
-html body #place{position:fixed;z-index:6;left:50%;top:44%;transform:translateX(-50%);height:48px;padding:0 18px;border:12px solid transparent;border-image:url(ui/block-teal.svg) 10 fill / 10px;background:none;color:#fff;font:700 15px 'Chakra Petch',system-ui;letter-spacing:.06em;animation:placeblink 1s steps(2) infinite}
+html body #place{position:fixed;z-index:6;left:50%;top:44%;transform:translateX(-50%);height:48px;padding:0 18px;border:12px solid transparent;border-image:url(ui/block-teal.svg) 10 fill / 10px;background:none;color:#fff;font:700 15px 'Chakra Petch',system-ui;letter-spacing:.06em;white-space:nowrap;width:max-content;max-width:calc(100vw - 16px);animation:placeblink 1s steps(2) infinite}
 @keyframes placeblink{50%{opacity:.55}}
 html body.touch #pauseq i{background:#fff !important;top:11px !important;height:16px !important;width:5px !important}
 html body.touch #pauseq i:first-child{left:11px !important}
