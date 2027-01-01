@@ -111,7 +111,7 @@ body.wait #hud{visibility:hidden}#note #solo,#note #retry{pointer-events:auto;ma
  .how{gap:6px}.how>section{padding:4px 8px}.how header{margin-bottom:2px}.how header img,.how header .art{width:28px;height:28px}
  #hud{bottom:4px}#end b{font-size:26px}#end .box{gap:8px;padding:8px 12px}}
 /* a phone held upright: the panel sits above the thumbs, and the top is laid out in rows */
-body.cam3.touch #build:not(.can):not(.tutpoint):not(.away){display:none!important}
+body.cam3.touch #build:not(.can):not(.tutpoint):not(.away):not(.lone){display:none!important}
 #build small{display:block;font-size:9px;line-height:10px;letter-spacing:.1em}#build .arr{display:inline-block;width:0;height:0;border-left:9px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent;margin:0 2px}
 #shopmsg{position:sticky;top:46px;z-index:1;margin:0 0 6px;padding:6px 10px;background:#2a1204;border:2px solid #f08a2a;color:#ffe0b0;font:700 14px 'Chakra Petch',system-ui,sans-serif}#shopmsg.good{background:#06241f;border-color:#3cc8cc;color:#cffffb}#base .fly{display:flex;align-items:center;gap:8px;margin:6px 0;padding:4px 8px;border:2px solid #ffc27a;background:#2a1a08;color:#ffe9c4;font-weight:700}#base .fly img{width:44px;height:30px;object-fit:contain;filter:brightness(2.1)}#base .fly b{color:#ffd166;letter-spacing:.1em}
 #shopmsg{min-height:34px;box-sizing:border-box}#shopmsg:empty{visibility:hidden}
@@ -1646,10 +1646,11 @@ const hq = {
     if (!S.baseOf(w, me)) { news = {text: 'You have no planet to build on. Claim one.', until: w.t + 3}; return; }
     if (!S.atBase(w, me)) { news = {text: `Fly to ${S.baseOf(w, me).name}, or any planet of yours, to build.`, until: w.t + 2.5}; return; }
     if (hq.site() !== hq.base() && !hq.base().levels.bay) { news = {text: `Build the Engineering Bay on ${hq.base().name} first. Then you can build here too.`, until: w.t + 4}; return; }
-    if (S.shop(w, me).every((it) => it.done || it.why)) { news = {text: S.purse(w, me) ? 'Nothing you can buy yet. Mine more gems and bring them here.' : 'Nothing to spend yet. Mine gems, bring them here.', until: w.t + 3.5}; return; }   // no full-screen shop with empty pockets
-    hq.lead = hq.best(S.shop(w, me)); hq.tab = null; hq.auto = 0; hq.shown = performance.now(); hq.open = true; hq.since = w.t; document.body.classList.add('hq'); $('base').querySelector('.box').prepend($('adv')); hq.render(); $('base').style.display = 'flex'; $('base').querySelector('.box').scrollTop = 0;
+    if (!hq.lone() && S.shop(w, me).every((it) => it.done || it.why)) { news = {text: S.purse(w, me) ? 'Nothing you can buy yet. Mine more gems and bring them here.' : 'Nothing to spend yet. Mine gems, bring them here.', until: w.t + 3.5}; return; }   // no full-screen shop with empty pockets; only the very first building says how much is missing (lone)
+    hq.lead = hq.best(S.shop(w, me)); hq.tab = null; hq.auto = 0; shopAt = null; if ($('shopmsg')) $('shopmsg').textContent = ''; hq.shown = performance.now(); hq.open = true; hq.since = w.t; document.body.classList.add('hq'); $('base').querySelector('.box').prepend($('adv')); hq.render(); $('base').style.display = 'flex'; $('base').querySelector('.box').scrollTop = 0;
     if (mouse) mouse.left = mouse.right = false; fireId = laserId = null; audio.hum(false);
   },
+  lone: () => !!hq.base() && hq.site() === hq.base() && !hq.base().levels.bay,   // until the Engineering Bay stands it is the only thing in the shop
   // the one thing to buy now: the bay, then the first ship upgrade (the lowest one), then whatever stands on the planet
   best(items) {
     const ok = (it) => !it.done && !it.why, ups = items.filter((it) => ok(it) && it.id.startsWith('up:')).sort((a, b) => a.level - b.level), any = S.STATS.some((k) => me.stat[k] > 0);
@@ -1664,6 +1665,11 @@ const hq = {
       const line = it.why && !it.done && !/more gems/.test(it.why) ? it.why.replace(/(build|needs) the Engineering Bay( first)?/, 'needs the Bay') : it.id === 'bot' ? `${it.level} of ${it.top}` : it.group === 'ship' && !it.done ? upLine(it.id.slice(3)) : it.group === 'ship' ? `${it.level} of ${it.top}` : it.top > 1 && it.group === 'build' && it.id !== 'planet' ? `${it.about} (${it.level}/${it.top})` : it.about;
       return `<button class="tile${it.done ? ' done' : it.why ? ' no' : it.id === firstId ? ' first' : ''}" data-id="${it.id}">${pic}<b>${it.name}</b><small>${line}</small><u>${price}</u></button>`;
     };
+    const lone = hq.lone(); box.querySelector('.box').classList.toggle('lone', lone);
+    if (lone) {   // the first building alone and large: what it gives, its price, and how many gems are missing
+      const it = items.find((q) => q.id === 'bay'), left = it.cost - S.purse(w, me); hq.tab = 'build'; html(box.querySelector('.tabs'), ''); html(box.querySelector('header b'), p.name); html(box.querySelector('header span'), `You have <i class="gemi"></i> ${S.purse(w, me)}`); $('basedone').classList.toggle('go', left > 0);
+      box.querySelector('.list').innerHTML = `<div class="grid"><button class="tile ${left > 0 ? 'no' : 'first'}" data-id="bay">${THEME.icons && v3?.picture('bay') ? `<img alt="" src="${v3.picture('bay')}">` : ICONS.bay}<b>${it.name}</b><small>Opens all buildings and upgrades</small><u><i class="gemi"></i> ${it.cost}</u>${left > 0 ? `<em>${left} more gem${left > 1 ? 's' : ''} to go</em>` : ''}</button></div>`; return;
+    }
     // two tabs, the planet and the ship; each fits the screen whole, nothing scrolls. The first one shown is the one with the thing to buy now, and a gem on a tab says there is something you can pay for in it
     const tabOf = (it) => it.group === 'build' ? 'build' : 'ship', can = (t) => items.some((it) => tabOf(it) === t && !it.why && !it.done), lead = items.find((it) => it.id === hq.lead); hq.tab ||= lead ? tabOf(lead) : 'build';
     { const tabs = box.querySelector('.tabs'); html(tabs, [['build', 'PLANET'], ['ship', 'SHIP']].map(([t, n]) => `<button class="tab${hq.tab === t ? ' on' : ''}${can(t) ? ' can' : ''}" data-tab="${t}">${n}${can(t) ? ' <i class="gemi"></i>' : ''}</button>`).join('')); }
@@ -1692,7 +1698,7 @@ const hq = {
     b.classList.toggle('has', !!p);
     if (p) {   // BUILD only at a planet you own; anywhere else the same place says HOME, with the way and the distance (a tap flies you home)
       const d = Math.hypot(...delta(me.x, me.y, p.x, p.y)), near = d < p.r + 70;
-      b.classList.toggle('away', !near); if (b.dataset.near !== (near ? '1' : '')) b.dataset.near = near ? '1' : '';
+      b.classList.toggle('away', !near); b.classList.toggle('lone', near && hq.lone() && S.purse(w, me) > 0); if (b.dataset.near !== (near ? '1' : '')) b.dataset.near = near ? '1' : '';
       if (!near) { b.classList.toggle('can', !!hq.due()); html(b, touch && cams.on() ? `<i class="house"></i>${Math.round(d / 10)}` : `HOME <i class="arr"></i> ${Math.round(d / 10)}`); put(b, 'title', `Fly HOME to ${p.name}`); put(b, 'ariaLabel', `HOME ${Math.round(d / 10)}`); }
     }
     $('place').style.display = me.carryHarv && !hq.open && !me.out && started && !paused && !w.winner ? 'block' : 'none';
@@ -1742,10 +1748,11 @@ $('pauseq').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopP
 $('place').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); tap.place = 1; });
 $('build').addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if ($('build').classList.contains('away')) retreat.press(); else hq.show(); });
 let shopAt = null, tileId = '', tileAt = -1e9;
-$('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); hq.auto = 0; shopAt = [e.clientX, e.clientY]; });
+$('base').addEventListener('pointerdown', (e) => { e.stopPropagation(); const early = hq.auto && performance.now() - hq.shown < 450; hq.auto = 0; shopAt = early ? null : [e.clientX, e.clientY]; });   // early: the shop has just opened by itself under a thumb that meant something else
 // a second finger (a thumb still on the stick) gets no click from the browser: its tap is made into one
-$('base').addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary && e.isTrusted) e.target.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: e.clientX, clientY: e.clientY})); });
+$('base').addEventListener('pointerup', (e) => { if (e.pointerType === 'touch' && !e.isPrimary && e.isTrusted && shopAt) e.target.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: e.clientX, clientY: e.clientY})); });
 $('base').addEventListener('click', (e) => {
+  if (!shopAt && e.detail) return;   // the finger came down before the shop was there (on BUILD): lifting it is no tap on what now lies under it
   const tb = e.target.closest('.tab'); if (tb) { hq.tab = tb.dataset.tab; hq.render(); return; }
   if (shopAt && Math.hypot(e.clientX - shopAt[0], e.clientY - shopAt[1]) > 10) return; // a swipe over the tiles buys nothing
   const t = e.target.closest('.tile');
