@@ -824,25 +824,30 @@ const helper = {
   // your very first match, home with something to spend and fewer than three buildings: the shop opens by itself (at most every 40 s, never in a fight, never without hands on the glass); what to buy is yours
   offer() {
     if (!helper.first || tut.on || !w.raids || q.has('online') || q.has('demo') || q.get('tut') === '0' || hq.open || paused || fight.on || retreat.on || me.hp <= 0 || me.out || (me.brought || 0) < S.LOAD || w.t - helper.hand > 20 || w.t < (helper.asked || 0) || !hq.atHome()) return;
-    const L = S.homeOf(w, me)?.levels, l = S.shop(w, me).filter((it) => !it.done && !it.why), house = l.some((it) => it.group === 'build'); if (!L || !l.length || (L.bay || 0) + (L.battery || 0) + (L.yard || 0) + (L.stage || 1) - 1 >= 3) return;
+    const L = S.homeOf(w, me)?.levels, l = S.shop(w, me).filter((it) => !it.done && !it.why), house = l.some((it) => it.group === 'build'); if (!L || !l.length || helper.houses() >= 3) return;
     helper.asked = w.t + 40; hq.show(); if (hq.open && house && hq.tab !== 'build') { hq.tab = 'build'; hq.render(); } hq.auto = performance.now();
   },
+  houses() { const L = S.homeOf(w, me)?.levels; return L ? (L.bay || 0) + (L.battery || 0) + (L.yard || 0) + (L.stage || 1) - 1 : 0; },
   helps() { return !helper.done && !q.has('online') && w.raids && !q.has('demo') && q.get('tut') !== '0' && started && !me.out && !w.winner; },
   gem() { let g = null, d = 420; for (const o of w.gems) { const k = Math.hypot(...delta(me.x, me.y, o.x, o.y)); if (k < d) { d = k; g = o; } } return g; },
-  rock() { let g = null, d = 1200; for (const o of w.rocks) if (!o.spire && !o.worm && o.r >= 13 && !S.shelled(w, o)) { const k = Math.hypot(...delta(me.x, me.y, o.x, o.y)) - o.r; if (k < d) { d = k; g = o; } } return g; },
+  // somebody who holds one course for three seconds knows where he is going: he is left alone
+  course(dt) { const a = stick && Math.hypot(stick.x, stick.y) > .35 ? Math.atan2(stick.y, stick.x) : keys && (keys.KeyW || keys.ArrowUp) || mouse?.right ? 0 : null; if (a === null || helper.dir == null || Math.abs(S.wrap(a - helper.dir + Math.PI, 2 * Math.PI) - Math.PI) > .8) { helper.dir = a; helper.sure = 0; } else helper.sure += dt; return helper.sure > 3; },
+  rock() { const h = helper.loads && S.homeOf(w, me); let g = null, d = 1200; for (const o of w.rocks) if (!o.spire && !o.worm && o.r >= 13 && !S.shelled(w, o)) { const k = Math.hypot(...delta(me.x, me.y, o.x, o.y)) - o.r + (h ? Math.hypot(...delta(h.x, h.y, o.x, o.y)) * .5 : 0); if (k < d) { d = k; g = o; } } return g; },   // after the first load: a rock on the way home rather than one further out
   tick(dt) {
-    // the help stays until three loads are home. It brings you home, it never plays for you: hands off the glass for 20 seconds and it does nothing
-    if (helper.seed !== w.seed) { if (helper.seed !== null) helper.first &&= !local.emberLoad; helper.seed = w.seed; helper.mark = 0; helper.hand = w.t; helper.shown = 0; helper.asked = 0; } if (keys && Object.values(keys).some(Boolean) || stick || fireId !== null || laserId !== null || mouse && !mouse.stale && (mouse.left || mouse.right)) helper.hand = w.t;
-    if (!helper.done && (me.brought || 0) - helper.mark >= S.LOAD && (!helper.loads || !me.bar)) { helper.mark = me.brought; helper.loads++; local.emberLoads = helper.loads; if (helper.loads >= 3) { helper.done = true; local.emberLoad = 1; } if (helper.on && !fight.on && !few.foe(700)) news = {text: helper.done ? 'Three loads home. From now on you find the way.' : 'Load is home. The ship is yours.', until: w.t + 3}; helper.on = null; helper.lost = 0; }
+    // the help stays until three loads are home and three buildings stand (eight loads or eight minutes at the most), and comes later once three are home. It brings you home, it never plays for you: before the first touch, and with hands off the glass for 20 seconds, it does nothing
+    if (helper.seed !== w.seed) { if (helper.seed !== null) helper.first &&= !local.emberLoad; helper.seed = w.seed; helper.mark = 0; helper.hand = -99; helper.since = w.t; helper.shown = 0; helper.asked = 0; } if (keys && Object.values(keys).some(Boolean) || stick || fireId !== null || laserId !== null || mouse && !mouse.stale && (mouse.left || mouse.right)) helper.hand = w.t;
+    if (!helper.done && (me.brought || 0) - helper.mark >= S.LOAD && (!helper.loads || !me.bar)) { helper.mark = me.brought; helper.since = w.t; helper.loads++; local.emberLoads = helper.loads; if (helper.loads >= 3 && (helper.houses() >= 3 || helper.loads >= 8 || w.t > 480)) { helper.done = true; local.emberLoad = 1; } if (helper.on && !fight.on && !few.foe(700)) news = {text: helper.done ? 'Load is home. From now on you find the way.' : 'Load is home. The ship is yours.', until: w.t + 3}; helper.on = null; helper.lost = 0; }
     helper.offer();
-    const first = helper.fresh(), live = helper.helps() && w.t - helper.hand < 20 && (first || !fight.on) && !paused && !intro.running() && me.hp > 0 && !retreat.on && !hq.open; document.body.classList.toggle('fresh', helper.fresh()); document.body.classList.toggle('young', helper.first && w.raids && !q.has('online') && w.t < 62 && !me.out); if (!(helper.look > w.t) || helper.look > w.t + 1) { helper.look = w.t + .3; const b = $('build'); document.body.classList.toggle('building', !b.classList.contains('away') && b.getClientRects().length > 0); } document.body.classList.toggle('hurt', me.hp < S.stats(me).hull * .6); if (!live) { helper.on = null; helper.lost = 0; return; }
-    const have = me.bar + (me.bank || 0), h = S.homeOf(w, me), full = first ? have >= S.LOAD || me.bar > 5 && w.t > 32 : me.bar >= S.LOAD && (helper.on === 'home' || helper.idle > 3 || me.bar >= 24); document.body.classList.toggle('loaded', full && !!me.bar);
-    if (have > helper.had) helper.idle = 0; else helper.idle += dt; helper.had = have;
+    const first = helper.fresh(), live = helper.helps() && w.t - helper.hand < 20 && (first || !fight.on || me.bar >= S.LOAD) && !paused && !intro.running() && me.hp > 0 && !retreat.on && !hq.open; document.body.classList.toggle('fresh', helper.fresh()); document.body.classList.toggle('young', helper.first && w.raids && !q.has('online') && w.t < 62 && !me.out); if (!(helper.look > w.t) || helper.look > w.t + 1) { helper.look = w.t + .3; const b = $('build'); document.body.classList.toggle('building', !b.classList.contains('away') && b.getClientRects().length > 0); } document.body.classList.toggle('hurt', me.hp < S.stats(me).hull * .6); if (!live) { helper.on = null; helper.lost = 0; return; }
+    const have = me.bar + (me.bank || 0), h = S.homeOf(w, me), full = first ? have >= S.LOAD || me.bar > 5 && w.t > 32 : me.bar >= S.LOAD && (helper.on === 'home' || helper.idle > 1.5 || me.bar >= 18); document.body.classList.toggle('loaded', full && !!me.bar);
+    const sure = helper.course(dt), got = have > helper.had; if (got) helper.idle = 0; else if (first || !sure) helper.idle += dt; helper.had = have;
     if (full && h && me.bar) {
       const [dx, dy] = delta(me.x, me.y, h.x, h.y), d = Math.hypot(dx, dy) || 1, closing = (me.vx * dx + me.vy * dy) / d; helper.lost += d < h.r + 40 || closing > 90 ? -dt : dt; helper.lost = Math.max(0, helper.lost);
-      if (helper.on !== 'home' && helper.lost > (first ? 2.5 : 5)) { helper.on = 'home'; news = {text: first ? 'First load: taking you home.' : 'A full load: taking you home.', until: w.t + 5}; }
+      if (helper.on !== 'home' && helper.lost > (first ? 2.5 : 3)) { helper.on = 'home'; news = {text: first ? 'First load: taking you home.' : 'A full load: taking you home.', until: w.t + 5}; }
     } else if (helper.on === 'home') { helper.on = null; helper.lost = 0; }
-    else if (first && !full && !helper.on && helper.idle > 7 && (w.t - helper.hand < 6 || !helper.shown)) { helper.shown = 1; helper.on = 'dig'; helper.till = w.t + 9; news = {text: 'Watch: MINE cuts a rock, then scoop.', until: w.t + 5}; }
+    else if (!full && !helper.on && (helper.idle > (first || helper.loads > 2 ? 7 : 4) || !first && !sure && helper.idle > 2.5 && w.t - helper.since > (helper.loads > 2 ? 24 : 14)) && w.t - helper.hand < 6) { helper.shown = 1; helper.on = 'dig'; helper.till = w.t + 9; helper.stop = w.t + 16; news = {text: first ? 'Watch: MINE cuts a rock, then scoop.' : `${S.LOAD - me.bar} more gems for a full load: MINE this rock.`, until: w.t + 5}; }
+    else if (helper.on === 'dig' && !first && sure) { helper.on = null; helper.idle = 0; }
+    else if (helper.on === 'dig' && !first && got && !full) helper.till = Math.min(helper.stop, Math.max(helper.till, w.t + 4));
     else if (helper.on === 'dig' && (w.t > helper.till || full)) { helper.on = null; helper.idle = 0; }
   },
   input() {
@@ -886,7 +891,7 @@ const few = {
     if (few.arrow == null) few.arrow = ''; few.n = n; for (const e of few.all) e.classList.toggle('few', !show.has(e.id) && e.id !== 'tut');
   },
 };
-game.few = few;
+game.few = few; game.helper = helper;
 const retreat = {
   on: false, took: false, aimed: false, clear: 0, flashLeft: 0,
   to() {
