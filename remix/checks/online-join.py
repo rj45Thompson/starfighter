@@ -15,7 +15,7 @@ for tag, pg in pages(['phone'], play=False):
     ok('online' not in pg.url and pg.query_selector('#play') is not None, f'{tag}: it leads to the solo start screen: {pg.url}')
 for tag, pg in pages(['phone'], play=False):
     pg.goto(f'http://127.0.0.1:{port}/?online=1'); pg.wait_for_function("window.game && game.me && game.me.id==='p1'", timeout=20000); pg.wait_for_timeout(500)
-    ok('flies' in pg.inner_text('#note'), f'{tag}: once in, the gauges show: {pg.is_visible('#hud')}; the controls are said: {pg.inner_text("#note")!r}')
+    ok('flies' in pg.inner_text('#note'), f'{tag}: once in, the gauges show: {pg.is_visible("#hud")}; the controls are said: {pg.inner_text("#note")!r}')
     pg.wait_for_timeout(8000)
     ok('flies' not in pg.inner_text('#note'), f'{tag}: and it goes away again')
 srv.stdin.close(); srv.wait(timeout=10)
