@@ -11,6 +11,7 @@ const FILES = {'/': ['index.html', 'text/html'], '/index.html': ['index.html', '
 for (const f of readdirSync(new URL('./sound/', import.meta.url))) FILES['/sound/' + f] = ['sound/' + f, f.endsWith('.mp3') ? 'audio/mpeg' : 'audio/ogg'];
 FILES['/CREDITS'] = ['CREDITS', 'text/plain'];
 for (const f of ['themes.js', 'worms.js', 'desert3d.js', 'desertplay.js']) FILES['/' + f] = [f, 'text/javascript'];   // the worlds
+for (const d of ['', 'carve/']) for (const f of readdirSync(new URL('./' + d, import.meta.url))) if (f.endsWith('.js')) FILES['/' + d + f] ??= [d + f, 'text/javascript'];   // every script of the page (a list by hand went out of date: no online page check could start)
 FILES['/view3d.js'] = ['view3d.js', 'text/javascript']; // camera B and what it loads
 for (const d of ['3d/', '3d/lib/', 'fonts/', 'art/plates/', 'ui/']) for (const f of readdirSync(new URL('./' + d, import.meta.url))) { const type = {js: 'text/javascript', glb: 'model/gltf-binary', webp: 'image/webp', woff2: 'font/woff2', svg: 'image/svg+xml'}[f.split('.').pop()]; if (type) FILES['/' + d + f] = [d + f, type]; }
 for (const set of Object.keys(SCALE)) for (const name of PICTURES) FILES[`/art/${set}/${name}.webp`] = [`art/${set}/${name}.webp`, 'image/webp'];

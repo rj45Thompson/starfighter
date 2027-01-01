@@ -323,7 +323,8 @@ export function step(w, inputs = {}, dt = DT) {
     s.cool = Math.max(0, (s.cool || 0) - dt);
     s.gun = Number.isFinite(i.gun) ? i.gun : null; // the gunner's seat: bolts leave along the gun, not the nose
     if (i.fire && !s.cool && s.energy >= m.cost) fire(w, s, m);
-    s.beam = null; if (i.laser && s.energy > 6) beam(w, s, m, dt);
+    s.beam = null; if (i.laser && s.energy > 6) beam(w, s, m, dt, i.soft && solo(w, s));   // soft: the page asks for a newcomer's beam
+    if (w.raids && !s.bot && (i.tug || s.tug)) stepTug(w, s, i.tug, dt);
     const drag = !i.thrust && solo(w, s) ? Math.max(brake(w, s), rule ? rule.drag : 0) : rule && !(s.at && (s.bar || s.points)) ? rule.drag : !i.thrust && s.at && (s.bar || s.points) ? 4.5 : .5; // letting go over a world you can pay settles you there
     s.vx *= 1 - drag * dt; s.vy *= 1 - drag * dt; s.x = wrap(s.x + s.vx * dt, W); s.y = wrap(s.y + s.vy * dt, H);
     ram(w, s, m);
@@ -369,17 +370,32 @@ export function step(w, inputs = {}, dt = DT) {
 }
 // the mining laser: a held beam that bites craters out of the first rock it meets; each bite pops a gem that flies to the ship
 export const LASER = {range: 250, drain: 24, bite: .12, least: 10, pull: 200, pullBots: 60};   // MINE: three times the old bite rate, gems within 200 fly to the beam's ship; it never hurts a ship
+// a newcomer's beam (solo, asked for by the page while he is helped): it finds the nearest rock in front of him by itself. It turns the beam, never the ship
+export const SOFT = {reach: 400, cone: 1.05};
+// the crew's tug (solo, asked for by the page): comes out from home, takes a full hold aboard and brings it home, so a newcomer far out need not find the way. It carries what he mined and nothing else
+export const TUG = {speed: 420, near: 55, least: 8};
+function stepTug(w, s, ask, dt) {
+  const h = homeOf(w, s); if (!h) { s.tug = null; return; }
+  if (!s.tug) { if (!ask || s.bar < TUG.least || s.hp <= 0) return; s.tug = {x: h.x, y: h.y, vx: 0, vy: 0, n: 0, back: 0}; say(w, 'tug', h, s.id); }
+  const t = s.tug; if (!t.back && (s.hp <= 0 || !s.bar)) t.back = 1;   // nothing to fetch any more
+  const to = t.back ? h : s, [dx, dy] = delta(t.x, t.y, to.x, to.y), d = Math.hypot(dx, dy) || 1, v = TUG.speed; t.vx = dx / d * v; t.vy = dy / d * v; t.x = wrap(t.x + t.vx * dt, W); t.y = wrap(t.y + t.vy * dt, H);
+  if (!t.back && d < TUG.near) { t.n = s.bar; s.bar = 0; t.back = 1; say(w, 'tugload', s, s.id); }
+  else if (t.back && d < h.r * .7) { if (t.n) { s.bank = (s.bank || 0) + t.n; s.brought = (s.brought || 0) + t.n; s.delivered = 1; w.events.push({k: 'tughome', x: h.x, y: h.y, by: s.id, n: t.n}); } s.tug = null; }
+}
 export const GIANT_SECTION = 14, GIANT_CORE = 22, BOT_VS_GIANT = .7;   // a giant lasts: sections take 3.5x the bites of a plain rock, the core 6x, and a computer captain's beam cuts them at half speed (a player takes detours, a bot does not)
 export const big = (o) => !!(o.core || o.g || o.fromG);
 export const bitesFor = (o) => o.bitesN ? o.bitesN : big(o) ? Math.max(3, Math.ceil((o.r0 ?? o.r) / 6)) * (o.core ? GIANT_CORE : GIANT_SECTION) : Math.max(7, Math.ceil((o.r0 ?? o.r) / 2.3));   // a plain rock comes apart in 1.5 to 2 s, long enough to see it go; with a gem every third bite a miner earns what it did (165 gems a minute, 166 before)
-function beam(w, s, m, dt) {
-  const c = Math.cos(s.a), n = Math.sin(s.a); let hit = null, len = LASER.range;
+function beam(w, s, m, dt, soft) {
+  let way = s.a, reach = LASER.range;
+  const straight = soft && w.rocks.some((o) => { const [dx, dy] = delta(s.x, s.y, o.x, o.y), q = dx * Math.cos(way) + dy * Math.sin(way); return q > 0 && q - o.r < LASER.range && Math.abs(dy * Math.cos(way) - dx * Math.sin(way)) < o.r; });   // what he points at himself always comes first
+  if (soft && !straight) { let d = SOFT.reach; for (const o of w.rocks) { if (o.spire || o.worm || shelled(w, o)) continue; const [dx, dy] = delta(s.x, s.y, o.x, o.y), k = Math.hypot(dx, dy) - o.r, a = Math.atan2(dy, dx); if (k < d && Math.abs(wrap(a - s.a + Math.PI, 2 * Math.PI) - Math.PI) < SOFT.cone) { d = k; way = a; reach = SOFT.reach; } } }
+  const c = Math.cos(way), n = Math.sin(way); let hit = null, len = reach;
   for (const o of w.rocks) {
     const [dx, dy] = delta(s.x, s.y, o.x, o.y), along = dx * c + dy * n, side = dy * c - dx * n;
     if (along < 0 || Math.abs(side) >= o.r) continue;
     const t = Math.max(0, along - Math.sqrt(o.r * o.r - side * side)); if (t < len) { len = t; hit = o; }
   }
-  s.energy = Math.max(0, s.energy - LASER.drain * dt); s.beam = {len, hit: !!hit}; if (hit) { s.mineAt = {id: hit.id || null, x: hit.x, y: hit.y, r: hit.r, t: w.t}; }
+  s.energy = Math.max(0, s.energy - LASER.drain * dt); s.beam = {len, hit: !!hit, ...(soft ? {a: way} : {})}; if (hit) { s.mineAt = {id: hit.id || null, x: hit.x, y: hit.y, r: hit.r, t: w.t}; }
   if (!hit) return;
   if (shelled(w, hit)) {   // sparks only, and once a short word why: the core is armoured until the shell is open
     s.beam.hit = true; const px = wrap(s.x + c * len, W), py = wrap(s.y + n * len, H);

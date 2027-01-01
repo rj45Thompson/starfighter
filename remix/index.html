@@ -827,6 +827,10 @@ const helper = {
     const L = S.homeOf(w, me)?.levels, l = S.shop(w, me).filter((it) => !it.done && !it.why), house = l.some((it) => it.group === 'build'); if (!L || !l.length || helper.houses() >= 3) return;
     helper.asked = w.t + 40; hq.show(); if (hq.open && house && hq.tab !== 'build') { hq.tab = 'build'; hq.render(); } hq.auto = performance.now();
   },
+  // the ship is his: the help flies it only while nothing is touched (and a touch gives it back with the next picture). With a thumb on the glass it helps round the ship instead: the beam finds a rock in front of him by itself, an arrow shows the next one, and the crew's tug fetches a full hold
+  free() { return w.t - helper.hand > 2; },
+  tug() { if (helper.on !== 'home' || helper.free()) return false; const h = S.homeOf(w, me); return !!h && Math.hypot(...delta(me.x, me.y, h.x, h.y)) > h.r + 140; },
+  near() { const o = helper.on === 'dig' && !helper.free() && helper.rock(); return o ? {id: 'near', near: 1, x: o.x, y: o.y, gems: Math.round(S.bitesFor(o) / 3)} : null; },
   houses() { const L = S.homeOf(w, me)?.levels; return L ? (L.bay || 0) + (L.battery || 0) + (L.yard || 0) + (L.stage || 1) - 1 : 0; },
   helps() { return !helper.done && !q.has('online') && w.raids && !q.has('demo') && q.get('tut') !== '0' && started && !me.out && !w.winner; },
   gem() { let g = null, d = 420; for (const o of w.gems) { const k = Math.hypot(...delta(me.x, me.y, o.x, o.y)); if (k < d) { d = k; g = o; } } return g; },
@@ -836,16 +840,18 @@ const helper = {
   tick(dt) {
     // the help stays until three loads are home and three buildings stand (eight loads or eight minutes at the most), and comes later once three are home. It brings you home, it never plays for you: before the first touch, and with hands off the glass for 20 seconds, it does nothing
     if (helper.seed !== w.seed) { if (helper.seed !== null) helper.first &&= !local.emberLoad; helper.seed = w.seed; helper.mark = 0; helper.hand = -99; helper.since = w.t; helper.shown = 0; helper.asked = 0; } if (keys && Object.values(keys).some(Boolean) || stick || fireId !== null || laserId !== null || mouse && !mouse.stale && (mouse.left || mouse.right)) helper.hand = w.t;
-    if (!helper.done && (me.brought || 0) - helper.mark >= S.LOAD && (!helper.loads || !me.bar)) { helper.mark = me.brought; helper.since = w.t; helper.loads++; local.emberLoads = helper.loads; if (helper.loads >= 3 && (helper.houses() >= 3 || helper.loads >= 8 || w.t > 480)) { helper.done = true; local.emberLoad = 1; } if (helper.on && !fight.on && !few.foe(700)) news = {text: helper.done ? 'Load is home. From now on you find the way.' : 'Load is home. The ship is yours.', until: w.t + 3}; helper.on = null; helper.lost = 0; }
+    if (!helper.done && (me.brought || 0) - helper.mark >= S.LOAD && (!helper.loads || !me.bar || helper.fetched && !me.tug)) { helper.mark = me.brought; helper.since = w.t; helper.loads++; local.emberLoads = helper.loads; if (helper.loads >= 3 && (helper.houses() >= 3 || helper.loads >= 8 || w.t > 480)) { helper.done = true; local.emberLoad = 1; } if (helper.on && !fight.on && !few.foe(700)) news = {text: helper.done ? 'Load is home. From now on you find the way.' : 'Load is home. The ship is yours.', until: w.t + 3}; helper.on = null; helper.lost = 0; }
+    if (me.tug && !helper.fetched) { helper.fetched = true; news = {text: 'A full hold: the crew tug comes for it.', until: w.t + 5}; } else if (!me.tug) helper.fetched = false;
+    helper.soft = helper.helps() && w.raids;
     helper.offer();
     const first = helper.fresh(), live = helper.helps() && w.t - helper.hand < 20 && (first || !fight.on || me.bar >= S.LOAD) && !paused && !intro.running() && me.hp > 0 && !retreat.on && !hq.open; document.body.classList.toggle('fresh', helper.fresh()); document.body.classList.toggle('young', helper.first && w.raids && !q.has('online') && w.t < 62 && !me.out); if (!(helper.look > w.t) || helper.look > w.t + 1) { helper.look = w.t + .3; const b = $('build'); document.body.classList.toggle('building', !b.classList.contains('away') && b.getClientRects().length > 0); } document.body.classList.toggle('hurt', me.hp < S.stats(me).hull * .6); if (!live) { helper.on = null; helper.lost = 0; return; }
     const have = me.bar + (me.bank || 0), h = S.homeOf(w, me), full = first ? have >= S.LOAD || me.bar > 5 && w.t > 32 : me.bar >= S.LOAD && (helper.on === 'home' || helper.idle > 1.5 || me.bar >= 18); document.body.classList.toggle('loaded', full && !!me.bar);
     const sure = helper.course(dt), got = have > helper.had; if (got) helper.idle = 0; else if (first || !sure) helper.idle += dt; helper.had = have;
     if (full && h && me.bar) {
       const [dx, dy] = delta(me.x, me.y, h.x, h.y), d = Math.hypot(dx, dy) || 1, closing = (me.vx * dx + me.vy * dy) / d; helper.lost += d < h.r + 40 || closing > 90 ? -dt : dt; helper.lost = Math.max(0, helper.lost);
-      if (helper.on !== 'home' && helper.lost > (first ? 2.5 : 3)) { helper.on = 'home'; news = {text: first ? 'First load: taking you home.' : 'A full load: taking you home.', until: w.t + 5}; }
+      if (helper.on !== 'home' && helper.lost > (first ? 2.5 : 3)) { helper.on = 'home'; if (helper.free()) news = {text: first ? 'First load: taking you home.' : 'A full load: taking you home.', until: w.t + 5}; }
     } else if (helper.on === 'home') { helper.on = null; helper.lost = 0; }
-    else if (!full && !helper.on && (helper.idle > (first || helper.loads > 2 ? 7 : 4) || !first && !sure && helper.idle > 2.5 && w.t - helper.since > (helper.loads > 2 ? 24 : 14)) && w.t - helper.hand < 6) { helper.shown = 1; helper.on = 'dig'; helper.till = w.t + 9; helper.stop = w.t + 16; news = {text: first ? 'Watch: MINE cuts a rock, then scoop.' : `${S.LOAD - me.bar} more gems for a full load: MINE this rock.`, until: w.t + 5}; }
+    else if (!full && !helper.on && (helper.idle > (first || helper.loads > 2 ? 7 : 4) || !first && !sure && helper.idle > 2.5 && w.t - helper.since > (helper.loads > 2 ? 24 : 14)) && w.t - helper.hand < 6) { helper.shown = 1; helper.on = 'dig'; helper.till = w.t + 9; helper.stop = w.t + 16; if (helper.free() || !(w.t - helper.told < 25)) { helper.told = w.t; news = {text: !helper.free() ? 'Hold MINE: the beam finds a rock near you.' : first ? 'Watch: MINE cuts a rock, then scoop.' : `${S.LOAD - me.bar} more gems for a full load: MINE this rock.`, until: w.t + 5}; } }
     else if (helper.on === 'dig' && !first && sure) { helper.on = null; helper.idle = 0; }
     else if (helper.on === 'dig' && !first && got && !full) helper.till = Math.min(helper.stop, Math.max(helper.till, w.t + 4));
     else if (helper.on === 'dig' && (w.t > helper.till || full)) { helper.on = null; helper.idle = 0; }
@@ -1053,7 +1059,7 @@ function draw3(t00, dpr) {
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   for (const s of w.ships) {
     if (!s.beam || s.hp <= 0 || (s !== me && !s.beam.hit)) continue;   // a rival's beam shows only while it bites a rock
-    const n = S.CLASSES[s.cls].r * (THEME.beamFrom || 1.5), L = s.beam.len, a = P(S.wrap(s.x + Math.cos(s.a) * n, W), S.wrap(s.y + Math.sin(s.a) * n, H)), z = P(S.wrap(s.x + Math.cos(s.a) * L, W), S.wrap(s.y + Math.sin(s.a) * L, H));
+    const n = S.CLASSES[s.cls].r * (THEME.beamFrom || 1.5), L = s.beam.len, a = P(S.wrap(s.x + Math.cos(s.a) * n, W), S.wrap(s.y + Math.sin(s.a) * n, H)), z = P(S.wrap(s.x + Math.cos(s.beam.a ?? s.a) * L, W), S.wrap(s.y + Math.sin(s.beam.a ?? s.a) * L, H));
     if (!a.front || !z.front) continue;
     const k = Math.min(3.5, (a.k + z.k) / 2), f = .85 + .15 * Math.sin(w.t * 45);
     g.lineCap = 'butt';   // the beam is a chain of square blocks of light, thick, with a block flash where it bites
@@ -1311,10 +1317,10 @@ function arrows() {
     g.strokeStyle = '#ff3b30'; g.beginPath(); g.arc(ax, ay, rr, -1.571, -1.571 + 6.283 * k0); g.stroke();
   }
   { // the ORE arrow: one gold diamond to the biggest deposit left (a giant while there is one), with the way and the gems; HOME is the teal dart
-    const dep = (!lim || few.arrow === 'ore') && !w.winner && !me.out && w.rts !== false && (desk?.first(w, me) || S.deposits(w)[0]);
+    const dep = (!lim || few.arrow === 'ore') && !w.winner && !me.out && w.rts !== false && (helper.near() || desk?.first(w, me) || S.deposits(w)[0]);
     if (dep) {
       if (ore.id && ore.id !== dep.id) audio.play('arrowswitch', 1); ore.id = dep.id;
-      const [x, y] = at(dep), n = base / zoom, dxm = delta(me.x, me.y, dep.x, dep.y), away = Math.round(Math.hypot(dxm[0], dxm[1]) / 10), pulse = 1 + .1 * Math.sin(w.t * 4), lab = `BIGGEST ORE ${away} \u00b7 ${dep.gems} GEMS`;
+      const [x, y] = at(dep), n = base / zoom, dxm = delta(me.x, me.y, dep.x, dep.y), away = Math.round(Math.hypot(dxm[0], dxm[1]) / 10), pulse = 1 + .1 * Math.sin(w.t * 4), lab = `${dep.near ? 'NEAR ROCK' : 'BIGGEST ORE'} ${away} \u00b7 ${dep.gems} GEMS`;
       if (!seen(x, y, -60)) {
         const dx = x - cx, dy = y - cy, a = Math.atan2(dy, dx), Wd = innerWidth, Hd = innerHeight, m = 34, ux = x * zoom - Wd / 2, uy = y * zoom - Hd / 2;
         const kk = Math.min(ux ? ((ux > 0 ? Wd - m : m) - Wd / 2) / ux : 9, uy ? ((uy > 0 ? Hd * .56 : 120) - Hd / 2) / uy : 9, 9);
@@ -1437,7 +1443,7 @@ function drawBeams() {
   g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
   for (const s of w.ships) {
     if (!s.beam || s.hp <= 0) continue;
-    const [x, y] = at(s), c = Math.cos(s.a), n = Math.sin(s.a), r = S.CLASSES[s.cls].r, L = s.beam.len, f = .85 + .15 * Math.sin(w.t * 45);
+    const [x, y] = at(s), c = Math.cos(s.beam.a ?? s.a), n = Math.sin(s.beam.a ?? s.a), r = S.CLASSES[s.cls].r, L = s.beam.len, f = .85 + .15 * Math.sin(w.t * 45);
     if (!seen(x, y, L + 40)) continue;
     const x0 = x + c * r * .9, y0 = y + n * r * .9, x1 = x + c * L, y1 = y + n * L;
     for (const [wd, col] of [[15 * f, 'rgba(255,110,40,.16)'], [7 * f, 'rgba(255,170,80,.38)'], [2.6, 'rgba(255,246,214,.95)']]) { g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
@@ -2024,7 +2030,7 @@ function control() {
   const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 + camDy() * zoom : 0; // the aim is taken back out of the camera's lean
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
   if (desk && retreat.on) desk.yaw = me.hull ?? me.a;
-  return {...(retreat.on ? retreat.input() : helper.on ? helper.input() : desk ? desk.control(w, me, {keys, stick, mouse, touch, fire: fireId !== null, laser: laserId !== null}, DT) : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...(retreat.on ? retreat.input() : helper.on && helper.free() ? helper.input() : desk ? desk.control(w, me, {keys, stick, mouse, touch, fire: fireId !== null, laser: laserId !== null}, DT) : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), soft: helper.soft ? 1 : 0, tug: helper.tug() ? 1 : 0, build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 if (THEME.sounds) Object.assign(SOUNDS, THEME.sounds);
 const audio = player(); audio.muted = window.__auMute ? __auMute.muted() : local.emberMute === '1';   // one switch for every game of the arcade (mute.js)

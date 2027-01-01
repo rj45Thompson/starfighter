@@ -311,13 +311,14 @@ export async function make(S, art, before, theme = {}) {   // theme: a world's t
   const tmpM = new T.Matrix4(), tmpQ = new T.Quaternion(), tmpV = new T.Vector3(), tmpS = new T.Vector3(), upY = new T.Vector3(0, 1, 0), tmpC = new T.Color();
   function miners(w, o, now, myCls) {
     let n = 0;
-    for (const m of w.miners || []) {
-      if (m.st === 'dock' || m.st === 'dead' || n >= MAXB) continue;
+    const tugs = w.ships.filter((s) => s.tug).map((s) => ({...s.tug, by: s.id, gem: s.tug.n, big: 1}));   // the crew's tug: a bot three times the size
+    for (const m of tugs.length ? [...tugs, ...(w.miners || [])] : w.miners || []) {
+      const up = m.big ? 2 : 1; if (m.st === 'dock' || m.st === 'dead' || n >= MAXB) continue;
       const [dx, dy] = S.delta(O.x, O.y, m.x, m.y); if (Math.hypot(dx, dy) < (SIZE[myCls] || 24) * 1.4) continue;   // none of your own bots is drawn on top of your ship
       const face = Math.atan2(m.vy || 0, m.vx || 1), bob = gy(dx, dy) + 2.2 + Math.sin(now * 9 + n) * 1.2 + (m.st === 'mine' ? Math.abs(Math.sin(now * 14 + n)) * 2.5 : 0);
-      tmpQ.setFromAxisAngle(upY, -face + Math.PI / 2); tmpV.set(dx, 9 + bob, dy); tmpS.setScalar(14); tmpM.compose(tmpV, tmpQ, tmpS); botMesh.setMatrixAt(n, tmpM);
-      tmpV.set(dx, 9 + bob + 9, dy); tmpM.compose(tmpV, tmpQ, tmpS); lampMesh.setMatrixAt(n, tmpM); lampMesh.setColorAt(n, tmpC.setStyle(o.colour(m.by)));
-      tmpV.set(dx, 9 + bob + 5, dy); tmpS.setScalar(m.gem ? 14 : 0); tmpM.compose(tmpV, tmpQ, tmpS); gemMesh.setMatrixAt(n, tmpM);
+      tmpQ.setFromAxisAngle(upY, -face + Math.PI / 2); tmpV.set(dx, 9 + bob, dy); tmpS.setScalar(14 * up); tmpM.compose(tmpV, tmpQ, tmpS); botMesh.setMatrixAt(n, tmpM);
+      tmpV.set(dx, 9 + bob + 9 * up, dy); tmpM.compose(tmpV, tmpQ, tmpS); lampMesh.setMatrixAt(n, tmpM); lampMesh.setColorAt(n, tmpC.setStyle(o.colour(m.by)));
+      tmpV.set(dx, 9 + bob + 5 * up, dy); tmpS.setScalar(m.gem ? 14 * up : 0); tmpM.compose(tmpV, tmpQ, tmpS); gemMesh.setMatrixAt(n, tmpM);
       n++;
     }
     botMesh.count = lampMesh.count = gemMesh.count = n; botMesh.instanceMatrix.needsUpdate = lampMesh.instanceMatrix.needsUpdate = gemMesh.instanceMatrix.needsUpdate = true; if (lampMesh.instanceColor) lampMesh.instanceColor.needsUpdate = true;
