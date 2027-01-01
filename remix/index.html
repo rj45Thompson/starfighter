@@ -1480,6 +1480,10 @@ function drawShip(s) {
 }
 const UPGRADE = {shield: 'soaks more', energy: 'more shots', speed: 'zoom', turn: 'less crashing', damage: 'hits harder', fire: 'shoots faster'};
 let tap = {};  // one-shot orders from buttons, taken by the next step
+// a new ship: the row itself takes the finger, so a tap between two pictures or on a row just redrawn counts for the nearest one; online the order is sent until the arena has answered (it can only be carried out once)
+const refit = {id: null, until: 0, finger: 0, ask: () => refit.id && me.cls !== refit.id && performance.now() < refit.until ? refit.id : (refit.id = null)};
+$('tier').addEventListener('pointerdown', (e) => { let b = null, d = 24; for (const q of $('tier').children) { const r = q.getBoundingClientRect(), k = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); if (k < d) { d = k; b = q; } } if (!b) return; e.preventDefault(); tap.evolve = refit.id = b.dataset.id; refit.until = performance.now() + 1500; refit.finger = e.pointerId + 1; });
+for (const k of ['pointerup', 'pointercancel']) addEventListener(k, (e) => { if (refit.finger === e.pointerId + 1) refit.finger = 0; }, true);
 for (const [n, k] of S.STATS.entries()) { const b = document.createElement('button'); b.title = `key ${n + 1}`; b.dataset.k = k; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.spend = k; }); $('stats').appendChild(b); }
 function html(e, s) { if (e.lastHtml !== s) { e.innerHTML = e.lastHtml = s; rstamp = -1e9; } }   // (a change of words may move buttons: the cached rectangles are read again)
 // your worlds: tap one (or press B for the first) to change what it builds
@@ -1892,9 +1896,9 @@ function hud() {
   meter('hull', me.hp / v.hullMax, `HULL ${Math.ceil(me.hp)}`); meter('shield', me.shield / v.shieldMax, `SHIELD ${Math.floor(me.shield)}`); meter('energy', me.energy / v.energyMax, `ENERGY ${Math.floor(me.energy)}${me.hp > 0 && me.energy < v.cost ? ' \u00b7 LOW' : ''}`);
   for (const id of ['fire', 'energy']) $(id).classList.toggle('dry', me.hp > 0 && me.energy < v.cost); // not enough for a volley
   const kind = S.CLASSES[me.cls], can = me.hp > 0 && S.maxed(me) ? kind.next.filter((id) => !q.has('online') || (net && net.v >= 3) || ['kite', 'maul', 'heron', 'bastion'].includes(id)) : [];   // a shared arena still on version 2 knows the first ships only
-  if ($('tier').dataset.for !== can.join()) {
+  if ($('tier').dataset.for !== can.join() && !(refit.finger && performance.now() < refit.until)) {   // (the row stands still while a finger is on it)
     $('tier').dataset.for = can.join(); $('tier').textContent = '';
-    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.innerHTML = `<img alt="" src="${hullPic(id)}"><span>${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}<i>Refit: </i>${k.name}<small>${k.about}</small></span>`; b.title = `${k.name}: ${k.about}`; b.addEventListener('pointerdown', (e) => { e.preventDefault(); tap.evolve = id; }); $('tier').appendChild(b); });
+    can.forEach((id, n) => { const k = S.CLASSES[id], b = document.createElement('button'); b.innerHTML = `<img alt="" src="${hullPic(id)}"><span>${document.body.classList.contains('touch') ? '' : `[${n + 8}] `}<i>Refit: </i>${k.name}<small>${k.about}</small></span>`; b.title = `${k.name}: ${k.about}`; b.dataset.id = id; $('tier').appendChild(b); });
   }
   const ship = $('ship'); if (ship.dataset.cls !== me.cls) { ship.dataset.cls = me.cls; ship.firstElementChild.src = hullPic(me.cls); }
   html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
@@ -2030,7 +2034,7 @@ function control() {
   const rc = Math.cos(fx.roll), rs = Math.sin(fx.roll), px = mouse ? mouse.x - innerWidth / 2 : 0, py = mouse ? mouse.y - innerHeight / 2 + camDy() * zoom : 0; // the aim is taken back out of the camera's lean
   const m = mouse ? {dx: mouse.stale ? 0 : px * rc + py * rs, dy: mouse.stale ? 0 : py * rc - px * rs, left: mouse.left, right: mouse.right} : null;
   if (desk && retreat.on) desk.yaw = me.hull ?? me.a;
-  return {...(retreat.on ? retreat.input() : helper.on && helper.free() ? helper.input() : desk ? desk.control(w, me, {keys, stick, mouse, touch, fire: fireId !== null, laser: laserId !== null}, DT) : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), soft: helper.soft ? 1 : 0, tug: helper.tug() ? 1 : 0, build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
+  return {...(retreat.on ? retreat.input() : helper.on && helper.free() ? helper.input() : desk ? desk.control(w, me, {keys, stick, mouse, touch, fire: fireId !== null, laser: laserId !== null}, DT) : gun.on ? gun.input() : cams.on() && cams.view === 'b' ? steer3() : S.controls({keys, stick, fire: fireId !== null, laser: laserId !== null, mouse: m})), soft: helper.soft ? 1 : 0, tug: helper.tug() ? 1 : 0, build: tap.build, research: tap.research, rally: tap.rally || keys.KeyG, spend: tap.spend || S.STATS[n], place: tap.place, evolve: tap.evolve || net && refit.ask() || (keys.Digit8 && next[0]) || (keys.Digit9 && next[1])};
 }
 if (THEME.sounds) Object.assign(SOUNDS, THEME.sounds);
 const audio = player(); audio.muted = window.__auMute ? __auMute.muted() : local.emberMute === '1';   // one switch for every game of the arcade (mute.js)
