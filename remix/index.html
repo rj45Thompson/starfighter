@@ -1084,7 +1084,7 @@ function draw3(t00, dpr) {
   for (const s of w.ships) {
     if (s.hp <= 0 || s.out) continue;
     const m = S.stats(s), size = v3.SIZE[s.cls] || 20, p = P(s.x, s.y, size * .75); if (!inView(p)) continue;
-    if (s !== me && !(few.limit && !few.names)) { g.font = font(12); g.textAlign = 'center'; g.fillStyle = colour(s.id); g.fillText(s.name, p.x, Math.max(p.y - 12, 62)); const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
+    if (s !== me && !(few.limit && !few.names)) { g.font = font(12); g.textAlign = 'center'; { const y = Math.max(p.y - 12, 62), h = g.measureText(s.name).width / 2 + 7; if (!onGlass(p.x - h, y - 13, p.x + h, y + 4) && !lab3.some((q) => p.x - h < q.x1 && p.x + h > q.x0 && y - 13 < q.y1 && y + 4 > q.y0)) { lab3.push({x0: p.x - h, x1: p.x + h, y0: y - 13, y1: y + 4}); plate(p.x - h, y - 13, p.x + h, y + 4, colour(s.id)); g.fillStyle = '#f2f5ff'; g.fillText(s.name, p.x + 1, y); } } const bw = Math.max(34, Math.min(90, size * 2 * p.k)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(p.x - bw / 2, p.y - 7, bw, 4); g.fillStyle = '#d9673f'; g.fillRect(p.x - bw / 2, p.y - 7, bw * s.hp / m.hullMax, 4); }
     if (s.safe > 0 && s.safe < 1e6 || s.shield < m.shieldMax && s.calm < .4) { const q = P(s.x, s.y); g.strokeStyle = s.safe > 0 ? 'rgba(255,255,255,.28)' : 'rgba(90,180,255,.75)'; g.lineWidth = 2; g.beginPath(); g.ellipse(q.x, q.y, size * 1.45 * q.k, size * .95 * q.k, 0, 0, 7); g.stroke(); }
   }
   if (me.carryHarv && me.hp > 0) { g.save(); g.setLineDash([12, 10]); g.strokeStyle = 'rgba(95,240,230,.8)'; g.lineWidth = 3; g.beginPath(); let down = false; for (let i = 0; i <= 56; i++) { const a = i / 56 * 6.2832, q = P(S.wrap(me.x + Math.cos(a) * S.MINER.reach, W), S.wrap(me.y + Math.sin(a) * S.MINER.reach, H)); if (!q.front || q.depth < 25) { down = false; continue; } if (down) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); down = true; } g.stroke(); g.restore(); }   // PLACE HERE: bots inside this ring bring their gems to the harvester
@@ -1127,7 +1127,16 @@ function drawFloats(where) {
   }
 }
 const lab3 = [];   // the name boxes already written this frame: a second one on top of them is left out
-function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, so they read over the nebula
+// a name over the 3D picture: light words on a dark plate with a bar in the owner's colour, so it reads on a nebula and on a white planet alike
+function plate(x0, y0, x1, y1, c) { g.fillStyle = 'rgba(6,9,28,.84)'; g.fillRect(x0, y0, x1 - x0, y1 - y0); g.fillStyle = c; g.fillRect(x0, y0, 3, y1 - y0); }
+// what lies on the glass and must have no name under it, as rectangles
+const GLASS = ['pauseq', 'tray', 'fire', 'laser', 'stick', 'build', 'retreat', 'place', 'mute', 'view', 'gun', 'bell', 'deal', 'adv', 'alert', 'note', 'clock', 'coach', 'banner', 'rentplate', 'vitals', 'barrow', 'tut'];
+function onGlass(x0, y0, x1, y1) {
+  for (const id of GLASS) { let e = $(id); if (!e || e.classList.contains('few')) continue; if (/^(note|alert|clock|coach|banner|rentplate)$/.test(id)) e = e.firstElementChild; const r = e && rc(e); if (r && r.width > 4 && r.height > 4 && x0 < r.right + 4 && x1 > r.left - 4 && y0 < r.bottom + 4 && y1 > r.top - 4 && rcShown(e)) return r; }
+  return null;
+}
+const shown = new WeakMap(); function rcShown(e) { let s = shown.get(e); if (!s || performance.now() - s[0] > 200) { const c = getComputedStyle(e); shown.set(e, s = [performance.now(), c.visibility !== 'hidden' && +c.opacity > .05]); } return s[1]; }
+function world3(p, P, inView) {   // what is drawn over one world: its rings and its name
   const c0 = P(p.x, p.y); if (!inView(c0, 1500)) return;
   const circle = (r, from, to, stroke, width) => {
     g.strokeStyle = stroke; g.lineWidth = width; g.beginPath(); let down = false, px0 = 0, py0 = 0;
@@ -1151,13 +1160,14 @@ function world3(p, P, inView) {   // labels: bigger, bolder, with a dark edge, s
   if (deal.on(p)) return;   // the big counter speaks for this world now
   const size = Math.max(14, Math.min(21, 16 * Math.sqrt(top.k / 3)));
   g.font = `800 ${desk ? Math.round(size) : size}px "Chakra Petch",system-ui`; g.textAlign = 'center'; g.fillStyle = p.owner ? colour(p.owner) : '#c8d2ff';
-  const note = S.worldNote(p, me.id, w.rts), nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name, hw = Math.max(g.measureText(nm).width, top.depth < 900 ? g.measureText(note).width : 0) / 2;
+  const note = S.worldNote(p, me.id, w.rts), nm = (hq.base() === p ? 'HOME \u00b7 ' : '') + p.name, long = top.depth < 900, hw = Math.max(g.measureText(nm).width, long ? g.measureText(note).width : 0) / 2 + 9;
   if (top.x < -hw || top.x > innerWidth + hw) return; if (!(lab3.tick-- > 0)) { const b = $('tray').getBoundingClientRect(); lab3.tick = 40; lab3.side = b.width && b.top < innerHeight * .5 ? {x: b.left, y: b.bottom} : null; const m = $('laser').getBoundingClientRect(); lab3.low = m.width && innerWidth > innerHeight ? {x: m.left, y: m.top} : null; } const side = lab3.side && Math.max(top.y, size * 2.6 + 64) - size * 2.2 < lab3.side.y ? innerWidth - lab3.side.x : lab3.low && top.y + 6 > lab3.low.y ? innerWidth - lab3.low.x : 0, lx = Math.max(hw + 10, Math.min(innerWidth - hw - 10 - side, top.x));   // the words stay whole, 8 px inside the picture (2 more for their dark edge)
-  if (covered(lx - hw, top.y - size * 2.2, lx + hw, top.y + size * .3)) return;
-  { const r = {x0: lx - hw, x1: lx + hw, y0: top.y - size * 2.2, y1: top.y + size * .3}; if (lab3.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) return; lab3.push(r); }
-  g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(4,6,22,.9)'; const ty = Math.max(top.y, size * 2.6 + 64); (game.labels ||= {})[p.id] = {x: lx, y: ty - size * 1.2, line: size * 1.2, w: hw * 2, t: w.t};   // never above the top edge (the bars own the first 60 px)
-  g.strokeText(nm, lx, ty - size * 1.2); g.fillText(nm, lx, ty - size * 1.2);
-  if (top.depth < 900) { g.strokeText(note, lx, ty); g.fillText(note, lx, ty); }
+  let ty = Math.max(top.y, size * 2.6 + 64); const up = size * 2.15, dn = long ? size * .42 : -size * .85, cut = onGlass(lx - hw, ty - up, lx + hw, ty + dn);   // never above the top edge (the bars own the first 60 px)
+  if (cut) { const y = cut.bottom + 6 + up; if (y - ty > 80 || onGlass(lx - hw, y - up, lx + hw, y + dn)) return; ty = y; }   // under a card it steps down; under a button it waits until it has drifted clear
+  if (covered(lx - hw, ty - up, lx + hw, ty + dn)) return;
+  { const r = {x0: lx - hw, x1: lx + hw, y0: ty - up, y1: ty + dn}; if (lab3.some((q) => r.x0 < q.x1 && r.x1 > q.x0 && r.y0 < q.y1 && r.y1 > q.y0)) return; lab3.push(r); }
+  (game.labels ||= {})[p.id] = {x: lx, y: ty - size * 1.2, line: size * 1.2, w: hw * 2, t: w.t, box: [lx - hw, ty - up, lx + hw, ty + dn]};
+  plate(lx - hw, ty - up, lx + hw, ty + dn, p.owner ? colour(p.owner) : '#8fa0e0'); g.fillStyle = '#f2f5ff'; g.fillText(nm, lx + 1, ty - size * 1.2); if (long) { g.fillStyle = '#cdd8ff'; g.fillText(note, lx + 1, ty); }
 }
 // taking a world (solo): the big counter while you stay over it, what pays, and the moment it is yours. Written on the page, above the ship, clear of the bars
 const deal = {
