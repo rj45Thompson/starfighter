@@ -147,7 +147,7 @@ export const giftOf = (p) => p.home ? null : GIFT_KEYS[(parseInt(String(p.id).sl
 export const incomeOf = (w, id) => w.worlds.filter((p) => p.owner === id && !p.home).reduce((n, p) => n + INCOME * (giftOf(p) === 'mine' ? 2 : 1), 0);
 const school = (w, s) => w.worlds.some((p) => p.owner === s.id && !p.home && giftOf(p) === 'school') ? .75 : 1;
 // MINER BOTS (tiny block helpers) and the HARVESTER (a scoop platform): see stepMiners
-export const SCRAP = {at: [60, 75], dist: 520, hold: 230, hp: 50, fireEvery: 9, wind: .5, dmg: 2.5, speed: 150, bolt: 300, side: 2, sway: 1.6, lead: 1, volley: 4, quick: 1.6, leave: 45, prize: 10, again: {wait: 25, volley: 1, side: .9, hp: 40, dmg: 2, fireEvery: 4}};   // it swings from side to side (side, sway), so it takes some aiming; it opens with a volley (quick), so even a short fight costs some shield, and then slows down: the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
+export const SCRAP = {at: [60, 75], dist: 520, out: 900, rush: 430, hold: 230, hp: 50, fireEvery: 9, wind: .5, dmg: 2.5, speed: 150, bolt: 300, side: 2, sway: 1.6, lead: 1, volley: 4, quick: 1.6, leave: 45, prize: 10, again: {wait: 25, volley: 1, side: .9, hp: 40, dmg: 2, fireEvery: 4}};   // it swings from side to side (side, sway), so it takes some aiming; it opens with a volley (quick), so even a short fight costs some shield, and then slows down: the newcomer's first fight: one weak scrap drone, shown 2 s ahead, never kills
 export const MINER = {free: 2, max: 8, cost: 4, speed: 230, rest: 20, hop: .35, hp: 2, reach: 230, harvCost: 30, bankEvery: 1, drill: 1.5, harvHp: 350, harvRebuild: 20, hack: .6, pull: 60};
 export const nBots = (s) => s.nbots ?? MINER.free;
 export const UP = [6, 10, 16, 24], HULL = {2: 40, 3: 90}, GUARD_BACK = 25;
@@ -317,6 +317,7 @@ export function step(w, inputs = {}, dt = DT) {
     s.energy = Math.min(m.energyMax, s.energy + m.energyRegen * dt);
     if (s.calm >= SHIELD_WAIT) s.shield = Math.min(m.shieldMax, s.shield + m.shieldRegen * dt);
     if (s.calm >= MEND_WAIT) s.hp = Math.min(m.hullMax, s.hp + MEND * dt);
+    if (w.rts && !s.bot) s.eye = (s.eye ?? s.a) + (wrap(s.a - (s.eye ?? s.a) + Math.PI, 2 * Math.PI) - Math.PI) * (1 - Math.exp(-dt * 4.2));
     s.a += (i.aim == null ? (i.turn || 0) : Math.max(-1, Math.min(1, (wrap(i.aim - s.a + Math.PI, 2 * Math.PI) - Math.PI) / (m.turnRate * dt)))) * m.turnRate * dt;
     s.thr = i.thrust ? 1 : 0; // drawn as an engine flame
     if (rule) rule.drive(w, s, i, m, dt); else if (i.thrust) { s.vx += Math.cos(s.a) * m.accel * dt; s.vy += Math.sin(s.a) * m.accel * dt; }
@@ -429,7 +430,15 @@ function carveHit(o, px, py) {
   o.carve.seq = seq; o.hits.push([seq, c8(lx), c8(up), c8(lz), CARVE.r8]); if (o.hits.length > CARVE.cap) o.hits.shift();
 }
 export {CARVE};
-// THE FIRST FIGHT: 60-75 s in, one weak scrap drone comes from the side the newcomer is LOOKING at (announced 2 s ahead), shoots one slow red bolt every 2.2 s,
+// Solo: nobody appears inside the picture. What the captain can see: the cone of the camera behind him (it turns after the ship, so s.eye lags as it does: view3d.js chasePose), and the box of the flat view
+const captain = (w) => w.rts ? w.ships.find((s) => !s.bot && s.hp > 0 && !s.out) : null;
+export function seen(w, x, y) {
+  const s = captain(w); if (!s) return false; const [dx, dy] = delta(s.x, s.y, x, y), e = s.eye ?? s.a, f = dx * Math.cos(e) + dy * Math.sin(e) + 110, r = Math.abs(dy * Math.cos(e) - dx * Math.sin(e));
+  return Math.abs(dx) < 900 && Math.abs(dy) < 520 || f > 0 && r < f * 1.2 + 60;
+}
+// the angle nearest to a from which all of these places round (x, y) lie outside the picture. spots(a): [[x, y], ...]
+function unseen(w, a, spots) { for (let i = 0; i < 63; i++) { const q = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .1; if (!spots(q).some(([x, y]) => seen(w, x, y))) return q; } return a; }
+// THE FIRST FIGHT: 60-75 s in, one weak scrap drone (solo) flies in from just outside the picture and round to where the newcomer is LOOKING (announced ahead; it shoots only when it has been in front of him for 2 s), shoots one slow red bolt every 2.2 s,
 // dies to two or three bolts and pays 10 gems; fleeing or dying costs nothing (its bolts never take the last 2 points of hull, a wreck by it spills no cargo).
 // Not shot down? It comes back ONCE, 25 s later at the soonest, announced again, weaker (SCRAP.again), and only while the hull is at least half full
 function stepScraps(w, dt) {
@@ -438,15 +447,19 @@ function stepScraps(w, dt) {
     s.scrapAt ??= SCRAP.at[0] + rnd(w) * (SCRAP.at[1] - SCRAP.at[0]) + (s.joinT || 0);
     if (w.t < s.scrapAt - 2 || s.scrapSeen) continue;
     if (s.scrapLost && s.hp < .5 * stats(s).hullMax) continue;   // hurt: it waits until you are mended
-    const K = s.scrapLost ? SCRAP.again : SCRAP; s.scrapSeen = 1; const a = s.a + (rnd(w) - .5) * .5, id = 'sc' + ++w.nm;
-    w.scraps.push({id, for: s.id, x: wrap(s.x + Math.cos(a) * SCRAP.dist, W), y: wrap(s.y + Math.sin(a) * SCRAP.dist, H), vx: 0, vy: 0, a: a + Math.PI, hp: K.hp, hp0: K.hp, dmg: K.dmg, side: K.side, volley: K.volley, every: K.fireEvery, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
+    const K = s.scrapLost ? SCRAP.again : SCRAP; s.scrapSeen = 1; const a0 = s.a + (rnd(w) - .5) * .5, far = w.rts ? SCRAP.out : SCRAP.dist, spot = (a) => [wrap(s.x + Math.cos(a) * far, W), wrap(s.y + Math.sin(a) * far, H)], a = unseen(w, a0, (q) => [spot(q)]), id = 'sc' + ++w.nm;
+    w.scraps.push({id, for: s.id, x: spot(a)[0], y: spot(a)[1], vx: 0, vy: 0, a: a + Math.PI, hp: K.hp, hp0: K.hp, dmg: K.dmg, side: K.side, volley: K.volley, every: K.fireEvery, cool: 2 + SCRAP.wind, t0: w.t, shots: 0});
     say(w, 'scrapwarn', {x: w.scraps[w.scraps.length - 1].x, y: w.scraps[w.scraps.length - 1].y}, s.id); if (s.scrapLost) w.events[w.events.length - 1].again = 1;
   }
   w.scraps = w.scraps.filter((d) => {
     const s = w.ships.find((q) => q.id === d.for);
     if (d.hp <= 0) { if (s) { s.scrapDone = 1; for (let k = 0; k < 2; k++) dropGem(w, d.x + (k - .5) * 14, d.y, (k - .5) * 90, 0, 0, 5); say(w, 'scrappop', d, s.id, 14); } return false; }
     if (!s || s.hp <= 0 || w.t - d.t0 > SCRAP.leave || dist(d, s) > 1100) { if (s) { if (s.scrapLost) s.scrapDone = 1; else { s.scrapLost = 1; s.scrapSeen = 0; s.scrapAt = w.t + SCRAP.again.wait + 2; } } return false; }
-    const [dx, dy] = delta(d.x, d.y, s.x, s.y), r = Math.hypot(dx, dy) || 1, want = r > SCRAP.hold ? 1 : r < SCRAP.hold * .6 ? -.6 : 0, side = Math.sin(w.t * SCRAP.sway + d.t0) * d.side;
+    if (w.rts && !d.met) {   // solo: round to the front first
+      const e = s.eye ?? s.a, [mx, my] = delta(d.x, d.y, wrap(s.x + Math.cos(e) * SCRAP.hold, W), wrap(s.y + Math.sin(e) * SCRAP.hold, H)), m = Math.hypot(mx, my) || 1, v = Math.min(SCRAP.rush, Math.max(SCRAP.speed, m * 2)); if (m < 70 || w.t - d.t0 > 9) d.met = w.t;
+      d.vx = mx / m * v + s.vx * .5; d.vy = my / m * v + s.vy * .5; d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); { const [qx, qy] = delta(d.x, d.y, s.x, s.y); d.a = Math.atan2(qy, qx); } return true;
+    }
+    const [dx, dy] = delta(d.x, d.y, s.x, s.y), r = Math.hypot(dx, dy) || 1, want = r > SCRAP.hold ? 1 : r < SCRAP.hold * .6 ? -.6 : 0, side = (w.rts ? Math.cos((w.t - d.met) * SCRAP.sway) : Math.sin(w.t * SCRAP.sway + d.t0)) * d.side;   // solo: it swings to both sides of the place it came to
     d.vx = (dx / r * want - dy / r * side) * SCRAP.speed; d.vy = (dy / r * want + dx / r * side) * SCRAP.speed; d.x = wrap(d.x + d.vx * dt, W); d.y = wrap(d.y + d.vy * dt, H); d.a = Math.atan2(dy, dx);
     if (r < SCRAP.hold * 1.6) s.calm = Math.min(s.calm, SHIELD_WAIT - .05);   // the shield fills again when the fight is over, so what the drone took can be seen
     d.cool -= dt; d.wind = d.cool > 0 && d.cool < SCRAP.wind;
@@ -588,6 +601,11 @@ function wreck(w, s, dt) {
   if (s.bot && tier > 1) { const back = strong(w, w.ships.find((q) => !q.bot)) && tier > 2 ? Object.keys(CLASSES).filter((k) => CLASSES[k].tier === tier - 1 && CLASSES[k].next.includes(s.cls))[0] : null; s.cls = back || 'cinder'; for (const k of STATS) s.stat[k] = back ? Math.min(tier - 1, s.stat[k]) : Math.min(1, Math.floor(s.stat[k] / 2)); }
   refill(s); s.calm = 9; s.safe = w.rts && !s.bot ? 5 : 3; // a first-mark ship has nothing to lose but its points: its upgrades stay
   place(w, s);
+  if (s.bot && seen(w, s.x, s.y)) away(w, s);
+}
+// a rival whose home you are looking at comes back outside the picture, as near to it as can be, and flies in
+function away(w, s) {
+  const h = homeOf(w, s) || s; for (let r = 300; r <= 1300; r += 100) for (let k = 0; k < 16; k++) { const x = wrap(h.x + Math.cos(k * .3927) * r, W), y = wrap(h.y + Math.sin(k * .3927) * r, H); if (!seen(w, x, y) && w.rocks.every((o) => dist({x, y}, o) > o.r + 60)) { s.x = x; s.y = y; return; } }
 }
 // what the wrecked captain is told
 export function deathNote(w, s) {
@@ -775,6 +793,7 @@ export const GUARD = {out: 1.4, speed: 95, see: 560, ship: 300, near: 85, rush: 
 function launch(w, p) {
   const d = {id: 'd' + ++w.nd, by: p.owner, home: p.id, x: p.x, y: wrap(p.y - p.r, H), vx: 0, vy: 0, a: 0, hp: YARD_HP, cool: 1}, boss = w.ships.find((s) => s.id === p.owner);
   if (w.raids && boss && !boss.bot) { const [dx, dy] = delta(boss.x, boss.y, p.x, p.y), a = Math.hypot(dx, dy) > 1 ? Math.atan2(dy, dx) : 0; d.born = w.t; d.hp = GUARD.hp; d.out = d.a = a; d.x = wrap(p.x + Math.cos(a) * p.r * .8, W); d.y = wrap(p.y + Math.sin(a) * p.r * .8, H); }
+  else if (w.raids && boss) { d.born = w.t; d.out = d.a = -Math.PI / 2; d.y = wrap(p.y - p.r * .8, H); }   // a rival's lifts off its yard too
   w.drones.push(d);
 }
 // a guard of a solo captain starts no war: it shoots only at a rival who hit the captain in the last seconds (a rival it hits comes for the captain)
@@ -896,10 +915,10 @@ function stepRent(w, dt) {
   if (RENT.tell.some((s) => was > s && r.in <= s)) tell('due', p, rentLine(w, you));
   if (r.in > 0) return;
   r.k = r.step || rentStep(w, you) || 1; r.step = 0; r.n++; r.asked = (r.asked || 0) + rentDue(r.k);
-  const v = wave(r.k), from = rnd(w) * 6.2832;
+  const v = wave(r.k), place = (a, k) => { const b = a + (k - (v.ships - 1) / 2) * .16, far = RENT.from + (k % 3) * 70; return [wrap(p.x + Math.cos(b) * far, W), wrap(p.y + Math.sin(b) * far, H), b]; }, from = unseen(w, rnd(w) * 6.2832, (a) => Array.from({length: v.ships}, (_, k) => place(a, k)));   // out of the picture, wherever you look
   for (let k = 0; k < v.ships; k++) {
-    const big = v.big && k === 0, a = from + (k - (v.ships - 1) / 2) * .16, far = RENT.from + (k % 3) * 70, hp = big ? v.hp * 6 : v.hp;
-    w.drones.push({id: 'r' + ++w.nd, by: 'repo', repo: true, big, k, mark: you.id, x: wrap(p.x + Math.cos(a) * far, W), y: wrap(p.y + Math.sin(a) * far, H), vx: 0, vy: 0, a: a + Math.PI, hp, hp0: hp, cool: 0});
+    const big = v.big && k === 0, [x, y, a] = place(from, k), hp = big ? v.hp * 6 : v.hp;
+    w.drones.push({id: 'r' + ++w.nd, by: 'repo', repo: true, big, k, mark: you.id, x, y, vx: 0, vy: 0, a: a + Math.PI, hp, hp0: hp, cool: 0});
   }
   r.live = v.ships; r.landed = 0; r.in = 0;
   tell('raid', p, v.big ? `Rent day ${r.n}. They brought the bailiff.` : `Rent day ${r.n}. Shoot them before they land on ${p.name}.`);
