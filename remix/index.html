@@ -1920,7 +1920,7 @@ function hud() {
   const ship = $('ship'); if (ship.dataset.cls !== me.cls) { ship.dataset.cls = me.cls; ship.firstElementChild.src = hullPic(me.cls); }
   html(ship.lastElementChild, `${kind.name} ${kind.tier}`);
   $('bar').firstElementChild.style.width = Math.min(100, 100 * me.bar / (w.rts ? 25 : S.hold(me))) + '%';
-  put($('bar').querySelector('b span'), 'textContent', w.rts ? ((me.bar ? `CARGO ${me.bar}${deal.at() ? '' : ` \u00b7 ${touch ? 'FLY HOME' : 'FLY IT HOME'}`}` : 'CARGO 0') + (S.incomeOf(w, me.id) && !(me.bar && (touch || innerWidth < 500)) ? ` \u00b7 +${Math.round(S.incomeOf(w, me.id) * 60)} A MIN` : '')) : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
+  put($('bar').querySelector('b span'), 'textContent', w.rts ? ((me.bar ? `CARGO ${me.bar}${deal.at() || touch && innerWidth < 340 ? '' : ` \u00b7 ${touch ? innerWidth < 380 ? 'HOME' : 'FLY HOME' : 'FLY IT HOME'}`}` : 'CARGO 0') + (S.incomeOf(w, me.id) && !(me.bar && (touch || innerWidth < 500)) ? ` \u00b7 +${Math.round(S.incomeOf(w, me.id) * 60)} A MIN` : '')) : `CARGO ${me.bar}/${S.hold(me)}` + (me.points ? ` \u00b7 ${me.points} POINT${me.points > 1 ? 'S' : ''}` : ''));
   const away = pocket();
   html($('prompt'), me.hp <= 0 || away ? '' : can.length ? '<span>Pick a new ship (upgrades start over, like everything else)</span>' : me.points && !S.maxed(me) ? `<span>${tuck.can ? (touch ? 'Tap an upgrade' : 'Upgrade: press 1-6') : `Upgrade point: ${document.body.classList.contains('touch') ? 'tap one below' : 'press 1-6 or click one'}`}</span>` : '');
   for (const b of $('stats').children) {
@@ -2011,7 +2011,7 @@ document.documentElement.style.setProperty('--gem', `url("${art.url('gem')}")`);
 for (const e of document.querySelectorAll('.gem')) e.style.backgroundImage = 'var(--gem)';
 // the thumb stick appears where the thumb lands on the left side; it rests low on the left
 let stick = null, fireId = null, laserId = null, mouse = null;
-const home = () => [90, innerHeight - 90];
+const home = () => [innerWidth < 380 ? 66 : 90, innerHeight - 90];   // a small phone: nearer to the edge, so MINE has its own place beside it
 function placeStick(bx, by, dx = 0, dy = 0) { Object.assign($('stick').style, {left: bx + 'px', top: by + 'px'}); Object.assign($('knob').style, {left: bx + dx * 46 + 'px', top: by + dy * 46 + 'px'}); }
 placeStick(...home()); addEventListener('resize', () => stick || placeStick(...home()));
 // after a turn key the resting mouse stops aiming until it is moved or clicked again
